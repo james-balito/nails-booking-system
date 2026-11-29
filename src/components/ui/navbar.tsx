@@ -92,7 +92,7 @@ export default function Navbar({ onLogoutClick, onBookClick }: NavbarProps) {
       {/* --- MOBILE TOP BAR --- */}
       <nav className="md:hidden sticky top-0 z-[9000] flex justify-between items-center w-full px-6 py-4 bg-[#0A0A0A]/90 backdrop-blur-md border-b border-white/10">
         <a href="#home">
-          <img src={nobglogo} alt="Glossx Logo" className="h-10 w-16" />
+          <img src={nobglogo} alt="Glossx Logo" className="h-11 w-18" />
         </a>
         <div className="flex items-center gap-4">
           {user ? (

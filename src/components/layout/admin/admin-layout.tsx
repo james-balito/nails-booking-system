@@ -181,7 +181,7 @@ function AdminLayoutContent() {
             <img
               src={logo}
               alt="Glossx Claw Logo"
-              className="h-15 w-18 xl:w-18 xl:h-11 object-contain hover:cursor-pointer hover:opacity-80"
+              className="h-11 w-18 -ml-1 xl:ml-0 xl:w-18 xl:h-11 object-contain hover:cursor-pointer hover:opacity-80"
             />
           </Link>
 
@@ -193,7 +193,7 @@ function AdminLayoutContent() {
             <img
               src={logo}
               alt="Glossx Claw Logo"
-              className="xl:w-12 xl:h-7 object-contain hover:cursor-pointer hover:opacity-80"
+              className="h-7 w-12 xl:w-12 xl:h-7 object-contain hover:cursor-pointer hover:opacity-80"
             />
           </Link>
 

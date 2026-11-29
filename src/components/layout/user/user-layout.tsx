@@ -63,7 +63,7 @@ export default function UserLayout({ children }: UserLayoutProps) {
             <img
               src={logo}
               alt="Glossx Claw Logo"
-              className="h-13 w-18 xl:w-18 xl:h-11 object-contain hover:cursor-pointer hover:opacity-80"
+              className="h-11 w-18 -ml-1 xl:ml-0 xl:w-18 xl:h-11 object-contain hover:cursor-pointer hover:opacity-80"
             />
           </Link>
 
