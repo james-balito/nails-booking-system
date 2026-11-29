@@ -6,7 +6,7 @@ const getStatusBadge = (status: string) => {
   switch (status) {
     case "pending":
       return "pr-2 bg-yellow-500/10 text-yellow-400 border-yellow-500/20";
-    case "approved":
+    case "confirmed":
       return "px-3 py-1.5 bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
     case "completed":
       return "px-3 py-1.5 bg-blue-500/10 text-blue-400 border-blue-500/20";
@@ -192,7 +192,7 @@ export const getBookingColumns = ({
             {booking.status}
           </span>
         )}
-        {booking.status.toLocaleLowerCase() === "approved" && (
+        {booking.status.toLocaleLowerCase() === "confirmed" && (
           <span className={`flex items-center`}>
             <svg
               xmlns="http://www.w3.org/2000/svg"

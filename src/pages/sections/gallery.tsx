@@ -1,4 +1,12 @@
-import { useState, useEffect, useRef, useMemo, type ReactNode } from "react";
+import {
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+  type ReactNode,
+  type WheelEvent as ReactWheelEvent,
+  type TouchEvent as ReactTouchEvent,
+} from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import gsap from "gsap";
@@ -56,10 +64,15 @@ const btnGhost = `inline-flex items-center justify-center gap-2 rounded-xl borde
 const fieldCls =
   "w-full text-sm bg-black border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 transition-colors focus:outline-none focus:border-[#FF007F] focus:ring-2 focus:ring-[#FF007F]/30";
 
+// same as fieldCls but with room for the "@" prefix
 const igCls =
-  "pl-7.5 w-full text-sm bg-black border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 transition-colors focus:outline-none focus:border-[#FF007F] focus:ring-2 focus:ring-[#FF007F]/30";
+  "w-full text-sm bg-black border border-white/10 rounded-xl pl-8 pr-4 py-3 text-white placeholder:text-gray-600 transition-colors focus:outline-none focus:border-[#FF007F] focus:ring-2 focus:ring-[#FF007F]/30";
 
 const labelCls = "block text-sm font-semibold text-gray-300 mb-2";
+
+// small count badge used on filters
+const badgeCls =
+  "grid h-5 min-w-[1.25rem] place-items-center rounded-full bg-[#FF007F] px-1 text-xs font-bold";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Icons (one place instead of dozens of inline SVGs)
@@ -237,12 +250,11 @@ function useLockBodyScroll(locked: boolean) {
 }
 
 // Spread on a fixed overlay so wheel/touch scrolling stays inside it.
-// `data-lenis-prevent` tells Lenis (smooth-scroll libs) to leave it alone;
-// stopPropagation keeps other window-level scroll handlers from hijacking it.
+// `data-lenis-prevent` tells Lenis (smooth-scroll libs) to leave it alone.
 const scrollGuard = {
   "data-lenis-prevent": "",
-  onWheel: (e: React.WheelEvent) => e.stopPropagation(),
-  onTouchMove: (e: React.TouchEvent) => e.stopPropagation(),
+  onWheel: (e: ReactWheelEvent) => e.stopPropagation(),
+  onTouchMove: (e: ReactTouchEvent) => e.stopPropagation(),
 };
 
 // Renders overlays directly under <body> so no transformed or scrolling
@@ -282,6 +294,11 @@ const formatSlot = (date: string, time: string) => {
   return time ? `${d} at ${time}` : d;
 };
 
+// Instagram handles: letters, numbers, periods, underscores, up to 30 chars.
+// People often paste "@name", so strip any leading "@" before saving/validating.
+const cleanIg = (value: string) => value.trim().replace(/^@+/, "");
+const IG_RE = /^[A-Za-z0-9._]{1,30}$/;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Small presentational components
 // ─────────────────────────────────────────────────────────────────────────────
@@ -309,7 +326,7 @@ function Toast({ notice }: { notice: Notice | null }) {
   return (
     <div
       role={notice.tone === "error" ? "alert" : "status"}
-      className="fixed top-20 left-1/2 -translate-x-1/2 z-[10002] w-[calc(100vw-2rem)] sm:w-auto max-w-sm animate-in slide-in-from-top-4 fade-in duration-300"
+      className="fixed top-20 left-1/2 -translate-x-1/2 z-[10010] w-[calc(100vw-2rem)] sm:w-auto max-w-sm animate-in slide-in-from-top-4 fade-in duration-300"
     >
       <div
         className={`bg-[#1A1A1A] border ${tones.border} text-white px-4 py-3 sm:px-5 sm:py-4 rounded-2xl shadow-2xl flex items-center gap-3`}
@@ -483,7 +500,7 @@ export default function Gallery({
 }: GalleryProps) {
   const navigate = useNavigate();
 
-  // Gallery Data States
+  // Gallery data
   const [images, setImages] = useState<NailData[]>([]);
   const [pendingDesignChange, setPendingDesignChange] =
     useState<NailData | null>(null);
@@ -491,19 +508,19 @@ export default function Gallery({
   const [designsError, setDesignsError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
-  // Services Data States
+  // Services data
   const [services, setServices] = useState<Service[]>([]);
   const [loadingServices, setLoadingServices] = useState(true);
 
-  // Filter States
+  // Filters
   const [selectedFilters, setSelectedFilters] = useState<string[]>([]);
   const [visibleCount, setVisibleCount] = useState(12);
   const [showFilters, setShowFilters] = useState(false); // mobile only
 
-  // Modal States
+  // Details modal
   const [selectedNail, setSelectedNail] = useState<NailData | null>(null);
 
-  // Booking flow state
+  // Booking flow
   const [bookingScreen, setBookingScreen] = useState<BookingScreen>(null);
   const [selectedServices, setSelectedServices] = useState<Service[]>([]);
   const [selectedDesign, setSelectedDesign] = useState<NailData | null>(null);
@@ -516,20 +533,33 @@ export default function Gallery({
   const [pendingCustomService, setPendingCustomService] =
     useState<Service | null>(null);
 
-  // Notifications (validation, login required, success, errors)
+  // Notifications
   const [notice, setNotice] = useState<Notice | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
 
-  // Booking Form States
+  // Terms & conditions
+  const [agreeToTerms, setAgreeToTerms] = useState(false);
+  const [showTerms, setShowTerms] = useState(false);
+
+  // Form fields
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedTime, setSelectedTime] = useState("");
   const [notes, setNotes] = useState("");
   const [igUsername, setIgUsername] = useState("");
   const [customImage, setCustomImage] = useState<File | null>(null);
 
-  // Submit state
+  // Field errors
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const clearError = (field: string) => {
+    setErrors((prev) => {
+      if (!(field in prev)) return prev;
+      const { [field]: _removed, ...rest } = prev;
+      return rest;
+    });
+  };
+
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isBookingOpen =
@@ -548,21 +578,23 @@ export default function Gallery({
       isDetailsVisible ||
       !!pendingDesignChange ||
       !!pendingCustomService ||
-      showCancelConfirm,
+      showCancelConfirm ||
+      showTerms,
   );
 
   const gridRef = useRef<HTMLDivElement>(null);
 
-  // Preview for the uploaded inspiration photo
-  const customPreview = useMemo(
-    () => (customImage ? URL.createObjectURL(customImage) : null),
-    [customImage],
-  );
+  // Preview URL for the uploaded inspiration photo
+  const [customPreview, setCustomPreview] = useState<string | null>(null);
   useEffect(() => {
-    return () => {
-      if (customPreview) URL.revokeObjectURL(customPreview);
-    };
-  }, [customPreview]);
+    if (!customImage) {
+      setCustomPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(customImage);
+    setCustomPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [customImage]);
 
   const notify = (n: Notice, ms = 3000) => {
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
@@ -579,7 +611,7 @@ export default function Gallery({
   const showValidationError = (msg: string) =>
     notify({ tone: "info", title: "Missing information", message: msg });
 
-  // ── Fetch Services & Designs ──────────────────────────────────────────────
+  // ── Fetch services & designs ──────────────────────────────────────────────
   useEffect(() => {
     let cancelled = false;
     setLoadingDesigns(true);
@@ -591,15 +623,11 @@ export default function Gallery({
           listDesigns({ includeInactive: false, pageSize: 100 }),
           listServices(),
         ]);
-
         if (cancelled) return;
-
         setImages(designsData.data.map(mapDesign));
         setServices(servicesData);
       } catch (err: any) {
-        if (!cancelled) {
-          setDesignsError(err.message ?? "Failed to load data");
-        }
+        if (!cancelled) setDesignsError(err.message ?? "Failed to load data");
       } finally {
         if (!cancelled) {
           setLoadingDesigns(false);
@@ -607,13 +635,12 @@ export default function Gallery({
         }
       }
     })();
-
     return () => {
       cancelled = true;
     };
   }, [reloadKey]);
 
-  // Re-fetch gallery when user switches back to the browser tab
+  // Re-fetch gallery when the user switches back to the browser tab
   useEffect(() => {
     const handleFocus = () => {
       if (!loadingDesigns) {
@@ -628,6 +655,7 @@ export default function Gallery({
 
   // ── Design selection helpers ──────────────────────────────────────────────
 
+  // Adds the "gallery-selection" service (and its parent) if missing
   const withGalleryServices = (base: Service[]) => {
     const gallery = services.find((s) => s.slug === "gallery-selection");
     if (!gallery) return base;
@@ -641,6 +669,7 @@ export default function Gallery({
     return merged;
   };
 
+  // A collection design and a custom set are mutually exclusive
   const applyDesign = (design: NailData) => {
     const base = (
       pendingServices.length > 0 ? pendingServices : selectedServices
@@ -686,7 +715,7 @@ export default function Gallery({
     setIsPanelMinimized(false);
   };
 
-  // Extract Unique Filters
+  // ── Filters ───────────────────────────────────────────────────────────────
   const allShapes = useMemo(
     () => Array.from(new Set(images.map((img) => img.shape))),
     [images],
@@ -700,7 +729,6 @@ export default function Gallery({
     [images],
   );
 
-  // Filter Logic
   const filteredImages = useMemo(() => {
     if (selectedFilters.length === 0) return images;
     return images.filter((image) =>
@@ -724,7 +752,7 @@ export default function Gallery({
     setVisibleCount(12);
   };
 
-  // ── Booking Flow Helpers ──────────────────────────────────────────────────
+  // ── Booking helpers ───────────────────────────────────────────────────────
   const resetBooking = () => {
     setBookingScreen(null);
     setSelectedServices([]);
@@ -736,6 +764,9 @@ export default function Gallery({
     setCustomImage(null);
     setShowCancelConfirm(false);
     setIsPanelMinimized(false);
+    setAgreeToTerms(false);
+    setShowTerms(false);
+    setErrors({});
   };
 
   const removeSelection = () => {
@@ -746,9 +777,10 @@ export default function Gallery({
     setSelectedTime("");
     setNotes("");
     setCustomImage(null);
+    setErrors({});
   };
 
-  // Handle external booking intents (Navbar, etc.)
+  // External booking intents (Navbar, etc.)
   useEffect(() => {
     if (!bookingIntent) return;
     onScrollToGallery?.();
@@ -762,6 +794,7 @@ export default function Gallery({
     onIntentHandled?.();
   }, [bookingIntent, onIntentHandled, onScrollToGallery]);
 
+  // Every way of closing the booking asks first when there is something to lose
   const handleCloseAttempt = () => {
     if (showCancelConfirm) {
       setShowCancelConfirm(false);
@@ -772,26 +805,34 @@ export default function Gallery({
   };
 
   const handleDiscardDraft = () => {
-    if (hasDraft) {
-      setShowCancelConfirm(true);
-    } else {
-      resetBooking();
-    }
+    if (hasDraft) setShowCancelConfirm(true);
+    else resetBooking();
   };
 
-  // Escape key closes the booking
+  // Escape closes the booking (through the same confirmation)
   useEffect(() => {
     if (!isBookingOpen && !showCancelConfirm) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (pendingDesignChange || pendingCustomService) return;
+      // don't close the panel behind another open modal
+      if (pendingDesignChange || pendingCustomService || showTerms) return;
       handleCloseAttempt();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
-  // Escape key closes the details modal
+  // Escape closes the terms modal
+  useEffect(() => {
+    if (!showTerms) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowTerms(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showTerms]);
+
+  // Escape closes the details modal
   useEffect(() => {
     if (!selectedNail) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -806,6 +847,7 @@ export default function Gallery({
     const children = services.filter((c) => c.parent_id === service.id);
 
     if (isRemoving) {
+      // unchecking a parent also clears what was chosen under it
       if (children.some((c) => c.slug === "gallery-selection"))
         setSelectedDesign(null);
       if (children.some((c) => c.slug === "custom")) setCustomImage(null);
@@ -820,9 +862,9 @@ export default function Gallery({
     );
   };
 
-  // ── Handle Booking Submission ─────────────────────────────────────────────
+  // ── Submit ────────────────────────────────────────────────────────────────
   const handleConfirmBooking = async () => {
-    // 1. Ask Supabase directly who is logged in (bypasses AuthContext issues)
+    // Ask Supabase directly who is logged in
     const {
       data: { session },
       error: authError,
@@ -843,25 +885,35 @@ export default function Gallery({
     }
 
     const currentUserId = session.user.id;
+    const ig = cleanIg(igUsername);
 
-    // Validation Inputs as required
-    if (!selectedDate) return showValidationError("Please select a date.");
-    if (!selectedTime) return showValidationError("Please select a time.");
+    // Collect ALL errors at once
+    const newErrors: Record<string, string> = {};
+
     if (selectedServices.length === 0)
-      return showValidationError("Please select at least one service.");
+      newErrors.services = "Please select at least one service.";
+    if (!selectedDate) newErrors.date = "Please select a date.";
+    if (!selectedTime) newErrors.time = "Please select a time.";
     if (selectedServices.some((s) => s.slug === "custom") && !customImage)
-      return showValidationError(
-        "Please upload an inspiration photo for your custom set.",
-      );
-    if (!igUsername.trim()) {
-      return showValidationError("Please enter your Instagram username.");
+      newErrors.customImage = "Please upload an inspiration photo.";
+    if (!ig) newErrors.igUsername = "Please enter your Instagram username.";
+    else if (!IG_RE.test(ig))
+      newErrors.igUsername =
+        "Use only letters, numbers, periods and underscores (max 30).";
+    if (!agreeToTerms)
+      newErrors.terms = "Please agree to the terms and conditions.";
+
+    setErrors(newErrors);
+
+    if (Object.keys(newErrors).length > 0) {
+      return showValidationError(Object.values(newErrors)[0]);
     }
 
     setIsSubmitting(true);
     let uploadedImageUrl: string | null = null;
 
     try {
-      // 2. Upload custom image (if needed)
+      // Upload custom image (if needed)
       const wantsCustomImage = selectedServices.some(
         (s) => s.slug === "custom",
       );
@@ -883,26 +935,23 @@ export default function Gallery({
         uploadedImageUrl = signed.signedUrl;
       }
 
-      // 3. Insert into `bookings` using the direct UUID
+      // Insert the booking (status defaults to 'pending' in the DB)
       const { data: booking, error: dbError } = await supabase
         .from("bookings")
         .insert({
           user_id: currentUserId,
           date: selectedDate,
           time: selectedTime,
-          notes: notes,
-          ig_username: igUsername,
-          // Status is NOT included. Let the DB default to 'pending'
+          notes,
+          ig_username: ig,
+          agreed_to_terms: true,
         })
         .select()
         .single();
 
-      if (dbError) {
-        console.error("DB ERROR:", dbError);
-        throw dbError;
-      }
+      if (dbError) throw dbError;
 
-      // 4. Insert the junction records
+      // Insert the junction records
       const bookingServicesData = selectedServices.map((service) => ({
         booking_id: booking.id,
         service_id: service.id,
@@ -917,10 +966,7 @@ export default function Gallery({
         .from("booking_services")
         .insert(bookingServicesData);
 
-      if (junctionError) {
-        console.error("JUNCTION ERROR:", junctionError);
-        throw junctionError;
-      }
+      if (junctionError) throw junctionError;
 
       resetBooking();
       notify(
@@ -946,7 +992,7 @@ export default function Gallery({
     }
   };
 
-  // GSAP Animation
+  // ── GSAP card animation ───────────────────────────────────────────────────
   useEffect(() => {
     const timer = setTimeout(() => {
       if (!gridRef.current || loadingDesigns) return;
@@ -978,7 +1024,7 @@ export default function Gallery({
     return () => clearTimeout(timer);
   }, [visibleCount, selectedFilters, loadingDesigns]);
 
-  // ── Derived Values ────────────────────────────────────────────────────────
+  // ── Derived values ────────────────────────────────────────────────────────
   const needsCustomImage = selectedServices.some((s) => s.slug === "custom");
   const bookingHeaderTitle =
     selectedServices.length > 1
@@ -1311,7 +1357,7 @@ export default function Gallery({
                                 </span>
                               </button>
 
-                              {/* Sub-options */}
+                              {/* Sub-options (hidden once Custom is chosen) */}
                               {isSelected &&
                                 hasChildren &&
                                 !hasCustomSelected && (
@@ -1473,13 +1519,31 @@ export default function Gallery({
                     {/* Date & time */}
                     <section>
                       <h3 className={labelCls}>Choose a date and time</h3>
-                      <BookingCalendar
-                        onDateSelect={(date) => {
-                          setSelectedDate(date);
-                          setSelectedTime(""); // Reset time when date changes
-                        }}
-                        onTimeSelect={(time) => setSelectedTime(time)}
-                      />
+                      <div
+                        className={`rounded-2xl transition-all ${
+                          errors.date || errors.time
+                            ? "ring-2 ring-red-500/50"
+                            : ""
+                        }`}
+                      >
+                        <BookingCalendar
+                          onDateSelect={(date) => {
+                            setSelectedDate(date);
+                            setSelectedTime("");
+                            clearError("date");
+                            clearError("time");
+                          }}
+                          onTimeSelect={(time) => {
+                            setSelectedTime(time);
+                            clearError("time");
+                          }}
+                        />
+                      </div>
+                      {(errors.date || errors.time) && (
+                        <p className="text-xs text-red-400 mt-2">
+                          {errors.date || errors.time}
+                        </p>
+                      )}
                     </section>
 
                     {/* Inspiration upload */}
@@ -1492,7 +1556,13 @@ export default function Gallery({
                           </span>
                         </label>
                         {customPreview ? (
-                          <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-[#1A1A1A] p-3">
+                          <div
+                            className={`flex items-center gap-4 rounded-2xl border bg-[#1A1A1A] p-3 ${
+                              errors.customImage
+                                ? "border-red-500"
+                                : "border-white/10"
+                            }`}
+                          >
                             <img
                               src={customPreview}
                               alt="Your inspiration"
@@ -1521,7 +1591,11 @@ export default function Gallery({
                         ) : (
                           <label
                             htmlFor="inspo-upload"
-                            className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-white/20 bg-black/40 px-4 py-8 text-center cursor-pointer hover:border-[#FF007F]/60 hover:bg-[#FF007F]/5 transition-colors"
+                            className={`flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed bg-black/40 px-4 py-8 text-center cursor-pointer transition-colors ${
+                              errors.customImage
+                                ? "border-red-500 hover:border-red-400"
+                                : "border-white/20 hover:border-[#FF007F]/60 hover:bg-[#FF007F]/5"
+                            }`}
                           >
                             <span className="grid h-11 w-11 place-items-center rounded-full bg-[#FF007F]/10 text-[#FF007F]">
                               <Icon name="upload" />
@@ -1534,27 +1608,32 @@ export default function Gallery({
                             </span>
                           </label>
                         )}
+                        {errors.customImage && (
+                          <p className="text-xs text-red-400 mt-1.5">
+                            {errors.customImage}
+                          </p>
+                        )}
                         <input
                           id="inspo-upload"
                           type="file"
                           accept="image/*"
-                          onChange={(e) =>
+                          onChange={(e) => {
                             setCustomImage(
                               e.target.files ? e.target.files[0] : null,
-                            )
-                          }
+                            );
+                            clearError("customImage");
+                          }}
                           className="sr-only"
                         />
                       </section>
                     )}
 
-                    {/* Contact + notes */}
+                    {/* Contact + notes + terms */}
                     <section className="space-y-4">
                       <div>
                         <label htmlFor="ig-username" className={labelCls}>
                           Instagram username
                         </label>
-
                         <div className="relative">
                           <span
                             aria-hidden="true"
@@ -1567,13 +1646,28 @@ export default function Gallery({
                           <input
                             id="ig-username"
                             value={igUsername}
-                            onChange={(e) => setIgUsername(e.target.value)}
-                            className={igCls}
+                            onChange={(e) => {
+                              setIgUsername(e.target.value);
+                              clearError("igUsername");
+                            }}
+                            className={`${igCls} ${
+                              errors.igUsername
+                                ? "border-red-500 focus:border-red-500 focus:ring-red-500/30"
+                                : ""
+                            }`}
                             placeholder="yourhandle"
                             autoComplete="off"
-                            required
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            maxLength={31}
+                            aria-invalid={!!errors.igUsername}
                           />
                         </div>
+                        {errors.igUsername && (
+                          <p className="text-xs text-red-400 mt-1.5">
+                            {errors.igUsername}
+                          </p>
+                        )}
                       </div>
 
                       <div>
@@ -1591,6 +1685,48 @@ export default function Gallery({
                           className={`${fieldCls} resize-none`}
                           placeholder="Any specific colors or tweaks?"
                         />
+                      </div>
+
+                      {/* Terms & conditions */}
+                      <div className="pt-2">
+                        <label
+                          className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
+                            errors.terms
+                              ? "border-red-500 bg-red-500/5"
+                              : "border-white/10 bg-[#1A1A1A] hover:border-white/20"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={agreeToTerms}
+                            onChange={(e) => {
+                              setAgreeToTerms(e.target.checked);
+                              if (e.target.checked) clearError("terms");
+                            }}
+                            className="mt-0.5 accent-[#FF007F] w-4 h-4 shrink-0"
+                          />
+                          <span className="text-xs sm:text-sm text-gray-300 leading-relaxed">
+                            I agree to the{" "}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setShowTerms(true);
+                              }}
+                              className="text-[#FF007F] font-semibold hover:underline"
+                            >
+                              terms and conditions
+                            </button>
+                            . I understand that this is a booking request and
+                            final confirmation will be sent via DM or email.
+                          </span>
+                        </label>
+                        {errors.terms && (
+                          <p className="text-xs text-red-400 mt-1.5">
+                            {errors.terms}
+                          </p>
+                        )}
                       </div>
                     </section>
                   </>
@@ -1641,6 +1777,103 @@ export default function Gallery({
                 </div>
               )}
             </aside>
+          </div>
+        </Portal>
+      )}
+
+      {/* TERMS & CONDITIONS MODAL */}
+      {showTerms && (
+        <Portal>
+          <div
+            {...scrollGuard}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Terms and conditions"
+            className="fixed inset-0 z-[10005] flex items-end sm:items-center justify-center sm:p-4"
+          >
+            <div
+              className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+              onClick={() => setShowTerms(false)}
+            />
+            <div className="relative w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-[#1A1A1A] border border-white/10 rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl animate-in slide-in-from-bottom-8 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg sm:text-xl font-bold text-white">
+                  Terms & Conditions
+                </h2>
+                <button
+                  onClick={() => setShowTerms(false)}
+                  aria-label="Close terms"
+                  className={`p-2 text-gray-400 hover:text-white rounded-full hover:bg-white/5 ${ring}`}
+                >
+                  <Icon name="close" size={20} />
+                </button>
+              </div>
+
+              {/* NOTE: replace this placeholder copy with your real policies */}
+              <div className="space-y-4 text-sm text-gray-300 leading-relaxed">
+                <section>
+                  <h3 className="font-bold text-white mb-1">
+                    1. Booking requests
+                  </h3>
+                  <p>
+                    Submitting this form does not guarantee an appointment. All
+                    bookings are requests and must be confirmed by our team via
+                    DM or email.
+                  </p>
+                </section>
+                <section>
+                  <h3 className="font-bold text-white mb-1">2. Deposits</h3>
+                  <p>
+                    A non-refundable deposit may be required to secure your
+                    slot. This will be communicated upon confirmation.
+                  </p>
+                </section>
+                <section>
+                  <h3 className="font-bold text-white mb-1">3. Cancellations</h3>
+                  <p>
+                    Please notify us at least 48 hours before your appointment
+                    if you need to cancel or reschedule. Late cancellations may
+                    forfeit your deposit.
+                  </p>
+                </section>
+                <section>
+                  <h3 className="font-bold text-white mb-1">4. Arrival</h3>
+                  <p>
+                    Please arrive on time. A grace period of 15 minutes applies;
+                    after that, your appointment may need to be rescheduled.
+                  </p>
+                </section>
+                <section>
+                  <h3 className="font-bold text-white mb-1">
+                    5. Custom designs
+                  </h3>
+                  <p>
+                    For custom sets, please upload your reference at least 24
+                    hours before your appointment so we can prepare.
+                  </p>
+                </section>
+                <section>
+                  <h3 className="font-bold text-white mb-1">
+                    6. Health & safety
+                  </h3>
+                  <p>
+                    Please inform us of any allergies, skin conditions, or
+                    sensitivities before your appointment.
+                  </p>
+                </section>
+              </div>
+
+              <button
+                onClick={() => {
+                  setAgreeToTerms(true);
+                  clearError("terms");
+                  setShowTerms(false);
+                }}
+                className={`mt-6 w-full py-3 text-sm ${btnPrimary}`}
+              >
+                Agree & close
+              </button>
+            </div>
           </div>
         </Portal>
       )}
@@ -1763,9 +1996,7 @@ export default function Gallery({
               <Icon name="sliders" size={16} />
               Filters
               {selectedFilters.length > 0 && (
-                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#FF007F] px-1 text-xs font-bold">
-                  {selectedFilters.length}
-                </span>
+                <span className={badgeCls}>{selectedFilters.length}</span>
               )}
             </button>
           </div>
@@ -1791,6 +2022,7 @@ export default function Gallery({
           </ul>
         )}
 
+        {/* Dropdowns: always visible from sm up, toggled on phones */}
         <div
           className={`${showFilters ? "grid" : "hidden"} sm:grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5 mt-4 sm:mt-6`}
         >
@@ -2022,9 +2254,7 @@ function SearchableDropdown({
         </span>
         <span className="flex items-center gap-2 shrink-0">
           {selectedInThisDropdown.length > 0 && (
-            <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#FF007F] px-1 text-xs font-bold">
-              {selectedInThisDropdown.length}
-            </span>
+            <span className={badgeCls}>{selectedInThisDropdown.length}</span>
           )}
           <Icon
             name="chevron"

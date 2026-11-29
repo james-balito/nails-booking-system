@@ -4,7 +4,7 @@ export default function Unauthorized() {
   const navigate = useNavigate();
 
   return (
-    <div className="w-full min-h-[70vh] flex flex-col items-center justify-center px-4 sm:px-6">
+    <div className="w-full min-h-screen bg-[#0A0A0A] flex flex-col items-center justify-center px-4 sm:px-6">
       <div className="max-w-md w-full text-center">
         
         {/* Error Icon with Brand Glow */}

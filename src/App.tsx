@@ -36,6 +36,7 @@ import NotFound from "./components/error/not-found";
 
 // Test Pages
 import TestConnection from "./testpage/supabase-test-connection";
+import Unauthorized from "./components/error/unauthorized";
 
 function App() {
   return (
@@ -44,6 +45,9 @@ function App() {
       <Route path="/" element={<WelcomePage />} />
       <Route path="/login" element={<Login />} />
       <Route path="/sign-up" element={<SignUp />} />
+
+      <Route path="/403" element={<Unauthorized />} />
+      <Route path="*" element={<NotFound />} />
 
       {/* Test Connection */}
       <Route path="/test" element={<TestConnection />} />

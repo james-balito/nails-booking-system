@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import supabase from "../../config/supabaseClient";
-import type {User} from "../../interfaces/interface"
-
+import { DataTable, type Column } from "../../components/data-table";
+import type { User } from "../../interfaces/interface";
 
 export default function UsersIndex() {
   const [users, setUsers] = useState<User[]>([]);
@@ -9,50 +9,108 @@ export default function UsersIndex() {
 
   useEffect(() => {
     const fetchUsers = async () => {
-      const { data } = await supabase.from("user_profiles").select("*, roles(name)");
+      const { data } = await supabase
+        .from("user_profiles")
+        .select("*, roles(name)")
+        .order("created_at", { ascending: false });
+
       if (data) setUsers(data);
       setLoading(false);
     };
     fetchUsers();
   }, []);
 
+  // Split admins vs regular users
+  const admins = users.filter((u) => u.roles?.name === "admin");
+  const regularUsers = users.filter((u) => u.roles?.name !== "admin");
+
+  // ── Shared columns (used by both tables) ────────────────────────────────
+  const columns: Column<User>[] = [
+    {
+      header: "Name",
+      cell: (u) => (
+        <span className="font-medium text-white">
+          {u.full_name || "No Name"}
+        </span>
+      ),
+    },
+    {
+      header: "Role",
+      cell: (u) => {
+        const isAdmin = u.roles?.name === "admin";
+        return (
+          <span
+            className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border ${
+              isAdmin
+                ? "bg-[#FF007F]/10 text-[#FF007F] border-[#FF007F]/30"
+                : "bg-gray-500/10 text-gray-400 border-gray-500/30"
+            }`}
+          >
+            {u.roles?.name ?? "user"}
+          </span>
+        );
+      },
+    },
+    {
+      header: "Joined",
+      cell: (u) => (
+        <span className="text-gray-400">
+          {new Date(u.created_at).toLocaleDateString()}
+        </span>
+      ),
+    },
+  ];
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-white">User Management</h1>
-        <p className="text-gray-400 text-sm">View and manage registered clients.</p>
+    <div className="p-4 sm:p-8">
+      <div className="pb-10">
+        <h1 className="text-3xl font-bold text-white">User Management</h1>
+        <p className="text-gray-400 text-sm">
+          View and manage registered clients and staff.
+        </p>
       </div>
 
-      <div className="bg-[#1A1A1A] rounded-2xl border border-white/10 overflow-hidden">
-        <table className="w-full text-left text-sm whitespace-nowrap">
-          <thead className="bg-black/50 text-gray-400 uppercase tracking-wider border-b border-white/10">
-            <tr>
-              <th className="px-6 py-4 font-semibold">Name</th>
-              <th className="px-6 py-4 font-semibold">Role</th>
-              <th className="px-6 py-4 font-semibold">Joined</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-white/5">
-            {loading ? (
-              <tr><td colSpan={3} className="px-6 py-8 text-center text-gray-400">Loading...</td></tr>
-            ) : (
-              users.map((u) => (
-                <tr key={u.id} className="hover:bg-white/5">
-                  <td className="px-6 py-4 font-medium text-white">{u.full_name || "No Name"}</td>
-                  <td className="px-6 py-4">
-                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border ${
-                      u.roles?.name === "admin" ? "bg-[#FF007F]/10 text-[#FF007F] border-[#FF007F]/30" : "bg-gray-500/10 text-gray-400 border-gray-500/30"
-                    }`}>
-                      {u.roles?.name}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-gray-400">{new Date(u.created_at).toLocaleDateString()}</td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      {/* ── ADMINISTRATORS ─────────────────────────────────────────────── */}
+      <section className="mb-10">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-3">
+            <h2 className="text-lg font-bold text-white">Administrators</h2>
+            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-[#FF007F]/10 text-[#FF007F] border border-[#FF007F]/30">
+              {admins.length}
+            </span>
+          </div>
+        </div>
+
+        <div className="rounded-2xl overflow-hidden border border-[#FF007F]/20 shadow-[0_0_30px_rgba(255,0,127,0.08)]">
+          <DataTable
+            data={admins}
+            columns={columns}
+            keyExtractor={(u) => u.id}
+            isLoading={loading}
+            emptyMessage="No administrators yet."
+          />
+        </div>
+      </section>
+
+      {/* ── REGULAR USERS ──────────────────────────────────────────────── */}
+      <section>
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-3">
+            <h2 className="text-lg font-bold text-white">Users</h2>
+            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-gray-500/10 text-gray-400 border border-gray-500/30">
+              {regularUsers.length}
+            </span>
+          </div>
+        </div>
+
+        <DataTable
+          data={regularUsers}
+          columns={columns}
+          keyExtractor={(u) => u.id}
+          isLoading={loading}
+          emptyMessage="No users yet."
+        />
+      </section>
     </div>
   );
 }

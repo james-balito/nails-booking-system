@@ -251,7 +251,7 @@ export default function BookingsAdmin() {
           >
             <option value="all">All Bookings</option>
             <option value="pending">Pending</option>
-            <option value="approved">Approved</option>
+            <option value="confirmed">Confirmed</option>
             <option value="completed">Completed</option>
             <option value="cancelled">Cancelled</option>
           </select>
@@ -443,7 +443,7 @@ export default function BookingsAdmin() {
                   className={`w-full bg-black border rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FF007F] ${
                     editForm.status === "pending"
                       ? "border-yellow-500/50 text-yellow-400"
-                      : editForm.status === "approved"
+                      : editForm.status === "confirmed"
                         ? "border-emerald-500/50 text-emerald-400"
                         : editForm.status === "completed"
                           ? "border-blue-500/50 text-blue-400"
@@ -451,7 +451,7 @@ export default function BookingsAdmin() {
                   }`}
                 >
                   <option value="pending">Pending</option>
-                  <option value="approved">Approved</option>
+                  <option value="confirmed">Confirmed</option>
                   <option value="completed">Completed</option>
                   <option value="cancelled">Cancelled</option>
                 </select>

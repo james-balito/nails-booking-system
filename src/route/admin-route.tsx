@@ -3,6 +3,7 @@ import { useAuth } from "../context/authContext";
 import Unauthorized from "../components/error/unauthorized";
 import UserLayout from "../components/layout/user/user-layout";
 
+
 export default function AdminRoute({
   children,
 }: {
@@ -16,10 +17,16 @@ export default function AdminRoute({
     );
   }
 
+  
+
+  if (!profile) {
+    return <Navigate to="/login" replace />;
+  }
+
   // 1. If they aren't logged in, send them to the login page
   if (profile?.role_name !== "admin") {
     return (
-      <UserLayout >
+      <UserLayout>
         <Unauthorized />
       </UserLayout>
     );
