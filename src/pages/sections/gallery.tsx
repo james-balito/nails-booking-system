@@ -505,6 +505,7 @@ export default function Gallery({
   const [pendingDesignChange, setPendingDesignChange] =
     useState<NailData | null>(null);
   const [loadingDesigns, setLoadingDesigns] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [designsError, setDesignsError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -742,6 +743,15 @@ export default function Gallery({
   }, [selectedFilters, images]);
 
   const visibleImages = filteredImages.slice(0, visibleCount);
+
+  const handleLoadMore = () => {
+    if (isLoadingMore) return;
+    setIsLoadingMore(true);
+    setTimeout(() => {
+      setVisibleCount((prev) => prev + 8);
+      setIsLoadingMore(false);
+    }, 2000);
+  };
 
   const toggleFilter = (value: string) => {
     setSelectedFilters((prev) =>
@@ -2133,10 +2143,37 @@ export default function Gallery({
           </p>
           {visibleCount < filteredImages.length && (
             <button
-              onClick={() => setVisibleCount(visibleCount + 8)}
-              className={`w-full sm:w-auto px-8 py-3.5 text-sm rounded-full ${btnPrimary}`}
+              onClick={handleLoadMore}
+              disabled={isLoadingMore}
+              className={`w-full sm:w-auto px-8 py-3.5 text-sm rounded-full ${btnPrimary} inline-flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed`}
             >
-              Load more looks
+              {isLoadingMore ? (
+                <>
+                  <svg
+                    className="animate-spin h-4 w-4"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    />
+                  </svg>
+                  Loading...
+                </>
+              ) : (
+                "Load more looks"
+              )}
             </button>
           )}
         </div>
