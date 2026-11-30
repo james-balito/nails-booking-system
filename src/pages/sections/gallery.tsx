@@ -952,15 +952,17 @@ export default function Gallery({
       if (dbError) throw dbError;
 
       // Insert the junction records
-      const bookingServicesData = selectedServices.map((service) => ({
-        booking_id: booking.id,
-        service_id: service.id,
-        design_id:
-          service.slug === "gallery-selection"
-            ? selectedDesign?.id || null
-            : null,
-        custom_image_url: service.slug === "custom" ? uploadedImageUrl : null,
-      }));
+      const bookingServicesData = selectedServices
+        .filter((service) => service.slug === "bespoke")
+        .map((service) => ({
+          booking_id: booking.id,
+          service_id: service.id,
+          design_id:
+            service.slug === "gallery-selection"
+              ? selectedDesign?.id || null
+              : null,
+          custom_image_url: service.slug === "custom" ? uploadedImageUrl : null,
+        }));
 
       const { error: junctionError } = await supabase
         .from("booking_services")
@@ -1829,7 +1831,9 @@ export default function Gallery({
                   </p>
                 </section>
                 <section>
-                  <h3 className="font-bold text-white mb-1">3. Cancellations</h3>
+                  <h3 className="font-bold text-white mb-1">
+                    3. Cancellations
+                  </h3>
                   <p>
                     Please notify us at least 48 hours before your appointment
                     if you need to cancel or reschedule. Late cancellations may
