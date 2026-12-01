@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import supabase from "../../config/supabaseClient";
 import { listAllBookings } from "../../api/bookings";
+import AdminCalendar from "../../components/admin/admin-calendar";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -14,7 +15,7 @@ interface Booking {
   status: string;
   notes: string;
   created_at: string;
-  ig_username?: string | null; // shown only if your query returns it
+  ig_username?: string | null;
   user: { full_name: string } | null;
   booking_services: {
     id: string;
@@ -69,14 +70,15 @@ const statusMeta = (s: string) =>
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-// Local date (not UTC) so "today" is correct in every timezone
 const localISO = (d = new Date()) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 const parseDate = (iso: string) => new Date(iso + "T00:00:00");
 
 const dayDiff = (iso: string, today: string) =>
-  Math.round((parseDate(iso).getTime() - parseDate(today).getTime()) / 86400000);
+  Math.round(
+    (parseDate(iso).getTime() - parseDate(today).getTime()) / 86400000,
+  );
 
 const relLabel = (diff: number) =>
   diff === 0
@@ -89,7 +91,6 @@ const relLabel = (diff: number) =>
           ? `In ${diff} days`
           : `${-diff} days ago`;
 
-// "2:30 PM" -> minutes since midnight
 const toMinutes = (time: string) => {
   const m = time?.match(/(\d+):(\d+)\s*(AM|PM)/i);
   if (!m) return 0;
@@ -99,16 +100,32 @@ const toMinutes = (time: string) => {
 };
 
 const timeAgo = (iso: string) => {
-  const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  const mins = Math.max(
+    0,
+    Math.round((Date.now() - new Date(iso).getTime()) / 60000),
+  );
   if (mins < 1) return "just now";
   if (mins < 60) return `${mins}m ago`;
   const hrs = Math.round(mins / 60);
   if (hrs < 24) return `${hrs}h ago`;
   const days = Math.round(hrs / 24);
-  return days < 30 ? `${days}d ago` : new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return days < 30
+    ? `${days}d ago`
+    : new Date(iso).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+      });
 };
 
 const cleanHandle = (h: string) => h.trim().replace(/^@+/, "");
+
+const formatFullDate = (iso: string) =>
+  parseDate(iso).toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Small components
@@ -154,7 +171,9 @@ function StatCard({
         <div className="mt-2 h-8 w-16 rounded-lg bg-white/10 animate-pulse" />
       ) : (
         <p
-          className={`mt-1 text-2xl font-bold sm:text-3xl ${accent && value > 0 ? "text-[#FF007F]" : "text-white"}`}
+          className={`mt-1 text-2xl font-bold sm:text-3xl ${
+            accent && value > 0 ? "text-[#FF007F]" : "text-white"
+          }`}
         >
           {value}
         </p>
@@ -180,7 +199,8 @@ function ServiceRow({
   onPreview: (p: Preview) => void;
 }) {
   const src = item.design?.image_url || item.custom_image_url || null;
-  const caption = item.design?.title || item.service?.name || "Custom inspiration";
+  const caption =
+    item.design?.title || item.service?.name || "Custom inspiration";
 
   return (
     <li className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.03] p-2.5">
@@ -190,11 +210,26 @@ function ServiceRow({
           aria-label={`View image: ${caption}`}
           className={`shrink-0 overflow-hidden rounded-lg border border-white/10 ${ring}`}
         >
-          <img src={src} alt="" className="h-14 w-12 object-cover hover:scale-105 transition-transform" />
+          <img
+            src={src}
+            alt=""
+            className="h-14 w-12 object-cover hover:scale-105 transition-transform"
+          />
         </button>
       ) : (
         <div className="grid h-14 w-12 shrink-0 place-items-center rounded-lg border border-white/10 bg-black/50 text-gray-500">
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
             <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
           </svg>
         </div>
@@ -204,7 +239,9 @@ function ServiceRow({
           {item.service?.name ?? "Service"}
         </p>
         {item.design && (
-          <p className="text-xs text-gray-400 truncate">Design: {item.design.title}</p>
+          <p className="text-xs text-gray-400 truncate">
+            Design: {item.design.title}
+          </p>
         )}
         {item.custom_image_url && !item.design && (
           <p className="text-xs text-[#FF007F]">Custom inspiration photo</p>
@@ -260,11 +297,14 @@ function BookingCard({
               <p className="text-xs font-semibold text-[#FF007F] leading-none">
                 {d.toLocaleDateString("en-US", { month: "short" })}
               </p>
-              <p className="mt-1 text-xl font-bold leading-tight text-white">{d.getDate()}</p>
+              <p className="mt-1 text-xl font-bold leading-tight text-white">
+                {d.getDate()}
+              </p>
             </div>
             <div className="min-w-0">
               <p className="text-white font-bold">
-                {d.toLocaleDateString("en-US", { weekday: "long" })}, {booking.time}
+                {d.toLocaleDateString("en-US", { weekday: "long" })},{" "}
+                {booking.time}
               </p>
               <p className="text-sm text-gray-400">{relLabel(diff)}</p>
               <div className="mt-2">
@@ -291,7 +331,9 @@ function BookingCard({
               ) : (
                 <p className="text-xs text-gray-500">No Instagram provided</p>
               )}
-              <p className="text-xs text-gray-500">Requested {timeAgo(booking.created_at)}</p>
+              <p className="text-xs text-gray-500">
+                Requested {timeAgo(booking.created_at)}
+              </p>
             </div>
           </div>
         </div>
@@ -309,8 +351,12 @@ function BookingCard({
 
           {booking.notes && (
             <div className="mt-4 rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-3">
-              <p className="mb-1 text-xs font-semibold text-yellow-400">Client notes</p>
-              <p className="text-sm text-yellow-100/80 break-words">{booking.notes}</p>
+              <p className="mb-1 text-xs font-semibold text-yellow-400">
+                Client notes
+              </p>
+              <p className="text-sm text-yellow-100/80 break-words">
+                {booking.notes}
+              </p>
             </div>
           )}
 
@@ -319,7 +365,8 @@ function BookingCard({
               {confirmingCancel ? (
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="text-sm text-gray-300">
-                    {status === "pending" ? "Decline" : "Cancel"} this booking for{" "}
+                    {status === "pending" ? "Decline" : "Cancel"} this booking
+                    for{" "}
                     <span className="font-semibold text-white">{name}</span>?
                   </p>
                   <div className="flex gap-2">
@@ -375,6 +422,7 @@ const PAGE_SIZE = 10;
 
 export default function AdminDashboard() {
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [totalUsers, setTotalUsers] = useState(0);
   const [loading, setLoading] = useState(true);
   const [usersLoading, setUsersLoading] = useState(true);
@@ -388,7 +436,11 @@ export default function AdminDashboard() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
-  const [toast, setToast] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
+  const [toast, setToast] = useState<{ tone: "ok" | "err"; text: string } | null>(
+    null,
+  );
+
+  const bookingsRef = useRef<HTMLElement>(null);
 
   const today = useMemo(() => localISO(), []);
 
@@ -444,7 +496,10 @@ export default function AdminDashboard() {
     const snapshot = bookings;
     setUpdatingId(id);
     setBookings((b) => b.map((x) => (x.id === id ? { ...x, status } : x)));
-    const { error: err } = await supabase.from("bookings").update({ status }).eq("id", id);
+    const { error: err } = await supabase
+      .from("bookings")
+      .update({ status })
+      .eq("id", id);
     setUpdatingId(null);
     setConfirmCancelId(null);
     if (err) {
@@ -455,9 +510,29 @@ export default function AdminDashboard() {
     }
   };
 
+  // ── Handle calendar day click ──────────────────────────────────────────
+  const handleDayClick = (day: string) => {
+    setSelectedDay(day);
+    setVisible(PAGE_SIZE);
+    setTimeout(
+      () =>
+        bookingsRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        }),
+      100,
+    );
+  };
+
   // ── Derived data ────────────────────────────────────────────────────────
   const counts = useMemo(() => {
-    const c = { all: bookings.length, pending: 0, confirmed: 0, completed: 0, cancelled: 0 };
+    const c = {
+      all: bookings.length,
+      pending: 0,
+      confirmed: 0,
+      completed: 0,
+      cancelled: 0,
+    };
     bookings.forEach((b) => {
       if (b.status in c) c[b.status as Status] += 1;
     });
@@ -465,9 +540,12 @@ export default function AdminDashboard() {
   }, [bookings]);
 
   const todayCount = useMemo(
-    () => bookings.filter((b) => b.date === today && b.status !== "cancelled").length,
+    () =>
+      bookings.filter((b) => b.date === today && b.status !== "cancelled")
+        .length,
     [bookings, today],
   );
+
   const weekCount = useMemo(
     () =>
       bookings.filter((b) => {
@@ -480,15 +558,21 @@ export default function AdminDashboard() {
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = bookings.filter((b) => {
+      // 👇 Filter by selected day
+      if (selectedDay && b.date !== selectedDay) return false;
       if (filter !== "all" && b.status !== filter) return false;
       if (!q) return true;
+
       const hay = [
         b.user?.full_name,
         b.ig_username,
         b.date,
         b.time,
         b.status,
-        ...b.booking_services.flatMap((s) => [s.service?.name, s.design?.title]),
+        ...b.booking_services.flatMap((s) => [
+          s.service?.name,
+          s.design?.title,
+        ]),
       ]
         .filter(Boolean)
         .join(" ")
@@ -497,15 +581,16 @@ export default function AdminDashboard() {
     });
 
     return [...list].sort((a, b) => {
-      if (sort === "created") return (b.created_at || "").localeCompare(a.created_at || "");
+      if (sort === "created")
+        return (b.created_at || "").localeCompare(a.created_at || "");
       const au = a.date >= today;
       const bu = b.date >= today;
-      if (au !== bu) return au ? -1 : 1; // upcoming before past
-      const dir = au ? 1 : -1; // upcoming: soonest first, past: latest first
+      if (au !== bu) return au ? -1 : 1;
+      const dir = au ? 1 : -1;
       const byDate = a.date.localeCompare(b.date) * dir;
       return byDate || (toMinutes(a.time) - toMinutes(b.time)) * dir;
     });
-  }, [bookings, filter, query, sort, today]);
+  }, [bookings, filter, query, sort, today, selectedDay]);
 
   const tabs: { key: Filter; label: string }[] = [
     { key: "all", label: "All" },
@@ -523,7 +608,9 @@ export default function AdminDashboard() {
       {/* Header */}
       <header className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-serif font-bold text-white sm:text-3xl xl:text-4xl">Admin overview</h1>
+          <h1 className="text-2xl font-serif font-bold text-white sm:text-3xl xl:text-4xl">
+            Admin overview
+          </h1>
           <p className="mt-1 text-sm text-gray-400 sm:text-base">
             Review requests, confirm appointments, and keep the schedule moving.
           </p>
@@ -533,25 +620,48 @@ export default function AdminDashboard() {
           disabled={loading}
           className={`shrink-0 inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/5 disabled:opacity-50 transition-colors ${ring}`}
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={loading ? "animate-spin" : ""} aria-hidden="true">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={loading ? "animate-spin" : ""}
+            aria-hidden="true"
+          >
             <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
             <path d="M21 3v5h-5" />
           </svg>
-          <span className="hidden sm:inline">{loading ? "Refreshing…" : "Refresh"}</span>
+          <span className="hidden sm:inline">
+            {loading ? "Refreshing…" : "Refresh"}
+          </span>
         </button>
       </header>
 
       {error && (
-        <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"
+        >
           <span>{error}</span>
-          <button onClick={load} className="shrink-0 font-semibold text-white underline underline-offset-2">
+          <button
+            onClick={load}
+            className="shrink-0 font-semibold text-white underline underline-offset-2"
+          >
             Retry
           </button>
         </div>
       )}
 
       {/* Stats */}
-      <section aria-label="Summary" className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3 sm:gap-4">
+      <section
+        aria-label="Summary"
+        className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3 sm:gap-4"
+      >
         <StatCard
           label="Needs approval"
           value={counts.pending}
@@ -561,21 +671,119 @@ export default function AdminDashboard() {
           onClick={() => {
             setFilter("pending");
             setVisible(PAGE_SIZE);
+            setSelectedDay(null);
           }}
         />
-        <StatCard label="Today" value={todayCount} hint="Appointments" loading={initialLoading} />
-        <StatCard label="Next 7 days" value={weekCount} hint="Excludes cancelled" loading={initialLoading} />
-        <StatCard label="Total clients" value={totalUsers} hint={`${counts.all} bookings overall`} loading={usersLoading} />
+        <StatCard
+          label="Today"
+          value={todayCount}
+          hint="Appointments"
+          loading={initialLoading}
+          onClick={() => handleDayClick(today)}
+        />
+        <StatCard
+          label="Next 7 days"
+          value={weekCount}
+          hint="Excludes cancelled"
+          loading={initialLoading}
+        />
+        <StatCard
+          label="Total clients"
+          value={totalUsers}
+          hint={`${counts.all} bookings overall`}
+          loading={usersLoading}
+        />
+      </section>
+
+      {/* Calendar */}
+      <section>
+        <AdminCalendar onDayClick={handleDayClick} />
+
+        {/* 👇 Active date filter banner */}
+        {selectedDay && (
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-[#1A1A1A] border border-[#FF007F]/30 rounded-2xl px-5 py-4 mt-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-[#FF007F]/15 text-[#FF007F] flex items-center justify-center">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect x="3" y="4" width="18" height="18" rx="2" />
+                  <line x1="16" y1="2" x2="16" y2="6" />
+                  <line x1="8" y1="2" x2="8" y2="6" />
+                  <line x1="3" y1="10" x2="21" y2="10" />
+                </svg>
+              </div>
+              <div>
+                <p className="text-xs uppercase tracking-widest text-gray-500 font-bold">
+                  Filtering by date
+                </p>
+                <p className="text-white font-bold">
+                  {formatFullDate(selectedDay)}
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              {selectedDay !== today && (
+                <button
+                  onClick={() => handleDayClick(today)}
+                  className={`px-4 py-2 rounded-lg text-sm font-semibold text-[#FF007F] hover:bg-[#FF007F]/10 transition-colors ${ring}`}
+                >
+                  Jump to today
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  setSelectedDay(null);
+                  setVisible(PAGE_SIZE);
+                }}
+                className={`px-4 py-2 rounded-lg text-sm font-semibold bg-white/5 hover:bg-white/10 text-white transition-colors ${ring}`}
+              >
+                Clear date filter
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Bookings */}
-      <section aria-label="Bookings" className="space-y-4">
+      <section
+        ref={bookingsRef}
+        aria-label="Bookings"
+        className="space-y-4 scroll-mt-6"
+      >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-bold text-white">Bookings</h2>
+          <h2 className="text-xl font-bold text-white">
+            Bookings
+            {selectedDay && (
+              <span className="ml-2 text-sm font-normal text-gray-400">
+                · {formatFullDate(selectedDay)}
+              </span>
+            )}
+          </h2>
 
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             <div className="relative min-w-0 flex-1 basis-48 sm:w-64 sm:flex-none xl:w-80">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden="true">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"
+                aria-hidden="true"
+              >
                 <circle cx="11" cy="11" r="8" />
                 <path d="m21 21-4.3-4.3" />
               </svg>
@@ -627,7 +835,11 @@ export default function AdminDashboard() {
                 }`}
               >
                 {t.label}
-                <span className={`ml-2 text-xs ${active ? "text-white/80" : "text-gray-500"}`}>
+                <span
+                  className={`ml-2 text-xs ${
+                    active ? "text-white/80" : "text-gray-500"
+                  }`}
+                >
                   {counts[t.key]}
                 </span>
               </button>
@@ -637,26 +849,40 @@ export default function AdminDashboard() {
 
         {/* List */}
         {initialLoading ? (
-          <ul className="space-y-4" aria-busy="true" aria-label="Loading bookings">
+          <ul
+            className="space-y-4"
+            aria-busy="true"
+            aria-label="Loading bookings"
+          >
             {[0, 1, 2].map((i) => (
-              <li key={i} className="h-56 animate-pulse rounded-2xl border border-white/5 bg-[#1A1A1A]" />
+              <li
+                key={i}
+                className="h-56 animate-pulse rounded-2xl border border-white/5 bg-[#1A1A1A]"
+              />
             ))}
           </ul>
         ) : shown.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-white/10 bg-[#1A1A1A]/50 px-6 py-16 text-center">
             <p className="font-semibold text-white">
-              {bookings.length === 0 ? "No bookings yet" : "No bookings match"}
+              {selectedDay
+                ? "No bookings on this day"
+                : bookings.length === 0
+                  ? "No bookings yet"
+                  : "No bookings match"}
             </p>
             <p className="mt-1 text-sm text-gray-500">
-              {bookings.length === 0
-                ? "New requests will show up here."
-                : "Try a different status or search."}
+              {selectedDay
+                ? "Try a different date or clear the date filter."
+                : bookings.length === 0
+                  ? "New requests will show up here."
+                  : "Try a different status or search."}
             </p>
-            {(filter !== "all" || query) && (
+            {(filter !== "all" || query || selectedDay) && (
               <button
                 onClick={() => {
                   setFilter("all");
                   setQuery("");
+                  setSelectedDay(null);
                 }}
                 className={`mt-5 rounded-xl border border-white/10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/5 ${ring}`}
               >
@@ -705,7 +931,9 @@ export default function AdminDashboard() {
           <div
             role={toast.tone === "err" ? "alert" : "status"}
             className={`fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-[100] w-[calc(100vw-2rem)] max-w-sm -translate-x-1/2 rounded-2xl border bg-[#1A1A1A] px-4 py-3 text-sm text-white shadow-2xl animate-in slide-in-from-bottom-4 fade-in duration-300 ${
-              toast.tone === "err" ? "border-red-500/30" : "border-emerald-500/30"
+              toast.tone === "err"
+                ? "border-red-500/30"
+                : "border-emerald-500/30"
             }`}
           >
             {toast.text}
@@ -728,7 +956,18 @@ export default function AdminDashboard() {
               aria-label="Close preview"
               className={`absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 ${ring}`}
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
                 <path d="M18 6 6 18" />
                 <path d="m6 6 12 12" />
               </svg>
