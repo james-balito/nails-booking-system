@@ -6,6 +6,7 @@ import "./App.css";
 
 // Pages
 import WelcomePage from "./pages/welcome-page";
+import AuthCallback from "./pages/auth/callback"
 import Login from "./pages/auth/login";
 import SignUp from "./pages/auth/sign-up";
 import UserDashboard from "./pages/user-dashboard";
@@ -45,6 +46,7 @@ function App() {
       <Route path="/" element={<WelcomePage />} />
       <Route path="/login" element={<Login />} />
       <Route path="/sign-up" element={<SignUp />} />
+      <Route path="/auth/callback" element={<AuthCallback />} />
 
       <Route path="/403" element={<Unauthorized />} />
       <Route path="*" element={<NotFound />} />

@@ -19,7 +19,7 @@ export default function SignUp() {
       email,
       options: {
         shouldCreateUser: true, // Creates the user in the database if they don't exist
-        emailRedirectTo: window.location.origin, // 👈 Redirects back to your app
+        emailRedirectTo: `${window.location.origin}/auth/callback`, // 👈 Redirects back to your app
         data: {
           full_name: fullName, // Saves to your profiles table via the trigger!
         },
@@ -100,7 +100,7 @@ export default function SignUp() {
             disabled={loading}
             className="mt-4 w-full bg-[#FF007F] text-white font-bold uppercase tracking-wider py-3 rounded-lg hover:bg-[#FF007F]/80 transition-all duration-200 disabled:opacity-50"
           >
-            {loading ? "Sending Link..." : "Sign Up with Magic Link"}
+            {loading ? "Sending Link..." : "Send Confirmation"}
           </button>
         </form>
 
