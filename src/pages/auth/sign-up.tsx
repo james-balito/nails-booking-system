@@ -180,7 +180,7 @@ export default function SignUp() {
           <button
             type="submit"
             disabled={loading}
-            className="mt-4 w-full bg-[#FF007F] text-white font-bold  tracking-wider py-3 rounded-lg hover:bg-[#FF007F]/80 transition-all duration-200 disabled:opacity-50"
+            className="mt-2 mb-1 w-full bg-[#FF007F] text-white font-bold  tracking-wider py-3 rounded-lg hover:bg-[#FF007F]/80 transition-all duration-200 disabled:opacity-50"
           >
             {loading ? (
               <span>
