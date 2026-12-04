@@ -6,6 +6,8 @@ import {
   hardDeleteDesign,
 } from "../../../api/designs";
 import type { Design } from "../../../interfaces/interface";
+import Header from "../../../components/header";
+import { Gallery } from "../../../assets/icons";
 
 export default function GalleryIndex() {
   const navigate = useNavigate();
@@ -89,12 +91,11 @@ export default function GalleryIndex() {
     <div className="p-4 sm:p-8">
       <div className="mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold">Gallery</h1>
-            <p className="text-gray-400 text-sm">
-              Manage the design sets shown on the Welcome page.
-            </p>
-          </div>
+          <Header
+            icon={<Gallery className={`h-8 w-8`} />}
+            header="Gallery"
+            description="Manage the design sets shown on the Welcome page."
+          />
           <button
             onClick={() => navigate("create")}
             className="px-5 py-3 rounded-xl bg-[#FF007F] text-white font-bold uppercase tracking-wider text-sm hover:bg-[#ff1a8c] transition-all"

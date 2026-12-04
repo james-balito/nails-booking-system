@@ -31,7 +31,7 @@ export const getBookingColumns = ({
   onDelete,
 }: Handlers): Column<Booking>[] => [
   {
-    header: "Client",
+    header: "Booked Client",
     className: "md: text-left",
     cell: (booking) => (
       <div className="flex items-center gap-3">
@@ -57,35 +57,17 @@ export const getBookingColumns = ({
           @{booking.ig_username}
         </a>
       ) : (
-        <p className={`block text-white hover:text-white/70 italic truncate`}>No Instagram Name</p>
+        <p className={`block text-white hover:text-white/70 italic truncate`}>
+          No Instagram Name
+        </p>
       ),
   },
   {
-    header: "Booked On",
+    header: "Appointment Date & Time",
     cell: (booking) => (
-      <div className="min-w-0">
-        {new Date(booking.created_at).toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        })}{" "}
-        {new Date(booking.created_at).toLocaleTimeString("en-US", {
-          hour: "numeric",
-          minute: "2-digit",
-        })}
-      </div>
-    ),
-  },
-  {
-    header: "Book Date",
-    cell: (booking) => (
-      <p className="text-sm text-gray-300 font-medium">{booking.date}</p>
-    ),
-  },
-  {
-    header: "Book Time",
-    cell: (booking) => (
-      <p className="text-sm text-gray-300 font-medium">{booking.time}</p>
+      <p className="text-sm text-gray-300 font-medium">
+        {booking.date} {booking.time}
+      </p>
     ),
   },
   {
@@ -256,9 +238,26 @@ export const getBookingColumns = ({
     ),
   },
   {
+    header: "Booked On",
+    cell: (booking) => (
+      <div className="min-w-0 xl:text-sm">
+        {new Date(booking.created_at).toLocaleDateString("en-PH", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })}{" "}
+        {new Date(booking.created_at).toLocaleTimeString("en-PH", {
+          hour: "numeric",
+          minute: "2-digit",
+        })}
+      </div>
+    ),
+  },
+  {
     header: "Actions",
     className: "md:text-center",
     cell: (booking) => (
+      <div className="flex justify-center items-center">
       <BookingActions
         booking={booking}
         actionLoading={actionLoading}
@@ -266,6 +265,7 @@ export const getBookingColumns = ({
         onEdit={onEdit}
         onDelete={onDelete}
       />
+      </div>
     ),
   },
 ];

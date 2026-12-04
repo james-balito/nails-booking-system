@@ -4,6 +4,7 @@ import HCaptcha from "@hcaptcha/react-hcaptcha";
 import supabase from "../../config/supabaseClient";
 import logo from "../../assets/nobglogo.png";
 
+
 const inputClass =
   "w-full rounded-xl border border-white/10 bg-black/60 px-4 py-3 text-base text-white placeholder:text-gray-600 transition-colors hover:border-white/20 focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/30";
 
@@ -167,6 +168,7 @@ export default function SignUp() {
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const captchaRef = useRef<HCaptcha>(null);
   const compactCaptcha = useCompactCaptcha();
+  const [captchaKey, setCaptchaKey] = useState(0);
 
   const busy = loading || googleLoading;
 
@@ -220,8 +222,9 @@ export default function SignUp() {
     }
 
     // hCaptcha tokens are single-use
-    captchaRef.current?.resetCaptcha();
+    // captchaRef.current?.resetCaptcha();
     setCaptchaToken(null);
+    setCaptchaKey((prev) => prev + 1); 
     setLoading(false);
   };
 
@@ -383,11 +386,11 @@ export default function SignUp() {
 
         <div className="flex justify-center py-1">
           <HCaptcha
-            key={compactCaptcha ? "compact" : "normal"}
+            key={captchaKey}
             ref={captchaRef}
             size={compactCaptcha ? "compact" : "normal"}
             theme="dark"
-            sitekey="386af622-5b10-40fa-bdb4-d03c69402022"
+            sitekey={import.meta.env.VITE_HCAPTCHA_SITE_KEY}
             onVerify={(token) => setCaptchaToken(token)}
             onExpire={() => setCaptchaToken(null)}
           />

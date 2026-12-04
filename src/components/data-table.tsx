@@ -9,6 +9,8 @@ export interface Column<T> {
   width?: string;
   /** Make this cell span the full card width on mobile/tablet */
   fullWidthOnMobile?: boolean;
+  /** Hide this column entirely */
+  hidden?: boolean; // 👈 Added this property
 }
 
 interface DataTableProps<T> {
@@ -35,14 +37,19 @@ export function DataTable<T>({
   isLoading,
   emptyMessage = "No records found.",
 }: DataTableProps<T>) {
+  // 👈 1. Filter out hidden columns immediately
+  const visibleColumns = columns.filter((col) => !col.hidden);
+
+  // 👈 2. Calculate grid variables using ONLY the visible columns
   const gridVars = {
-    "--cols": columns.map((c) => c.width ?? DEFAULT_TRACK).join(" "),
-    "--table-min": `${columns.length * 130}px`,
+    "--cols": visibleColumns.map((c) => c.width ?? DEFAULT_TRACK).join(" "),
+    "--table-min": `${visibleColumns.length * 130}px`,
   } as CSSProperties;
 
   const cellClass = (col: Column<T>) =>
     [
       "min-w-0 text-left",
+      // Fixed mobile spanning logic
       col.fullWidthOnMobile ? "sm:col-span-2 lg:col-span-1" : "",
       col.className ?? "",
     ].join(" ");
@@ -60,7 +67,8 @@ export function DataTable<T>({
             role="row"
             className="hidden lg:grid gap-4 px-6 py-3.5 bg-[#1A1A1A]/80 border-b border-white/10 text-[11px] font-semibold uppercase tracking-wider text-gray-500 [grid-template-columns:var(--cols)]"
           >
-            {columns.map((col, i) => (
+            {/* 👈 3. Map over visibleColumns */}
+            {visibleColumns.map((col, i) => (
               <div key={i} role="columnheader" className={`text-left ${col.className ?? ""}`}>
                 {col.header}
               </div>
@@ -81,7 +89,8 @@ export function DataTable<T>({
     return shell(
       Array.from({ length: 5 }).map((_, r) => (
         <div key={r} role="row" className={ROW} style={gridVars} aria-hidden="true">
-          {columns.map((col, i) => (
+          {/* 👈 4. Map over visibleColumns */}
+          {visibleColumns.map((col, i) => (
             <div key={i} className={cellClass(col)}>
               <span className="lg:hidden block h-2.5 w-16 rounded bg-white/5 mb-2 animate-pulse" />
               <div
@@ -129,7 +138,8 @@ export function DataTable<T>({
         style={gridVars}
         className={`${ROW} transition-all duration-200 hover:border-[#FF007F]/30 hover:bg-[#161616] lg:hover:border-0 lg:hover:bg-white/[0.03] lg:hover:shadow-[inset_3px_0_0_#FF007F]`}
       >
-        {columns.map((col, i) => {
+        {/* 👈 5. Map over visibleColumns */}
+        {visibleColumns.map((col, i) => {
           const fallback =
             col.accessorKey !== undefined
               ? String(item[col.accessorKey] ?? "") || "—"

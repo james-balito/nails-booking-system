@@ -22,7 +22,7 @@ const navItems = [
   {
     name: "Bookings",
     href: "/admin/bookings",
-    icon: "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z",
+    icon: "M16 18h6M16 2v3M19 15v6M3 9h18M8 2v3M21 11.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8.3",
   },
   {
     name: "Gallery",
@@ -111,7 +111,10 @@ function AdminLayoutContent() {
   const currentTitle = crumbs[crumbs.length - 1]?.label ?? "Overview";
 
   const generateBreadcrumbs = () => (
-    <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-gray-400">
+    <nav
+      aria-label="Breadcrumb"
+      className="flex items-center gap-2 text-sm text-gray-400"
+    >
       <Link
         to="/admin/dashboard"
         className="hover:text-white transition-colors"
@@ -135,10 +138,7 @@ function AdminLayoutContent() {
                 {c.label}
               </span>
             ) : (
-              <Link
-                to={c.href}
-                className="hover:text-white transition-colors"
-              >
+              <Link to={c.href} className="hover:text-white transition-colors">
                 {c.label}
               </Link>
             )}

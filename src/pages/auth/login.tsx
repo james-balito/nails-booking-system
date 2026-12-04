@@ -170,6 +170,7 @@ export default function Login() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [status, setStatus] = useState<Status>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaKey, setCaptchaKey] = useState(0);
   const captchaRef = useRef<HCaptcha>(null);
   const compactCaptcha = false;
 
@@ -245,10 +246,8 @@ export default function Login() {
           : error.message,
       });
 
-      if (captchaRef.current) {
-        captchaRef.current.resetCaptcha();
-      }
       setCaptchaToken(null);
+      setCaptchaKey((prev) => prev + 1);
     } finally {
       setEmailLoading(false);
     }
@@ -377,11 +376,11 @@ export default function Login() {
 
         <div className="flex justify-center py-1">
           <HCaptcha
-            key={compactCaptcha ? "compact" : "normal"}
+            key={captchaKey}
             ref={captchaRef}
             size={compactCaptcha ? "compact" : "normal"}
             theme="dark"
-            sitekey="386af622-5b10-40fa-bdb4-d03c69402022"
+            sitekey={import.meta.env.VITE_HCAPTCHA_SITE_KEY}
             onVerify={(token) => setCaptchaToken(token)}
             onExpire={() => setCaptchaToken(null)}
           />
