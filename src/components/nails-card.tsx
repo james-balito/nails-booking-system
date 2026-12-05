@@ -12,7 +12,7 @@ interface NailsCardProps {
 }
 
 const MAX_TECHNIQUES = 2;
-
+const MAX_NAILCOLORS = 3;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Card
@@ -42,10 +42,10 @@ export default function NailsCard({
   const techniques = designs.slice(0, MAX_TECHNIQUES);
   const moreTechniques = designs.length - techniques.length;
 
+  const nailColors = colors.slice(0, MAX_NAILCOLORS);
+  const moreNailColors = colors.length - nailColors.length;
+
   return (
-    // `nails-card` + `opacity-0` are used by the gallery's GSAP fade-in.
-    // Only border/shadow transition here, so CSS never fights GSAP's
-    // opacity and transform animation.
     <article className="nails-card group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-[#141414] to-[#0A0A0A] opacity-0 transition-[border-color,box-shadow] duration-300 hover:border-[#FF007F]/40 hover:shadow-[0_0_40px_-8px_rgba(255,0,127,0.35)]">
       {/* Image */}
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#161616]">
@@ -136,22 +136,46 @@ export default function NailsCard({
           {description}
         </p>
 
+        {nailColors.length > 0 && (
+          <>
+            <span className={`text-white/50 text-xs -mb-2`}>Colors</span>
+            <ul className="flex flex-wrap gap-1.5">
+              {nailColors.map((color) => (
+                <li
+                  key={color}
+                  className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-medium text-white/70"
+                >
+                  {color}
+                </li>
+              ))}
+              {moreNailColors > 0 && (
+                <li className="px-1.5 py-1 text-[11px] font-semibold text-white/40">
+                  +{moreNailColors}
+                </li>
+              )}
+            </ul>
+          </>
+        )}
+
         {techniques.length > 0 && (
-          <ul className="flex flex-wrap gap-1.5">
-            {techniques.map((technique) => (
-              <li
-                key={technique}
-                className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-medium text-white/70"
-              >
-                {technique}
-              </li>
-            ))}
-            {moreTechniques > 0 && (
-              <li className="px-1.5 py-1 text-[11px] font-semibold text-white/40">
-                +{moreTechniques}
-              </li>
-            )}
-          </ul>
+          <>
+            <span className={`text-white/50 text-xs -mb-2`}>Designs</span>
+            <ul className="flex flex-wrap gap-1.5">
+              {techniques.map((technique) => (
+                <li
+                  key={technique}
+                  className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-medium text-white/70"
+                >
+                  {technique}
+                </li>
+              ))}
+              {moreTechniques > 0 && (
+                <li className="px-1.5 py-1 text-[11px] font-semibold text-white/40">
+                  +{moreTechniques}
+                </li>
+              )}
+            </ul>
+          </>
         )}
 
         {/* Footer */}

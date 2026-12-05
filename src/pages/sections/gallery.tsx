@@ -66,18 +66,16 @@ const btnGhost = `inline-flex items-center justify-center gap-2 rounded-xl borde
 const fieldCls =
   "w-full text-sm bg-black border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 transition-colors focus:outline-none focus:border-[#FF007F] focus:ring-2 focus:ring-[#FF007F]/30";
 
-// same as fieldCls but with room for the "@" prefix
 const igCls =
   "w-full text-sm bg-black border border-white/10 rounded-xl pl-8 pr-4 py-3 text-white placeholder:text-gray-600 transition-colors focus:outline-none focus:border-[#FF007F] focus:ring-2 focus:ring-[#FF007F]/30";
 
 const labelCls = "block text-sm font-semibold text-gray-300 mb-2";
 
-// small count badge used on filters
 const badgeCls =
   "grid h-5 min-w-[1.25rem] place-items-center rounded-full bg-[#FF007F] px-1 text-xs font-bold";
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Icons (one place instead of dozens of inline SVGs)
+// Icons
 // ─────────────────────────────────────────────────────────────────────────────
 
 const ICONS = {
@@ -213,22 +211,43 @@ const serviceIcon = (slug: string): IconName | null => {
 // Hooks & helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Keeps a modal mounted long enough for its exit animation
-function useModalAnimation(isOpen: boolean, duration = 300) {
+/**
+ * Keeps a modal mounted long enough to play its exit animation.
+ *
+ * Returns TWO flags:
+ *  - `isVisible`: is the element in the DOM?
+ *  - `isShown`:   is it in its "open" visual state (for CSS transitions)?
+ *
+ * Opening: mount with closed styles → wait 2 frames → flip `isShown` true.
+ * Closing: flip `isShown` false → wait `exitMs` → unmount.
+ */
+function useModalAnimation(isOpen: boolean, exitMs = 300) {
   const [isVisible, setIsVisible] = useState(isOpen);
+  const [isShown, setIsShown] = useState(false);
+
   useEffect(() => {
     if (isOpen) {
       setIsVisible(true);
-    } else {
-      const timer = setTimeout(() => setIsVisible(false), duration);
-      return () => clearTimeout(timer);
+      let raf2 = 0;
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => setIsShown(true));
+      });
+      return () => {
+        cancelAnimationFrame(raf1);
+        cancelAnimationFrame(raf2);
+        setIsShown(false);
+      };
     }
-  }, [isOpen, duration]);
-  return isVisible;
+    setIsShown(false);
+    const t = setTimeout(() => setIsVisible(false), exitMs);
+    return () => {
+      (clearTimeout(t), setIsShown(false));
+    };
+  }, [isOpen, exitMs]);
+
+  return { isVisible, isShown };
 }
 
-// Locks page scroll (html + body) while a modal is open, without the layout
-// jumping when the scrollbar disappears.
 function useLockBodyScroll(locked: boolean) {
   useEffect(() => {
     if (!locked) return;
@@ -251,21 +270,16 @@ function useLockBodyScroll(locked: boolean) {
   }, [locked]);
 }
 
-// Spread on a fixed overlay so wheel/touch scrolling stays inside it.
-// `data-lenis-prevent` tells Lenis (smooth-scroll libs) to leave it alone.
 const scrollGuard = {
   "data-lenis-prevent": "",
   onWheel: (e: ReactWheelEvent) => e.stopPropagation(),
   onTouchMove: (e: ReactTouchEvent) => e.stopPropagation(),
 };
 
-// Renders overlays directly under <body> so no transformed or scrolling
-// ancestor can affect `position: fixed` or capture the scroll.
 function Portal({ children }: { children: ReactNode }) {
   return createPortal(children, document.body);
 }
 
-// Maps a DB design row to the shape used by the gallery UI
 const mapDesign = (d: {
   id: string;
   image_url: string;
@@ -296,8 +310,6 @@ const formatSlot = (date: string, time: string) => {
   return time ? `${d} at ${time}` : d;
 };
 
-// Instagram handles: letters, numbers, periods, underscores, up to 30 chars.
-// People often paste "@name", so strip any leading "@" before saving/validating.
 const cleanIg = (value: string) => value.trim().replace(/^@+/, "");
 const IG_RE = /^[A-Za-z0-9._]{1,30}$/;
 
@@ -518,7 +530,7 @@ export default function Gallery({
   // Filters
   const [selectedFilters, setSelectedFilters] = useState<string[]>([]);
   const [visibleCount, setVisibleCount] = useState(12);
-  const [showFilters, setShowFilters] = useState(false); // mobile only
+  const [showFilters, setShowFilters] = useState(false);
 
   // Details modal
   const [selectedNail, setSelectedNail] = useState<NailData | null>(null);
@@ -529,10 +541,8 @@ export default function Gallery({
   const [selectedDesign, setSelectedDesign] = useState<NailData | null>(null);
   const [pendingServices, setPendingServices] = useState<Service[]>([]);
 
-  // When true the slide-over is hidden but the draft is kept
   const [isPanelMinimized, setIsPanelMinimized] = useState(false);
 
-  // Custom service the user wants to switch to, waiting for confirmation
   const [pendingCustomService, setPendingCustomService] =
     useState<Service | null>(null);
 
@@ -573,8 +583,11 @@ export default function Gallery({
     selectedDesign !== null || selectedServices.length > 0 || hasTypedData;
   const hasCustomSelected = selectedServices.some((s) => s.slug === "custom");
 
-  const isDetailsVisible = useModalAnimation(!!selectedNail);
-  const isBookingVisible = useModalAnimation(isBookingOpen);
+  // ── Two-flag modal animations ──────────────────────────────────────────────
+  const { isVisible: isDetailsVisible, isShown: isDetailsShown } =
+    useModalAnimation(!!selectedNail, 220);
+  const { isVisible: isBookingVisible, isShown: isBookingShown } =
+    useModalAnimation(isBookingOpen, 300);
 
   useLockBodyScroll(
     isBookingVisible ||
@@ -584,6 +597,22 @@ export default function Gallery({
       showCancelConfirm ||
       showTerms,
   );
+
+  // Cache the last nail so content doesn't go blank during the exit animation
+  const lastNail = useRef<NailData | null>(null);
+  useEffect(() => {
+    if (selectedNail) lastNail.current = selectedNail;
+  }, [selectedNail]);
+  
+  const nail = selectedNail ?? lastNail.current;
+
+  // Staggered fade-up for the details modal (delayed on open, instant on close)
+  const reveal = (i: number) => ({
+    className: `transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+      isDetailsShown ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
+    }`,
+    style: { transitionDelay: isDetailsShown ? `${140 + i * 70}ms` : "0ms" },
+  });
 
   const gridRef = useRef<HTMLDivElement>(null);
 
@@ -658,7 +687,6 @@ export default function Gallery({
 
   // ── Design selection helpers ──────────────────────────────────────────────
 
-  // Adds the "gallery-selection" service (and its parent) if missing
   const withGalleryServices = (base: Service[]) => {
     const gallery = services.find((s) => s.slug === "gallery-selection");
     if (!gallery) return base;
@@ -672,7 +700,6 @@ export default function Gallery({
     return merged;
   };
 
-  // A collection design and a custom set are mutually exclusive
   const applyDesign = (design: NailData) => {
     const base = (
       pendingServices.length > 0 ? pendingServices : selectedServices
@@ -792,7 +819,7 @@ export default function Gallery({
     setErrors({});
   };
 
-  // External booking intents (Navbar, etc.)
+  // External booking intents
   useEffect(() => {
     if (!bookingIntent) return;
     onScrollToGallery?.();
@@ -806,7 +833,6 @@ export default function Gallery({
     onIntentHandled?.();
   }, [bookingIntent, onIntentHandled, onScrollToGallery]);
 
-  // Every way of closing the booking asks first when there is something to lose
   const handleCloseAttempt = () => {
     if (showCancelConfirm) {
       setShowCancelConfirm(false);
@@ -821,12 +847,11 @@ export default function Gallery({
     else resetBooking();
   };
 
-  // Escape closes the booking (through the same confirmation)
+  // Escape closes the booking
   useEffect(() => {
     if (!isBookingOpen && !showCancelConfirm) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      // don't close the panel behind another open modal
       if (pendingDesignChange || pendingCustomService || showTerms) return;
       handleCloseAttempt();
     };
@@ -859,7 +884,6 @@ export default function Gallery({
     const children = services.filter((c) => c.parent_id === service.id);
 
     if (isRemoving) {
-      // unchecking a parent also clears what was chosen under it
       if (children.some((c) => c.slug === "gallery-selection"))
         setSelectedDesign(null);
       if (children.some((c) => c.slug === "custom")) setCustomImage(null);
@@ -876,7 +900,6 @@ export default function Gallery({
 
   // ── Submit ────────────────────────────────────────────────────────────────
   const handleConfirmBooking = async () => {
-    // Ask Supabase directly who is logged in
     const {
       data: { session },
       error: authError,
@@ -899,7 +922,6 @@ export default function Gallery({
     const currentUserId = session.user.id;
     const ig = cleanIg(igUsername);
 
-    // Collect ALL errors at once
     const newErrors: Record<string, string> = {};
 
     if (selectedServices.length === 0)
@@ -925,7 +947,6 @@ export default function Gallery({
     let uploadedImageUrl: string | null = null;
 
     try {
-      // Upload custom image (if needed)
       const wantsCustomImage = selectedServices.some(
         (s) => s.slug === "custom",
       );
@@ -947,7 +968,6 @@ export default function Gallery({
         uploadedImageUrl = signed.signedUrl;
       }
 
-      // Insert the booking (status defaults to 'pending' in the DB)
       const { data: booking, error: dbError } = await supabase
         .from("bookings")
         .insert({
@@ -963,19 +983,15 @@ export default function Gallery({
 
       if (dbError) throw dbError;
 
-      // Insert the junction records
       const bookingServicesData = selectedServices
-        // 👈 Allow both bespoke and removal to be saved
         .filter((service) => ["bespoke", "removal"].includes(service.slug))
         .map((service) => ({
           booking_id: booking.id,
           service_id: service.id,
-          // Only attach a design to bespoke
           design_id:
             service.slug === "bespoke" && selectedDesign
               ? selectedDesign.id
               : null,
-          // Only attach an image to bespoke custom
           custom_image_url:
             service.slug === "bespoke" &&
             selectedServices.some((s) => s.slug === "custom")
@@ -1047,13 +1063,11 @@ export default function Gallery({
 
   // ── Derived values ────────────────────────────────────────────────────────
   const needsCustomImage = selectedServices.some((s) => s.slug === "custom");
-  // 1. Get only the top-level services the user has selected
   const selectedTopLevelSlugs = selectedServices
     .filter((s) => !s.parent_id)
     .map((s) => s.slug);
 
-  // 2. Logic to set the header title
-  let bookingHeaderTitle = "Select a service";
+  let bookingHeaderTitle = "Choose a service to book";
 
   if (
     selectedTopLevelSlugs.includes("bespoke") &&
@@ -1261,10 +1275,16 @@ export default function Gallery({
         <Portal>
           <div
             {...scrollGuard}
-            className="fixed inset-0 z-[9999] flex justify-end overflow-hidden"
+            className={`fixed inset-0 z-[9999] flex justify-end overflow-hidden ${
+              isBookingShown ? "" : "pointer-events-none"
+            }`}
           >
             <div
-              className={`absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${isBookingOpen ? "opacity-100" : "opacity-0"}`}
+              className={`absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity motion-reduce:transition-none ${
+                isBookingShown
+                  ? "opacity-100 duration-300 ease-out"
+                  : "opacity-0 duration-200 ease-in"
+              }`}
               onClick={handleCloseAttempt}
             />
 
@@ -1272,7 +1292,11 @@ export default function Gallery({
               role="dialog"
               aria-modal="true"
               aria-label={bookingHeaderTitle}
-              className={`relative w-full sm:max-w-md lg:max-w-lg xl:max-w-xl bg-[#0A0A0A] h-full shadow-2xl border-l border-white/10 flex flex-col transition-transform duration-300 ease-in-out motion-reduce:transition-none ${isBookingOpen ? "translate-x-0" : "translate-x-full"}`}
+              className={`relative w-full sm:max-w-md lg:max-w-lg xl:max-w-xl bg-[#0A0A0A] h-full shadow-2xl border-l border-white/10 flex flex-col transform-gpu will-change-transform transition-transform motion-reduce:transition-none ${
+                isBookingShown
+                  ? "translate-x-0 duration-[320ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+                  : "translate-x-full duration-200 ease-in"
+              }`}
             >
               {/* Header */}
               <div className="px-4 sm:px-6 pt-4 sm:pt-5 pb-4 border-b border-white/10 bg-[#1A1A1A]">
@@ -1303,8 +1327,7 @@ export default function Gallery({
               </div>
 
               {/* Scrollable content */}
-              <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-300">
-                {/* 1. SELECTION SCREEN */}
+              <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5">
                 {/* 1. SELECTION SCREEN */}
                 {showSelectionScreen && (
                   <div className="flex flex-col gap-3 sm:gap-4">
@@ -1327,7 +1350,6 @@ export default function Gallery({
                       </div>
                     ) : (
                       services
-                        // 👈 ONLY SHOW BESPOKE AND REMOVAL
                         .filter(
                           (s) =>
                             !s.parent_id &&
@@ -1396,7 +1418,6 @@ export default function Gallery({
                                 </span>
                               </button>
 
-                              {/* Sub-options (hidden once Custom is chosen) */}
                               {isSelected &&
                                 hasChildren &&
                                 !hasCustomSelected && (
@@ -1452,7 +1473,6 @@ export default function Gallery({
                                   </div>
                                 )}
 
-                              {/* Custom already selected */}
                               {isSelected &&
                                 hasChildren &&
                                 hasCustomSelected && (
@@ -1491,7 +1511,6 @@ export default function Gallery({
                 {/* 2. FORM SCREEN */}
                 {showFormScreen && (
                   <>
-                    {/* Booking summary */}
                     <section className="rounded-2xl border border-white/10 bg-[#1A1A1A] p-4 space-y-4">
                       <div className="flex items-center justify-between gap-3">
                         <h3 className="text-sm font-semibold text-white">
@@ -1555,7 +1574,6 @@ export default function Gallery({
                       </button>
                     </section>
 
-                    {/* Date & time */}
                     <section>
                       <h3 className={labelCls}>Choose a date and time</h3>
                       <div
@@ -1585,7 +1603,6 @@ export default function Gallery({
                       )}
                     </section>
 
-                    {/* Inspiration upload */}
                     {needsCustomImage && (
                       <section>
                         <label htmlFor="inspo-upload" className={labelCls}>
@@ -1667,7 +1684,6 @@ export default function Gallery({
                       </section>
                     )}
 
-                    {/* Contact + notes + terms */}
                     <section className="space-y-4">
                       <div>
                         <label htmlFor="ig-username" className={labelCls}>
@@ -1726,7 +1742,6 @@ export default function Gallery({
                         />
                       </div>
 
-                      {/* Terms & conditions */}
                       <div className="pt-2">
                         <label
                           className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
@@ -1796,7 +1811,7 @@ export default function Gallery({
 
               {/* Footer: form screen */}
               {showFormScreen && (
-                <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#1A1A1A] animate-in slide-in-from-bottom-2 duration-300">
+                <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#1A1A1A]">
                   {slotText && (
                     <p className="text-sm text-white font-semibold text-center mb-3">
                       {slotText}
@@ -1848,7 +1863,6 @@ export default function Gallery({
                 </button>
               </div>
 
-              {/* NOTE: replace this placeholder copy with your real policies */}
               <div className="space-y-4 text-sm text-gray-300 leading-relaxed">
                 <section>
                   <h3 className="font-bold text-white mb-1">
@@ -1919,22 +1933,35 @@ export default function Gallery({
         </Portal>
       )}
 
-      {/* DETAILS MODAL */}
+      {/* DETAILS MODAL (animated) */}
       {isDetailsVisible && (
         <Portal>
           <div
             {...scrollGuard}
             role="dialog"
             aria-modal="true"
-            aria-label={selectedNail?.title ?? "Design details"}
-            className="fixed inset-0 z-[9998] flex items-end sm:items-center justify-center sm:p-4 lg:p-6"
+            aria-label={nail?.title ?? "Design details"}
+            className={`fixed inset-0 z-[9998] flex items-end sm:items-center justify-center sm:p-4 lg:p-6 ${
+              isDetailsShown ? "" : "pointer-events-none"
+            }`}
           >
+            {/* Backdrop */}
             <div
-              className={`absolute inset-0 bg-black/80 backdrop-blur-sm transition-opacity duration-300 ${selectedNail ? "opacity-100" : "opacity-0"}`}
+              className={`absolute inset-0 bg-black/80 backdrop-blur-sm transition-opacity motion-reduce:transition-none ${
+                isDetailsShown
+                  ? "opacity-100 duration-300 ease-out"
+                  : "opacity-0 duration-200 ease-in"
+              }`}
               onClick={() => setSelectedNail(null)}
             />
+
+            {/* Panel */}
             <div
-              className={`relative w-full sm:max-w-xl md:max-w-4xl xl:max-w-5xl max-h-[92dvh] bg-[#0A0A0A] border border-white/10 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row transition-all duration-300 ease-out motion-reduce:transition-none ${selectedNail ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-95 translate-y-4"}`}
+              className={`relative w-full sm:max-w-xl md:max-w-4xl xl:max-w-5xl max-h-[92dvh] bg-[#0A0A0A] border border-white/10 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row transform-gpu will-change-transform transition-all motion-reduce:transition-none ${
+                isDetailsShown
+                  ? "opacity-100 translate-y-0 duration-[380ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+                  : "opacity-0 translate-y-full sm:translate-y-4 sm:scale-95 duration-200 ease-in"
+              }`}
             >
               <button
                 onClick={() => setSelectedNail(null)}
@@ -1944,41 +1971,50 @@ export default function Gallery({
                 <Icon name="close" />
               </button>
 
-              <div className="w-full md:w-1/2 h-56 sm:h-72 md:h-auto shrink-0 bg-[#1A1A1A]">
+              <div className="w-full md:w-1/2 h-56 sm:h-72 md:h-auto shrink-0 bg-[#1A1A1A] overflow-hidden">
                 <img
-                  src={selectedNail?.img}
-                  alt={selectedNail?.title}
-                  className="w-full h-full object-cover"
+                  src={nail?.img}
+                  alt={nail?.title}
+                  className={`w-full h-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+                    isDetailsShown ? "scale-100" : "scale-110"
+                  }`}
                 />
               </div>
 
               <div className="w-full md:w-1/2 flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 lg:p-8 flex flex-col">
-                <h2 className="cormorant-garamond-header text-2xl sm:text-3xl xl:text-4xl font-bold text-white mb-3">
-                  {selectedNail?.title}
-                </h2>
-                <p className="text-gray-400 text-sm sm:text-base leading-relaxed mb-6 max-w-prose">
-                  {selectedNail?.description}
-                </p>
-
-                <div className="space-y-5 mb-6">
-                  <ChipGroup
-                    label="Shape"
-                    items={selectedNail ? [selectedNail.shape] : []}
-                  />
-                  <ChipGroup label="Colors" items={selectedNail?.colors} />
-                  <ChipGroup label="Designs" items={selectedNail?.designs} />
+                <div {...reveal(0)}>
+                  <h2 className="cormorant-garamond-header text-2xl sm:text-3xl xl:text-4xl font-bold text-white mb-3">
+                    {nail?.title}
+                  </h2>
+                  <p className="text-gray-400 text-sm sm:text-base leading-relaxed mb-6 max-w-prose">
+                    {nail?.description}
+                  </p>
                 </div>
 
-                <button
-                  onClick={() => {
-                    const nail = selectedNail;
-                    setSelectedNail(null);
-                    if (nail) handleBookDesign(nail);
-                  }}
-                  className={`mt-auto w-full py-3.5 text-sm shadow-[0_0_20px_rgba(255,0,127,0.3)] ${btnPrimary}`}
+                <div
+                  className={`${reveal(1).className} space-y-5 mb-6`}
+                  style={reveal(1).style}
                 >
-                  Book this look
-                </button>
+                  <ChipGroup label="Shape" items={nail ? [nail.shape] : []} />
+                  <ChipGroup label="Colors" items={nail?.colors} />
+                  <ChipGroup label="Designs" items={nail?.designs} />
+                </div>
+
+                <div
+                  className={`${reveal(2).className} mt-auto`}
+                  style={reveal(2).style}
+                >
+                  <button
+                    onClick={() => {
+                      const chosen = selectedNail;
+                      requestAnimationFrame(() => setSelectedNail(null));
+                      if (chosen) handleBookDesign(chosen);
+                    }}
+                    className={`w-full py-3.5 text-sm shadow-[0_0_20px_rgba(255,0,127,0.3)] ${btnPrimary}`}
+                  >
+                    Book this look
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -2063,7 +2099,6 @@ export default function Gallery({
           </ul>
         )}
 
-        {/* Dropdowns: always visible from sm up, toggled on phones */}
         <div
           className={`${showFilters ? "grid" : "hidden"} sm:grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5 mt-4 sm:mt-6`}
         >
@@ -2172,7 +2207,7 @@ export default function Gallery({
             <button
               onClick={handleLoadMore}
               disabled={isLoadingMore}
-              className={`w-full sm:w-auto px-8 py-3.5 text-sm rounded-full ${btnPrimary} inline-flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed`}
+              className={`w-full sm:w-auto px-6 py-2.5 text-lg rounded-full ${btnPrimary} inline-flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed`}
             >
               {isLoadingMore ? (
                 <>
@@ -2228,7 +2263,7 @@ export default function Gallery({
               if (customService) requestCustom(customService);
               else showValidationError("Custom service not found.");
             }}
-            className={`w-full lg:w-auto lg:whitespace-nowrap px-8 py-4 text-sm rounded-full shadow-[0_0_30px_rgba(255,0,127,0.4)] hover:shadow-[0_0_50px_rgba(255,0,127,0.5)] ${btnPrimary}`}
+            className={`w-full lg:w-auto lg:whitespace-nowrap px-8 py-4 text-lg rounded-full shadow-[0_0_30px_rgba(255,0,127,0.4)] hover:shadow-[0_0_50px_rgba(255,0,127,0.5)] ${btnPrimary}`}
           >
             Book a custom set
           </button>
