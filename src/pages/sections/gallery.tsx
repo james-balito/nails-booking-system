@@ -1053,7 +1053,7 @@ export default function Gallery({
     .map((s) => s.slug);
 
   // 2. Logic to set the header title
-  let bookingHeaderTitle = "New booking";
+  let bookingHeaderTitle = "Select a service";
 
   if (
     selectedTopLevelSlugs.includes("bespoke") &&

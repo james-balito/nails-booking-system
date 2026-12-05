@@ -75,7 +75,7 @@ export default function Services({ onBookClick }: ServiceProps) {
                 key={service.id}
                 icon={<IconComponent size={24} strokeWidth={2} />}
                 title={service.name}
-                description={service.description}
+                description={service.service_description}
                 tagline={tagline} // 👈 Passed the custom tagline here
                 onBookClick={() => onBookClick?.(service.slug)}
               />
