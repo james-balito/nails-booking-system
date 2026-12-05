@@ -357,7 +357,7 @@ export default function AdminDashboard() {
 
   // ── Render ──────────────────────────────────────────────────────────────
   return (
-    <div className="mx-auto w-full min-w-0 space-y-6 sm:space-y-8">
+    <div className="mx-auto w-full min-w-0 p-8 space-y-6 sm:space-y-8">
       {/* Header */}
       <header className="flex items-start justify-between gap-4">
         <div>

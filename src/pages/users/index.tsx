@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import supabase from "../../config/supabaseClient";
 import { DataTable, type Column } from "../../components/data-table";
 import type { User } from "../../interfaces/interface";
+import Header from "../../components/header";
+import { Users } from "lucide-react";
 
 export default function UsersIndex() {
   const [users, setUsers] = useState<User[]>([]);
@@ -63,11 +65,12 @@ export default function UsersIndex() {
 
   return (
     <div className="p-4 sm:p-8">
-      <div className="pb-10">
-        <h1 className="text-3xl font-bold text-white">User Management</h1>
-        <p className="text-gray-400 text-sm">
-          View and manage registered clients and staff.
-        </p>
+      <div className = {`mb-6`}>
+      <Header
+        icon={<Users className={`h-8 w-8`} />}
+        header="Users"
+        description="View and manage registered clients and staff."
+      />
       </div>
 
       {/* ── ADMINISTRATORS ─────────────────────────────────────────────── */}

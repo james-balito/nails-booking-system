@@ -7,9 +7,9 @@ import {
 } from "../../../api/designs";
 import type { Design } from "../../../interfaces/interface";
 import Header from "../../../components/header";
-import { Gallery } from "../../../assets/icons";
+import { Image } from "lucide-react";
 
-export default function GalleryIndex() {
+export default function Index() {
   const navigate = useNavigate();
   const [designs, setDesigns] = useState<Design[]>([]);
   const [count, setCount] = useState(0);
@@ -92,9 +92,9 @@ export default function GalleryIndex() {
       <div className="mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <Header
-            icon={<Gallery className={`h-8 w-8`} />}
-            header="Gallery"
-            description="Manage the design sets shown on the Welcome page."
+            icon={<Image className={`h-8 w-8`} />}
+            header="Nail Designs"
+            description="Manage the design sets shown and choosing sets by your next client ."
           />
           <button
             onClick={() => navigate("create")}

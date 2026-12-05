@@ -14,7 +14,8 @@ import NailsCard from "../../components/nails-card";
 import BookingCalendar from "../../components/booking-calendar";
 import supabase from "../../config/supabaseClient";
 import { listDesigns } from "../../api/designs";
-import { listServices, type Service } from "../../api/services";
+import { listServices } from "../../api/services";
+import type { Service } from "../../interfaces/interface";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -33,6 +34,7 @@ interface NailData {
 export type BookingIntent = {
   target: "Selection" | "BespokeSelection" | "Removal" | "Custom";
   serviceName?: string;
+  serviceSlug?: string;
   nonce: number;
 };
 
@@ -963,15 +965,22 @@ export default function Gallery({
 
       // Insert the junction records
       const bookingServicesData = selectedServices
-        .filter((service) => service.slug === "bespoke")
+        // 👈 Allow both bespoke and removal to be saved
+        .filter((service) => ["bespoke", "removal"].includes(service.slug))
         .map((service) => ({
           booking_id: booking.id,
           service_id: service.id,
+          // Only attach a design to bespoke
           design_id:
-            service.slug === "gallery-selection"
-              ? selectedDesign?.id || null
+            service.slug === "bespoke" && selectedDesign
+              ? selectedDesign.id
               : null,
-          custom_image_url: service.slug === "custom" ? uploadedImageUrl : null,
+          // Only attach an image to bespoke custom
+          custom_image_url:
+            service.slug === "bespoke" &&
+            selectedServices.some((s) => s.slug === "custom")
+              ? uploadedImageUrl
+              : null,
         }));
 
       const { error: junctionError } = await supabase
@@ -1038,12 +1047,24 @@ export default function Gallery({
 
   // ── Derived values ────────────────────────────────────────────────────────
   const needsCustomImage = selectedServices.some((s) => s.slug === "custom");
-  const bookingHeaderTitle =
-    selectedServices.length > 1
-      ? "Combo booking"
-      : selectedServices.length === 1
-        ? selectedServices[0].name
-        : "New booking";
+  // 1. Get only the top-level services the user has selected
+  const selectedTopLevelSlugs = selectedServices
+    .filter((s) => !s.parent_id)
+    .map((s) => s.slug);
+
+  // 2. Logic to set the header title
+  let bookingHeaderTitle = "New booking";
+
+  if (
+    selectedTopLevelSlugs.includes("bespoke") &&
+    selectedTopLevelSlugs.includes("removal")
+  ) {
+    bookingHeaderTitle = "Combo booking";
+  } else if (selectedTopLevelSlugs.includes("bespoke")) {
+    bookingHeaderTitle = "Bespoke Nails";
+  } else if (selectedTopLevelSlugs.includes("removal")) {
+    bookingHeaderTitle = "Nail Removal";
+  }
   const isFormScreen =
     bookingScreen === "Form" ||
     selectedDesign !== null ||
@@ -1284,6 +1305,7 @@ export default function Gallery({
               {/* Scrollable content */}
               <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-300">
                 {/* 1. SELECTION SCREEN */}
+                {/* 1. SELECTION SCREEN */}
                 {showSelectionScreen && (
                   <div className="flex flex-col gap-3 sm:gap-4">
                     <p className="text-gray-400 text-sm">
@@ -1305,7 +1327,12 @@ export default function Gallery({
                       </div>
                     ) : (
                       services
-                        .filter((s) => !s.parent_id)
+                        // 👈 ONLY SHOW BESPOKE AND REMOVAL
+                        .filter(
+                          (s) =>
+                            !s.parent_id &&
+                            ["bespoke", "removal"].includes(s.slug),
+                        )
                         .map((service) => {
                           const isSelected = selectedServices.some(
                             (s) => s.id === service.id,

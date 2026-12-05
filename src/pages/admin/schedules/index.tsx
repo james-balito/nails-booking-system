@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import supabase from "../../../config/supabaseClient";
+import Header from "../../../components/header";
+import { Clock } from "lucide-react";
 
 interface ScheduleRule {
   id: string;
@@ -190,7 +192,10 @@ export default function ScheduleRulesAdmin() {
   };
 
   const handleDelete = async (id: string) => {
-    const { error } = await supabase.from("schedule_rules").delete().eq("id", id);
+    const { error } = await supabase
+      .from("schedule_rules")
+      .delete()
+      .eq("id", id);
     if (error) {
       setLoadError(error.message);
       return;
@@ -205,19 +210,30 @@ export default function ScheduleRulesAdmin() {
     if (!startDate) return null;
     if (!isRange) {
       return {
-        main: fmt(startDate, { weekday: "long", month: "long", day: "numeric", year: "numeric" }),
+        main: fmt(startDate, {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+        }),
         sub: null as string | null,
       };
     }
     if (!endDate) return { main: "Choose an end date", sub: null };
     const days =
-      Math.round((parseDate(endDate).getTime() - parseDate(startDate).getTime()) / 86400000) + 1;
+      Math.round(
+        (parseDate(endDate).getTime() - parseDate(startDate).getTime()) /
+          86400000,
+      ) + 1;
     return {
-      main: `${fmt(startDate, { month: "short", day: "numeric" })} – ${fmt(endDate, {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      })}`,
+      main: `${fmt(startDate, { month: "short", day: "numeric" })} – ${fmt(
+        endDate,
+        {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        },
+      )}`,
       sub: days > 0 ? `${days} day${days > 1 ? "s" : ""}` : null,
     };
   }, [startDate, endDate, isRange]);
@@ -230,15 +246,19 @@ export default function ScheduleRulesAdmin() {
       blocked: rules.filter((r) => r.is_blocked).length,
       custom: rules.filter((r) => !r.is_blocked).length,
     }),
-    [rules]
+    [rules],
   );
 
   const visibleRules = useMemo(
     () =>
       rules.filter((r) =>
-        filter === "all" ? true : filter === "blocked" ? r.is_blocked : !r.is_blocked
+        filter === "all"
+          ? true
+          : filter === "blocked"
+            ? r.is_blocked
+            : !r.is_blocked,
       ),
-    [rules, filter]
+    [rules, filter],
   );
 
   /* ───────────────────────────── render ───────────────────────────── */
@@ -247,12 +267,11 @@ export default function ScheduleRulesAdmin() {
     <div className="p-4 sm:p-6 lg:p-8 mx-auto">
       {/* Header */}
       <header className="mb-6 lg:mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-          Schedule rules
-        </h1>
-        <p className="text-gray-400 text-sm sm:text-base mt-1 max-w-xl">
-          Close off dates or offer different booking times for specific periods.
-        </p>
+        <Header
+          icon={<Clock className={`h-8 w-8`} />}
+          header="Booking Schedule"
+          description="Close off dates or offer different booking times for specific periods."
+        />
       </header>
 
       <div className="grid gap-6 lg:grid-cols-5 lg:items-start">
@@ -314,7 +333,9 @@ export default function ScheduleRulesAdmin() {
             </fieldset>
 
             {/* Dates */}
-            <div className={`grid gap-4 ${isRange ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2" : "grid-cols-1"}`}>
+            <div
+              className={`grid gap-4 ${isRange ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2" : "grid-cols-1"}`}
+            >
               <div>
                 <label htmlFor="start-date" className={labelCls}>
                   {isRange ? "Start date" : "Date"}
@@ -327,7 +348,8 @@ export default function ScheduleRulesAdmin() {
                     const v = e.target.value;
                     setStartDate(v);
                     if (!isRange) setEndDate(v);
-                    else if (!endDate || parseDate(v) > parseDate(endDate)) setEndDate(v);
+                    else if (!endDate || parseDate(v) > parseDate(endDate))
+                      setEndDate(v);
                   }}
                   className={`${inputCls} [color-scheme:dark]`}
                   required
@@ -370,7 +392,9 @@ export default function ScheduleRulesAdmin() {
                   )}
                 </div>
               ) : (
-                <p className="text-sm text-gray-500">Pick a date to see a summary here.</p>
+                <p className="text-sm text-gray-500">
+                  Pick a date to see a summary here.
+                </p>
               )}
             </div>
 
@@ -383,7 +407,9 @@ export default function ScheduleRulesAdmin() {
               }`}
             >
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-white">Close these dates</p>
+                <p className="text-sm font-semibold text-white">
+                  Close these dates
+                </p>
                 <p className="text-xs text-gray-400 mt-0.5">
                   Clients won't be able to book at all.
                 </p>
@@ -406,7 +432,9 @@ export default function ScheduleRulesAdmin() {
                 <div className="flex items-center justify-between">
                   <span className={`${labelCls} mb-0`}>Custom times</span>
                   <span className="text-xs text-gray-500">
-                    {times.length === 0 ? "Using default times" : `${times.length} added`}
+                    {times.length === 0
+                      ? "Using default times"
+                      : `${times.length} added`}
                   </span>
                 </div>
 
@@ -457,16 +485,18 @@ export default function ScheduleRulesAdmin() {
 
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs text-gray-500 mr-1">Quick add</span>
-                  {(Object.keys(PRESETS) as (keyof typeof PRESETS)[]).map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => applyPreset(p)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-semibold bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white border border-white/10 transition-all capitalize ${focusRing}`}
-                    >
-                      {p}
-                    </button>
-                  ))}
+                  {(Object.keys(PRESETS) as (keyof typeof PRESETS)[]).map(
+                    (p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => applyPreset(p)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white border border-white/10 transition-all capitalize ${focusRing}`}
+                      >
+                        {p}
+                      </button>
+                    ),
+                  )}
                 </div>
 
                 <p className="text-xs text-gray-500">
@@ -478,7 +508,8 @@ export default function ScheduleRulesAdmin() {
             {/* Reason */}
             <div>
               <label htmlFor="reason" className={labelCls}>
-                Reason <span className="text-gray-600 font-normal">(optional)</span>
+                Reason{" "}
+                <span className="text-gray-600 font-normal">(optional)</span>
               </label>
               <input
                 id="reason"
@@ -517,7 +548,11 @@ export default function ScheduleRulesAdmin() {
                 disabled={isSaving || !startDate}
                 className={`sm:flex-1 py-3 rounded-xl bg-[#FF007F] text-white font-bold hover:bg-[#ff1a8c] active:scale-[0.99] shadow-lg shadow-[#FF007F]/20 transition-all disabled:opacity-40 disabled:shadow-none disabled:cursor-not-allowed ${focusRing}`}
               >
-                {isSaving ? "Saving…" : editingId ? "Save changes" : "Save rule"}
+                {isSaving
+                  ? "Saving…"
+                  : editingId
+                    ? "Save changes"
+                    : "Save rule"}
               </button>
             </div>
           </div>
@@ -527,7 +562,10 @@ export default function ScheduleRulesAdmin() {
         <section className="lg:col-span-3 min-w-0">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <h2 className="text-white font-bold text-lg">
-              Your rules <span className="text-gray-500 font-medium">({rules.length})</span>
+              Your rules{" "}
+              <span className="text-gray-500 font-medium">
+                ({rules.length})
+              </span>
             </h2>
 
             <div
@@ -548,7 +586,9 @@ export default function ScheduleRulesAdmin() {
                   aria-selected={filter === key}
                   onClick={() => setFilter(key)}
                   className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
-                    filter === key ? "bg-white/10 text-white" : "text-gray-500 hover:text-gray-300"
+                    filter === key
+                      ? "bg-white/10 text-white"
+                      : "text-gray-500 hover:text-gray-300"
                   } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF007F]`}
                 >
                   {label}
@@ -574,7 +614,11 @@ export default function ScheduleRulesAdmin() {
           )}
 
           {loading ? (
-            <ul className="space-y-3" aria-busy="true" aria-label="Loading rules">
+            <ul
+              className="space-y-3"
+              aria-busy="true"
+              aria-label="Loading rules"
+            >
               {[0, 1, 2].map((i) => (
                 <li
                   key={i}
@@ -588,7 +632,9 @@ export default function ScheduleRulesAdmin() {
                 📅
               </div>
               <p className="text-white font-semibold">
-                {rules.length === 0 ? "No rules yet" : "No rules match this filter"}
+                {rules.length === 0
+                  ? "No rules yet"
+                  : "No rules match this filter"}
               </p>
               <p className="text-sm text-gray-500 mt-1">
                 {rules.length === 0
@@ -601,7 +647,8 @@ export default function ScheduleRulesAdmin() {
               {visibleRules.map((r) => {
                 const isSpan = r.start_date !== r.end_date;
                 const isPast = r.end_date < today;
-                const isActiveNow = r.start_date <= today && r.end_date >= today;
+                const isActiveNow =
+                  r.start_date <= today && r.end_date >= today;
                 const isConfirming = confirmDeleteId === r.id;
                 const isEditing = editingId === r.id;
 
@@ -636,11 +683,14 @@ export default function ScheduleRulesAdmin() {
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <p className="text-white font-bold">
                             {isSpan
-                              ? `${fmt(r.start_date, { month: "short", day: "numeric" })} – ${fmt(r.end_date, {
-                                  month: "short",
-                                  day: "numeric",
-                                  year: "numeric",
-                                })}`
+                              ? `${fmt(r.start_date, { month: "short", day: "numeric" })} – ${fmt(
+                                  r.end_date,
+                                  {
+                                    month: "short",
+                                    day: "numeric",
+                                    year: "numeric",
+                                  },
+                                )}`
                               : fmt(r.start_date, {
                                   weekday: "long",
                                   month: "short",
@@ -670,7 +720,9 @@ export default function ScheduleRulesAdmin() {
                         </div>
 
                         {r.reason && (
-                          <p className="text-sm text-gray-400 mt-1 break-words">{r.reason}</p>
+                          <p className="text-sm text-gray-400 mt-1 break-words">
+                            {r.reason}
+                          </p>
                         )}
 
                         {!r.is_blocked && (
@@ -685,7 +737,9 @@ export default function ScheduleRulesAdmin() {
                                 </span>
                               ))
                             ) : (
-                              <span className="text-xs text-gray-500">Uses default times</span>
+                              <span className="text-xs text-gray-500">
+                                Uses default times
+                              </span>
                             )}
                           </div>
                         )}
@@ -696,7 +750,9 @@ export default function ScheduleRulesAdmin() {
                     <div className="flex justify-end items-center gap-2 mt-3 pt-3 border-t border-white/5">
                       {isConfirming ? (
                         <>
-                          <span className="mr-auto text-sm text-gray-300">Remove this rule?</span>
+                          <span className="mr-auto text-sm text-gray-300">
+                            Remove this rule?
+                          </span>
                           <button
                             onClick={() => setConfirmDeleteId(null)}
                             className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/5 text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF007F]"

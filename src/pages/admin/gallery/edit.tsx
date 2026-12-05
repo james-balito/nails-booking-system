@@ -5,7 +5,7 @@ import type { Design } from "../../../interfaces/interface"
 import DesignForm from "../../../components/layout/form/gallery/design-form";
 import { useBreadcrumbLabel } from "../../../context/breadcrumbContext";
 
-export default function GalleryEdit() {
+export default function Edit() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
 

@@ -1,15 +1,6 @@
 import supabase from "../config/supabaseClient";
+import type { Service } from "../interfaces/interface";
 
-export interface Service {
-  id: string;
-  name: string;
-  slug: string;
-  description: string;
-  parent_id: string | null;
-  is_active: boolean;
-  requires_design: boolean;
-  allows_custom_upload: boolean;
-}
 
 export async function listServices(): Promise<Service[]> {
   const { data, error } = await supabase

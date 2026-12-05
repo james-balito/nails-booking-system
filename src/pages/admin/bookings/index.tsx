@@ -17,7 +17,7 @@ import { getBookingColumns } from "../../../tables/booking";
 import ToastContainer, { type ToastItem } from "../../../components/toast";
 import AdminCalendar from "../../../components/admin/admin-calendar";
 import type { Booking } from "../../../interfaces/interface";
-import { CalendarPlus } from "../../../assets/icons";
+import { CalendarPlus } from "lucide-react";
 import Header from "../../../components/header";
 
 // ─────────────────────────────────────────────────────────────────────────────

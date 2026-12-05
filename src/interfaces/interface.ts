@@ -5,7 +5,7 @@ export interface Booking {
   status: string;
   notes: string;
   created_at: string;
-  ig_username:string;
+  ig_username: string;
   user: { full_name: string } | null;
   booking_services: {
     id: string;
@@ -22,6 +22,17 @@ export interface User {
   roles: {
     name: string
   }
+}
+
+export interface Service {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  parent_id: string | null;
+  is_active: boolean;
+  requires_design: boolean;
+  allows_custom_upload: boolean;
 }
 
 export interface Design {

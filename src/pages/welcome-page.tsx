@@ -37,7 +37,7 @@ export default function WelcomePage() {
 
   const handleServiceBookClick = useCallback(
     (serviceName: string) => {
-      if (serviceName === "Nail Art Designs") {
+      if (serviceName === "bespoke") {
         openBooking("BespokeSelection", serviceName);
       } else if (serviceName === "Nail Removal") {
         // Open slide-over directly on the Removal screen, carrying the service name

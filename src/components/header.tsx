@@ -8,7 +8,7 @@ export default function Header({ icon, header, description }: HeaderProps){
     return (
           <div className={`flex items-center`}>
             <span
-              className={`p-3 border border-white/50 bg-black/ rounded-lg mr-4`}
+              className={`p-3 border border-white/20 bg-white/5 rounded-lg mr-4 shadow-white/30 shadow-md`}
             >
                 {icon}
               

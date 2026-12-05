@@ -7,34 +7,35 @@ import {
 } from "../../../context/breadcrumbContext";
 import LogoutModal from "../../ui/logout-modal";
 import logo from "../../../assets/nobglogo.png";
+import { LayoutDashboard, Users, CalendarPlus, Calendar, Image } from "lucide-react";
 
 const navItems = [
   {
-    name: "Overview",
+    name: "Dashboard",
     href: "/admin/dashboard",
-    icon: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6",
+    icon: <LayoutDashboard />,
   },
   {
     name: "Users",
     href: "/admin/users",
-    icon: "M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z",
+    icon: <Users />,
   },
   {
     name: "Bookings",
     href: "/admin/bookings",
-    icon: "M16 18h6M16 2v3M19 15v6M3 9h18M8 2v3M21 11.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8.3",
+    icon:<CalendarPlus/>,
   },
   {
-    name: "Gallery",
+    name: "Nail Designs",
     href: "/admin/gallery",
     // image icon (was the same calendar icon as Bookings)
-    icon: "M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z",
+    icon: <Image/>,
   },
   {
     name: "Booking Schedules",
     href: "/admin/schedules",
     // clock icon (was the same calendar icon as Bookings)
-    icon: "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z",
+    icon: <Calendar/>,
   },
 ];
 
@@ -262,21 +263,7 @@ function AdminLayoutContent() {
                     : "text-gray-400 hover:bg-white/5 hover:text-white"
                 }`}
               >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  className="shrink-0"
-                >
-                  <path d={item.icon} />
-                </svg>
+                {item.icon}
                 <span
                   className={`text-sm font-medium ${isCollapsed ? "lg:hidden" : "block"}`}
                 >

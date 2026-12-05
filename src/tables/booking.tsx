@@ -66,7 +66,11 @@ export const getBookingColumns = ({
     header: "Appointment Date & Time",
     cell: (booking) => (
       <p className="text-sm text-gray-300 font-medium">
-        {booking.date} {booking.time}
+         {new Date(booking.date).toLocaleDateString("en-PH", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })} {booking.time}
       </p>
     ),
   },

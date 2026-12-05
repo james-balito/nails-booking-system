@@ -1,7 +1,7 @@
 import { useNavigate} from "react-router-dom";
 import DesignForm from "../../../components/layout/form/gallery/design-form";
 
-export default function GalleryCreate() {
+export default function Create() {
   const navigate = useNavigate();
 
   return (
