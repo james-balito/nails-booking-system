@@ -48,7 +48,7 @@ export default function WelcomePage() {
   );
 
   return (
-    <div className="bg-[#0A0A0A] pb-20 xl:pb-0">
+    <div className="bg-[#0A0A0A] pb-20 md:pb-0 xl:pb-0">
       <section id="nav" className="sticky top-0 z-50">
         <Navbar
           onLogoutClick={() => setIsLogoutModalOpen(true)}

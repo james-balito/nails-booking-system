@@ -80,7 +80,7 @@ export function BookingActions({
       {/* =========================================
           MOBILE VIEW: Show all buttons
           ========================================= */}
-      <div className="flex md:hidden justify-start gap-2 w-full mt-2">
+      <div className="flex xl:hidden justify-start gap-2 w-full mt-2">
         <button
           onClick={() => onView(booking)}
           disabled={isLoading("view")}
@@ -109,7 +109,7 @@ export function BookingActions({
       {/* =========================================
           DESKTOP VIEW: Show Ellipsis Dropdown
           ========================================= */}
-      <div className="hidden md:flex relative justify-end" ref={menuRef}>
+      <div className="hidden sm:hidden xl:flex relative justify-end" ref={menuRef}>
         <button
           onClick={() => setIsOpen(!isOpen)}
           className="p-2 rounded-lg text-gray-400 hover:text-white transition-colors"
