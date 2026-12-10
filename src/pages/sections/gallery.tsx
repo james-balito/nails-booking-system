@@ -603,7 +603,7 @@ export default function Gallery({
   useEffect(() => {
     if (selectedNail) lastNail.current = selectedNail;
   }, [selectedNail]);
-  
+
   const nail = selectedNail ?? lastNail.current;
 
   // Staggered fade-up for the details modal (delayed on open, instant on close)
@@ -822,7 +822,6 @@ export default function Gallery({
   // External booking intents
   useEffect(() => {
     if (!bookingIntent) return;
-    onScrollToGallery?.();
     setSelectedDesign(null);
     setSelectedServices([]);
     setIsPanelMinimized(false);
@@ -845,6 +844,19 @@ export default function Gallery({
   const handleDiscardDraft = () => {
     if (hasDraft) setShowCancelConfirm(true);
     else resetBooking();
+  };
+
+  // Show cancel confirmation on the pending booking toast on gallery-selection
+  const handlePendingCancel = () => {
+    if (showCancelConfirm) {
+      setShowCancelConfirm(false);
+      return;
+    }
+    if (pendingServices.length > 0) {
+      setShowCancelConfirm(true);
+      return;
+    }
+    resetBooking();
   };
 
   // Escape closes the booking
@@ -1114,7 +1126,7 @@ export default function Gallery({
               </p>
             </div>
             <button
-              onClick={() => setPendingServices([])}
+              onClick={handlePendingCancel}
               aria-label="Cancel design selection"
               className={`shrink-0 p-2 text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-full transition-colors ${ring}`}
             >
@@ -1249,22 +1261,26 @@ export default function Gallery({
           title="Discard this booking?"
           confirmLabel="Yes, discard"
           cancelLabel="Keep booking"
-          onCancel={() => setShowCancelConfirm(false)}
-          onConfirm={resetBooking}
-          footerAction={
-            !isPanelMinimized ? (
-              <button
-                onClick={() => {
-                  setShowCancelConfirm(false);
-                  setIsPanelMinimized(true);
-                }}
-                className={`mt-4 inline-flex items-center gap-1.5 text-sm text-[#FF007F] hover:text-white transition-colors rounded-md ${ring}`}
-              >
-                <Icon name="minimize" size={14} />
-                Minimize and keep browsing designs
-              </button>
-            ) : undefined
-          }
+          onCancel={() => {
+            setShowCancelConfirm(false);
+          }}
+          onConfirm={() => {
+            (resetBooking(), setPendingServices([]));
+          }}
+          // footerAction={
+          //   !isPanelMinimized ? (
+          //     <button
+          //       onClick={() => {
+          //         setShowCancelConfirm(false);
+          //         setIsPanelMinimized(true);
+          //       }}
+          //       className={`mt-4 inline-flex items-center gap-1.5 text-sm text-[#FF007F] hover:text-white transition-colors rounded-md ${ring}`}
+          //     >
+          //       <Icon name="minimize" size={14} />
+          //       Minimize and keep browsing designs
+          //     </button>
+          //   ) : undefined
+          // }
         >
           Your selected services, design, date, time, and notes will be lost.
         </ConfirmDialog>
@@ -1802,9 +1818,15 @@ export default function Gallery({
                       }}
                       className={`w-full py-3.5 text-sm ${btnPrimary}`}
                     >
-                      {selectedServices.length > 0
-                        ? `Continue with ${selectedServices.length} selected`
-                        : "Continue"}
+                      {(() => {
+                        const EXCLUDED_SLUGS = ["gallery-selection", "custom"];
+                        const countableServices = selectedServices.filter(
+                          (s) => !EXCLUDED_SLUGS.includes(s.slug),
+                        );
+                        return countableServices.length > 0
+                          ? `Continue with ${countableServices.length} selected `
+                          : "Continue";
+                      })()}
                     </button>
                   </div>
                 )}

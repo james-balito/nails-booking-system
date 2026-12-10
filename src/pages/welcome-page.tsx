@@ -15,7 +15,6 @@ export default function WelcomePage() {
 
   useScrollAnimation();
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
-
   // Single source of truth for "what should Gallery open, and when"
   const [bookingIntent, setBookingIntent] = useState<BookingIntent | null>(
     null,
@@ -76,7 +75,7 @@ export default function WelcomePage() {
         id="testimonials"
         className="min-h-screen flex justify-center items-start"
       >
-        <Testimonials onBookClick={() => openBooking("BespokeSelection")} />
+        <Testimonials onBookClick={() => openBooking("Selection")} />
       </section>
 
       <section id="services">
