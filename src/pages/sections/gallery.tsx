@@ -551,6 +551,7 @@ export default function Gallery({
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [showPendingConfirm, setShowPendingConfirm] = useState(false);
 
   // Terms & conditions
   const [agreeToTerms, setAgreeToTerms] = useState(false);
@@ -802,6 +803,7 @@ export default function Gallery({
     setIgUsername("");
     setCustomImage(null);
     setShowCancelConfirm(false);
+    setShowPendingConfirm(false);
     setIsPanelMinimized(false);
     setAgreeToTerms(false);
     setShowTerms(false);
@@ -848,12 +850,12 @@ export default function Gallery({
 
   // Show cancel confirmation on the pending booking toast on gallery-selection
   const handlePendingCancel = () => {
-    if (showCancelConfirm) {
-      setShowCancelConfirm(false);
+    if (showPendingConfirm) {
+      setShowPendingConfirm(false);
       return;
     }
     if (pendingServices.length > 0) {
-      setShowCancelConfirm(true);
+      setShowPendingConfirm(true);
       return;
     }
     resetBooking();
@@ -1254,18 +1256,21 @@ export default function Gallery({
         </ConfirmDialog>
       )}
 
-      {showCancelConfirm && (
+      {showPendingConfirm && (
         <ConfirmDialog
           tone="danger"
-          icon="alert"
-          title="Discard this booking?"
-          confirmLabel="Yes, discard"
+          icon="close"
+          title="Cancel pending booking?"
+          confirmLabel="Yes, cancel"
           cancelLabel="Keep booking"
           onCancel={() => {
-            setShowCancelConfirm(false);
+            setShowPendingConfirm(false);
           }}
           onConfirm={() => {
-            (resetBooking(), setPendingServices([]));
+            {
+              resetBooking();
+              setPendingServices([]);
+            }
           }}
           // footerAction={
           //   !isPanelMinimized ? (
@@ -1281,6 +1286,39 @@ export default function Gallery({
           //     </button>
           //   ) : undefined
           // }
+        >
+          {" "}
+          No selections have been made yet.
+        </ConfirmDialog>
+      )}
+
+      {showCancelConfirm && (
+        <ConfirmDialog
+          tone="danger"
+          icon="alert"
+          title="Discard this booking?"
+          confirmLabel="Yes, discard"
+          cancelLabel="Keep booking"
+          onCancel={() => {
+            setShowCancelConfirm(false);
+          }}
+          onConfirm={() => {
+            (resetBooking(), setPendingServices([]));
+          }}
+          footerAction={
+            !isPanelMinimized ? (
+              <button
+                onClick={() => {
+                  setShowCancelConfirm(false);
+                  setIsPanelMinimized(true);
+                }}
+                className={`mt-4 inline-flex items-center gap-1.5 text-sm text-[#FF007F] hover:text-white transition-colors rounded-md ${ring}`}
+              >
+                <Icon name="minimize" size={14} />
+                Minimize and keep browsing designs
+              </button>
+            ) : undefined
+          }
         >
           Your selected services, design, date, time, and notes will be lost.
         </ConfirmDialog>
