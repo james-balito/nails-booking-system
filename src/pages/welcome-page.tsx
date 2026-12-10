@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback} from "react";
+import { useState, useRef, useCallback } from "react";
 import Navbar from "../components/ui/navbar";
 import Footer from "../components/ui/footer";
 import LogoutModal from "../components/ui/logout-modal";
@@ -12,7 +12,6 @@ import Testimonials from "./sections/testimonials";
 import { useScrollAnimation } from "../hooks/useScrollAnimation";
 
 export default function WelcomePage() {
-
   useScrollAnimation();
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   // Single source of truth for "what should Gallery open, and when"
@@ -22,9 +21,12 @@ export default function WelcomePage() {
   const galleryRef = useRef<HTMLElement>(null);
 
   const openBooking = useCallback(
-    (target: BookingIntent["target"], serviceName?: string) => {
-      // Nonce guarantees effect re-fires even for repeated same-target clicks
-      setBookingIntent({ target, serviceName, nonce: Date.now() });
+    (
+      target: BookingIntent["target"],
+      serviceSlug?: string,
+      serviceName?: string,
+    ) => {
+      setBookingIntent({ target, serviceSlug, serviceName, nonce: Date.now() });
     },
     [],
   );
@@ -35,13 +37,10 @@ export default function WelcomePage() {
   }, []);
 
   const handleServiceBookClick = useCallback(
-    (serviceName: string) => {
-      if (serviceName === "bespoke") {
-        openBooking("BespokeSelection", serviceName);
-      } else if (serviceName === "Nail Removal") {
-        // Open slide-over directly on the Removal screen, carrying the service name
-        openBooking("Removal", serviceName);
-      }
+    (slug: string) => {
+      if (slug === "bespoke") openBooking("BespokeSelection", "bespoke");
+      else if (slug === "removal") openBooking("Removal", "removal");
+      else if (slug === "custom") openBooking("Custom", "custom");
     },
     [openBooking],
   );

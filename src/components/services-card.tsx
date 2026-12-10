@@ -8,6 +8,7 @@ gsap.registerPlugin(ScrollTrigger);
 interface CardProps {
   icon: React.ReactNode;
   title: string;
+  slug: string;
   description: string;
   tagline: string;
   onClick?: () => void;
@@ -17,6 +18,7 @@ interface CardProps {
 export default function ServiceCard({
   icon,
   title,
+  slug,
   description,
   tagline,
   onClick,
@@ -41,7 +43,7 @@ export default function ServiceCard({
           start: "top 90%",
           toggleActions: "play none none none",
         },
-      }
+      },
     );
 
     return () => {
@@ -69,9 +71,9 @@ export default function ServiceCard({
       </span>
       <div className="flex justify-end mt-4 sm:mt-6 border-t border-white/20">
         <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onBookClick?.(title);
+          onClick={() => {
+            // alert(slug);
+            onBookClick?.(slug);
           }}
           className="flex items-center text-base sm:text-lg text-[#FF007F] font-bold pt-4 cursor-pointer hover:text-white transition-colors duration-200"
         >
