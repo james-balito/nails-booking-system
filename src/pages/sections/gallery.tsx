@@ -549,8 +549,10 @@ export default function Gallery({
 
   const [isPanelMinimized, setIsPanelMinimized] = useState(false);
 
-  const [pendingCustomService, setPendingCustomService] =
-    useState<Service | null>(null);
+  const [pendingCustomService, setPendingCustomService] = useState<{
+    service: Service;
+    stay?: boolean;
+  } | null>(null);
 
   // Notifications
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -558,7 +560,7 @@ export default function Gallery({
 
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [showPendingConfirm, setShowPendingConfirm] = useState(false);
-
+  const [confirmChangeDesign, setConfirmChangeDesign] = useState(false);
 
   // Terms & conditions
   const [agreeToTerms, setAgreeToTerms] = useState(false);
@@ -586,9 +588,9 @@ export default function Gallery({
   const isBookingOpen =
     !isPanelMinimized && (bookingScreen !== null || selectedDesign !== null);
 
-  const hasTypedData = !!(selectedDate || selectedTime || notes || customImage);
-  const hasDraft =
-    selectedDesign !== null || selectedServices.length > 0 || hasTypedData;
+const hasTypedData = !!(selectedDate || selectedTime || notes || customImage);
+const hasDraft =
+  selectedDesign !== null || selectedServices.length > 0 || hasTypedData;
   const hasCustomSelected = selectedServices.some((s) => s.slug === "custom");
 
   // ── Two-flag modal animations ──────────────────────────────────────────────
@@ -602,6 +604,7 @@ export default function Gallery({
       isDetailsVisible ||
       showPendingConfirm ||
       !!pendingDesignChange ||
+      confirmChangeDesign ||
       !!pendingCustomService ||
       showCancelConfirm ||
       showTerms,
@@ -709,24 +712,6 @@ export default function Gallery({
     return merged;
   };
 
-  const applyDesign = (design: NailData) => {
-    const base = (
-      pendingServices.length > 0 ? pendingServices : selectedServices
-    ).filter((s) => s.slug !== "custom");
-    setSelectedServices(withGalleryServices(base));
-    setCustomImage(null);
-    setSelectedDesign(design);
-    setPendingServices([]);
-    setBookingScreen("Form");
-    setIsPanelMinimized(false);
-
-    notify({
-      tone: "success",
-      title: "Set chosen",
-      message: `"${design.title}" added to your booking.`,
-    });
-  };
-
   const handleBookDesign = (newDesign: NailData) => {
     if (
       (selectedDesign && selectedDesign.id !== newDesign.id) ||
@@ -738,20 +723,57 @@ export default function Gallery({
     applyDesign(newDesign);
   };
 
+  const handleBookCustom = (stay = false) => {
+    const customService = services.find((s) => s.slug === "custom");
+    if (!customService) {
+      showValidationError("Custom service not found.");
+      return;
+    }
+    applyCustom(customService, { stay });
+  };
+
   const requestAddService = () => {
     setBookingScreen("Selection");
   };
 
-  const requestCustom = (customService: Service) => {
+  const requestCustom = (customService: Service, stay = false) => {
     if (hasCustomSelected) {
-      setBookingScreen("Form");
+      if (!stay) setBookingScreen("Form");
       setIsPanelMinimized(false);
       return;
     }
-    setPendingCustomService(customService);
+    setPendingCustomService({ service: customService, stay });
   };
 
-  const applyCustom = (customService: Service) => {
+  const requestChangeDesign = () => {
+    // Only ask if there's actually a chosen set to lose
+    if (selectedDesign) {
+      setConfirmChangeDesign(true);
+      return;
+    }
+    // Nothing chosen → go straight to the gallery
+    setIsPanelMinimized(true);
+    setTimeout(() => onScrollToGallery?.(), 150);
+  };
+
+  const applyDesign = (design: NailData, opts?: { stay?: boolean }) => {
+    const base = (
+      pendingServices.length > 0 ? pendingServices : selectedServices
+    ).filter((s) => s.slug !== "custom");
+    setSelectedServices(withGalleryServices(base));
+    setCustomImage(null);
+    setSelectedDesign(design);
+    setPendingServices([]);
+    setIsPanelMinimized(false);
+    if (!opts?.stay) setBookingScreen("Form");
+
+    notify({
+      tone: "success",
+      title: "Nail Collection Set chosen",
+      message: `"${design.title}" added to your booking.`,
+    });
+  };
+  const applyCustom = (customService: Service, opts?: { stay?: boolean }) => {
     setSelectedDesign(null);
     setPendingServices([]);
     setSelectedServices((prev) => {
@@ -760,8 +782,15 @@ export default function Gallery({
         ? withoutGallery
         : [...withoutGallery, customService];
     });
-    setBookingScreen("Form");
     setIsPanelMinimized(false);
+
+    if (!opts?.stay) setBookingScreen("Form");
+
+    notify({
+      tone: "success",
+      title: "Custom set chosen",
+      message: "Upload your inspiration photo on the next step.",
+    });
   };
 
   // ── Filters ───────────────────────────────────────────────────────────────
@@ -856,6 +885,11 @@ export default function Gallery({
       case "Selection":
         setSelectedServices([]);
         setBookingScreen("Selection");
+        notify({
+          tone: "info",
+          title: "Selection selected",
+          message: "Choose a service to start your booking.",
+        });
         break;
       case "Removal": {
         const removal =
@@ -871,6 +905,11 @@ export default function Gallery({
         }
         setSelectedServices([removal]);
         setBookingScreen("Form");
+        notify({
+          tone: "success",
+          title: "Nail removal selected",
+          message: "Complete your booking to reserve this service.",
+        });
         break;
       }
       case "BespokeSelection": {
@@ -887,6 +926,11 @@ export default function Gallery({
         }
         setSelectedServices([bespoke]);
         setBookingScreen("BespokeSelection");
+        notify({
+          tone: "success",
+          title: "Bespoke Nails chosen",
+          message: `Choose your preference set or upload your inspiration set to complete your booking.`,
+        });
         break;
       }
       case "Custom": {
@@ -896,6 +940,11 @@ export default function Gallery({
           : services.find((s) => s.slug === "bespoke");
         setSelectedServices(parent && custom ? [parent, custom] : []);
         setBookingScreen("Form");
+        notify({
+          tone: "success",
+          title: "Custom set chosen",
+          message: "Upload your inspiration photo on the next step.",
+        });
         break;
       }
       default:
@@ -938,7 +987,14 @@ export default function Gallery({
     if (!isBookingOpen && !showCancelConfirm) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (pendingDesignChange || pendingCustomService || showTerms) return;
+      if (
+        pendingDesignChange ||
+        pendingCustomService ||
+        confirmChangeDesign ||
+        showPendingConfirm ||
+        showTerms
+      )
+        return;
       handleCloseAttempt();
     };
     window.addEventListener("keydown", onKeyDown);
@@ -1249,6 +1305,35 @@ export default function Gallery({
       )}
 
       {/* CONFIRMATION DIALOGS */}
+      {confirmChangeDesign && (
+        <ConfirmDialog
+          icon="alert"
+          title="Change your chosen set?"
+          preview={
+            selectedDesign
+              ? {
+                  img: selectedDesign.img,
+                  label: "Currently chosen",
+                  name: selectedDesign.title,
+                  faded: true,
+                }
+              : undefined
+          }
+          confirmLabel="Yes, browse designs"
+          cancelLabel="Keep current"
+          onCancel={() => setConfirmChangeDesign(false)}
+          onConfirm={() => {
+            setConfirmChangeDesign(false);
+            setIsPanelMinimized(true);
+            setTimeout(() => onScrollToGallery?.(), 150);
+          }}
+        >
+          {selectedDesign
+            ? `You've already chosen "${selectedDesign.title}". Opening the gallery lets you pick a different set, which will replace it.`
+            : "Browse the gallery to choose a set."}
+        </ConfirmDialog>
+      )}
+
       {pendingCustomService && (
         <ConfirmDialog
           icon="palette"
@@ -1269,7 +1354,8 @@ export default function Gallery({
           onConfirm={() => {
             const next = pendingCustomService;
             setPendingCustomService(null);
-            if (next) applyCustom(next);
+
+            if (next) applyCustom(next.service, { stay: next.stay });
           }}
         >
           {selectedDesign ? (
@@ -1539,7 +1625,7 @@ export default function Gallery({
                                                   150,
                                                 );
                                             } else {
-                                              requestCustom(child);
+                                              requestCustom(child, true);
                                             }
                                           }}
                                           className={`group flex items-center gap-3 py-3 px-3.5 rounded-xl border border-white/10 bg-black text-white text-sm font-semibold hover:border-[#FF007F]/60 hover:text-[#FF007F] transition-all text-left ${ring}`}
@@ -1808,10 +1894,7 @@ export default function Gallery({
                                 From the gallery
                               </p>
                               <button
-                                onClick={() => {
-                                  setIsPanelMinimized(true);
-                                  setTimeout(() => onScrollToGallery?.(), 150);
-                                }}
+                                onClick={requestChangeDesign}
                                 className={`mt-2 text-sm text-[#FF007F] hover:text-white transition-colors rounded-md ${ring}`}
                               >
                                 Change design
@@ -2070,17 +2153,25 @@ export default function Gallery({
                           return showValidationError(
                             "Please select at least one service.",
                           );
-                        setBookingScreen("Form");
+
+                        const bespokeNeedsChoice =
+                          selectedServices.some((s) => s.slug === "bespoke") &&
+                          !selectedDesign &&
+                          !hasCustomSelected;
+
+                        setBookingScreen(
+                          bespokeNeedsChoice ? "BespokeSelection" : "Form",
+                        );
                       }}
                       className={`w-full py-3.5 text-sm ${btnPrimary}`}
                     >
                       {(() => {
                         const EXCLUDED_SLUGS = ["gallery-selection", "custom"];
-                        const countableServices = selectedServices.filter(
+                        const countable = selectedServices.filter(
                           (s) => !EXCLUDED_SLUGS.includes(s.slug),
                         );
-                        return countableServices.length > 0
-                          ? `Continue with ${countableServices.length} selected `
+                        return countable.length > 0
+                          ? `Continue with ${countable.length} selected`
                           : "Continue";
                       })()}
                     </button>
@@ -2536,11 +2627,7 @@ export default function Gallery({
             </p>
           </div>
           <button
-            onClick={() => {
-              const customService = services.find((s) => s.slug === "custom");
-              if (customService) requestCustom(customService);
-              else showValidationError("Custom service not found.");
-            }}
+            onClick={() => handleBookCustom(false)}
             className={`w-full lg:w-auto lg:whitespace-nowrap px-8 py-4 text-lg rounded-full shadow-[0_0_30px_rgba(255,0,127,0.4)] hover:shadow-[0_0_50px_rgba(255,0,127,0.5)] ${btnPrimary}`}
           >
             Book a custom set

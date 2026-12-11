@@ -28,7 +28,7 @@ export default function SocMedCard({
   return (
     <div
       // 👇 Added "socmed-card" class and opacity-0
-      className="socmed-card bg-gray-400/10 p-6 sm:p-8 lg:p-10 rounded-2xl border border-white/20 transition-all duration-200 cursor-pointer flex flex-col h-full group opacity-0"
+      className="socmed-card bg-gray-400/10 p-6 sm:p-8 lg:p-10 rounded-2xl border border-white/20 transition-all duration-200 cursor-pointer flex flex-col h-full group opacity-0 hover:shadow-[0_0_40px_-8px_rgba(255,0,127,0.35)]"
       onMouseEnter={(e) => (e.currentTarget.style.borderColor = borderColor)}
       onMouseLeave={(e) => (e.currentTarget.style.borderColor = "rgba(255,255,255,0.2)")}
     >

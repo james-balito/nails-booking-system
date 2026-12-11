@@ -55,7 +55,7 @@ export default function ServiceCard({
     <div
       ref={cardRef}
       onClick={onClick}
-      className="service-card group flex flex-col h-full bg-black p-6 sm:p-8 lg:p-10 rounded-2xl border border-white/20 hover:border-[#FF007F]/50 transition-colors duration-300 cursor-pointer"
+      className="service-card flex flex-col h-full bg-black p-6 sm:p-8 lg:p-10 rounded-2xl border border-white/20 hover:border-[#FF007F]/50 hover:shadow-[0_0_40px_-8px_rgba(255,0,127,0.35)] transition-colors duration-300 cursor-pointer"
     >
       <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#FF007F]/20 text-[#FF007F] flex items-center justify-center mb-4 sm:mb-5 shrink-0">
         {icon}
@@ -75,7 +75,7 @@ export default function ServiceCard({
             // alert(slug);
             onBookClick?.(slug);
           }}
-          className="flex items-center text-base sm:text-lg text-[#FF007F] font-bold pt-4 cursor-pointer hover:text-white transition-colors duration-200"
+          className="flex items-center text-base sm:text-lg text-[#FF007F] font-bold pt-4 cursor-pointer group hover:text-white transition-colors duration-200"
         >
           Book
           <svg
@@ -88,7 +88,7 @@ export default function ServiceCard({
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="ml-1 transition-transform duration-300 group-hover:translate-x-1"
+            className="ml-1 mt-1 transition-transform duration-300 group-hover:translate-x-1"
           >
             <path d="m9 18 6-6-6-6" />
           </svg>

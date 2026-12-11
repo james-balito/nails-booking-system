@@ -51,7 +51,7 @@ export default function TestimonialsSection({ onBookClick }: TestimonialsProps) 
             return (
               <div 
                 key={review.id} 
-                className={`bg-[#1A1A1A]/80 backdrop-blur-sm p-8 rounded-3xl border border-white/5 hover:border-[#FF007F]/40 hover:bg-[#1A1A1A] transition-all duration-500 group flex flex-col
+                className={`bg-[#1A1A1A]/80 backdrop-blur-sm p-8 rounded-3xl border border-white/5 hover:border-[#FF007F]/40 hover:bg-[#1A1A1A] hover:shadow-[0_0_40px_-8px_rgba(255,0,127,0.35)] transition-all duration-500 group flex flex-col
                   ${isStaggered ? 'lg:translate-y-8' : ''}
                 `}
               >
@@ -91,7 +91,7 @@ export default function TestimonialsSection({ onBookClick }: TestimonialsProps) 
           <p className="text-gray-400 text-sm mb-4">Ready to experience the GlossX standard?</p>
           <button 
             onClick = {onBookClick} 
-            className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-transparent border-2 border-[#FF007F]/50 text-white font-bold uppercase tracking-wider rounded-full hover:bg-[#FF007F] hover:border-[#FF007F] transition-all duration-300 group"
+            className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-transparent border-2 border-[#FF007F]/50 text-white font-bold uppercase tracking-wider rounded-full hover:bg-[#FF007F] hover:border-[#FF007F] hover:shadow-[0_0_40px_-8px_rgba(255,0,127,0.35)] transition-all duration-300 group"
           >
             Book Your First Set
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="group-hover:translate-x-1 transition-transform">
