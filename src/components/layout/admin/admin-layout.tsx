@@ -7,7 +7,13 @@ import {
 } from "../../../context/breadcrumbContext";
 import LogoutModal from "../../ui/logout-modal";
 import logo from "../../../assets/nobglogo.png";
-import { LayoutDashboard, Users, CalendarPlus, Calendar, Image } from "lucide-react";
+import {
+  LayoutDashboard,
+  Users,
+  CalendarPlus,
+  Calendar,
+  Image,
+} from "lucide-react";
 
 const navItems = [
   {
@@ -23,19 +29,25 @@ const navItems = [
   {
     name: "Bookings",
     href: "/admin/bookings",
-    icon:<CalendarPlus/>,
+    icon: <CalendarPlus />,
   },
   {
     name: "Nail Designs",
     href: "/admin/gallery",
     // image icon (was the same calendar icon as Bookings)
-    icon: <Image/>,
+    icon: <Image />,
   },
   {
     name: "Booking Schedules",
     href: "/admin/schedules",
     // clock icon (was the same calendar icon as Bookings)
-    icon: <Calendar/>,
+    icon: <Calendar />,
+  },
+  {
+    name: "Reviews",
+    href: "/admin/reviews",
+    // clock icon (was the same calendar icon as Bookings)
+    icon: <Calendar />,
   },
 ];
 

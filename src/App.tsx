@@ -6,7 +6,7 @@ import "./App.css";
 
 // Pages
 import WelcomePage from "./pages/welcome-page";
-import AuthCallback from "./pages/auth/callback"
+import AuthCallback from "./pages/auth/callback";
 import Login from "./pages/auth/login";
 import SignUp from "./pages/auth/sign-up";
 import UserDashboard from "./pages/user-dashboard";
@@ -31,6 +31,9 @@ import Bookings from "../src/pages/admin/bookings";
 
 // Schedules
 import Schedules from "./pages/admin/schedules";
+
+// Reviews
+import Reviews from "./pages/admin/reviews";
 
 // Error Pages
 import NotFound from "./components/error/not-found";
@@ -140,6 +143,18 @@ function App() {
           }
         />
 
+        <Route
+          path="reviews"
+          element={
+            <Suspense
+              fallback={
+                <div className="p-8 text-center text-gray-500">Loading…</div>
+              }
+            >
+              <Reviews />
+            </Suspense>
+          }
+        />
         <Route path="users" element={<UsersIndex />} />
         <Route path="*" element={<NotFound />} />
       </Route>

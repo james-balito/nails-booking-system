@@ -588,9 +588,9 @@ export default function Gallery({
   const isBookingOpen =
     !isPanelMinimized && (bookingScreen !== null || selectedDesign !== null);
 
-const hasTypedData = !!(selectedDate || selectedTime || notes || customImage);
-const hasDraft =
-  selectedDesign !== null || selectedServices.length > 0 || hasTypedData;
+  const hasTypedData = !!(selectedDate || selectedTime || notes || customImage);
+  const hasDraft =
+    selectedDesign !== null || selectedServices.length > 0 || hasTypedData;
   const hasCustomSelected = selectedServices.some((s) => s.slug === "custom");
 
   // ── Two-flag modal animations ──────────────────────────────────────────────
@@ -1123,10 +1123,18 @@ const hasDraft =
         .select()
         .single();
 
-      if (dbError) throw dbError;
+      if (dbError) {
+        console.error("bookings insert failed:", dbError, {
+          code: dbError.code,
+          message: dbError.message,
+          details: dbError.details,
+          hint: dbError.hint,
+        });
+        throw dbError;
+      }
 
       const bookingServicesData = selectedServices
-        .filter((service) => ["bespoke", "removal"].includes(service.slug))
+        .filter((service) => !service.parent_id)
         .map((service) => ({
           booking_id: booking.id,
           service_id: service.id,
@@ -1141,11 +1149,21 @@ const hasDraft =
               : null,
         }));
 
-      const { error: junctionError } = await supabase
+      const { data: insertedServices, error: junctionError } = await supabase
         .from("booking_services")
-        .insert(bookingServicesData);
+        .insert(bookingServicesData)
+        .select();
 
-      if (junctionError) throw junctionError;
+      if (junctionError) {
+        // roll back the booking so the user can retry cleanly
+        await supabase.from("bookings").delete().eq("id", booking.id);
+        throw junctionError;
+      }
+
+      if (!insertedServices || insertedServices.length === 0) {
+        await supabase.from("bookings").delete().eq("id", booking.id);
+        throw new Error("Booking was saved but no services were attached.");
+      }
 
       resetBooking();
       notify(

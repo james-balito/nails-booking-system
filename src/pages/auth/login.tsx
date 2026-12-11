@@ -170,11 +170,11 @@ export default function Login() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [status, setStatus] = useState<Status>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const [captchaKey, setCaptchaKey] = useState(0);
+  const captchaKey = 0
   const captchaRef = useRef<HCaptcha>(null);
   const compactCaptcha = false;
 
-  const busy = emailLoading || googleLoading;
+  const busy = emailLoading || googleLoading || !captchaToken;
 
   // 1. GOOGLE LOGIN
   const handleGoogleLogin = async () => {
@@ -198,13 +198,12 @@ export default function Login() {
   // 2. EMAIL + PASSWORD LOGIN
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setEmailLoading(true);
-    setStatus(null);
-
     if (!captchaToken) {
       setStatus({ type: "error", text: "Please complete the CAPTCHA." });
       return;
     }
+    setEmailLoading(true);
+    setStatus(null);
 
     try {
       const {
@@ -247,7 +246,7 @@ export default function Login() {
       });
 
       setCaptchaToken(null);
-      setCaptchaKey((prev) => prev + 1);
+      captchaRef.current?.resetCaptcha();
     } finally {
       setEmailLoading(false);
     }
@@ -314,7 +313,7 @@ export default function Login() {
       <button
         type="button"
         onClick={handleGoogleLogin}
-        disabled={busy}
+        disabled={googleLoading || emailLoading}
         className="flex w-full items-center justify-center gap-3 rounded-xl bg-white py-3 text-sm font-semibold text-black transition-colors hover:bg-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-60"
       >
         {googleLoading ? <Spinner /> : <GoogleIcon />}
@@ -338,7 +337,6 @@ export default function Login() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            disabled={busy}
             autoComplete="email"
             inputMode="email"
             placeholder="you@example.com"
@@ -357,7 +355,6 @@ export default function Login() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              disabled={busy}
               autoComplete="current-password"
               placeholder="Enter your password"
               className={`${inputClass} pr-12`}
@@ -383,6 +380,11 @@ export default function Login() {
             sitekey={import.meta.env.VITE_HCAPTCHA_SITE_KEY}
             onVerify={(token) => setCaptchaToken(token)}
             onExpire={() => setCaptchaToken(null)}
+            onError={(err) => {
+              setCaptchaToken(null);
+              setStatus({ type: "error", text: `CAPTCHA failed: ${err}` });
+            }}
+            onChalExpired={() => setCaptchaToken(null)}
           />
         </div>
 

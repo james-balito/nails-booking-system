@@ -10,6 +10,7 @@ export interface Booking {
   booking_services: {
     id: string;
     custom_image_url: string | null;
+    service_id: string | null;
     service: { name: string } | null;
     design: { title: string; image_url: string } | null;
   }[];
@@ -69,4 +70,35 @@ export interface Time {
   id: string;
   time: string;
   is_active: boolean;
+}
+
+// src/interfaces/reviews.ts
+
+export interface Review {
+  id: string;
+  user_id: string;
+  booking_id: string; // 👈 Added
+  service_id: string; // 👈 Added
+  rating: number;
+  comment: string;
+  image_url: string | null;
+  created_at: string;
+}
+
+// We now join BOTH user_profiles AND services
+export interface ReviewWithProfile extends Review {
+  user_profiles: {
+    full_name: string;
+  } | null;
+  services: {
+    name: string;
+  } | null; // 👈 Added joined service data
+}
+
+export interface ReviewInput {
+  bookingId: string; // 👈 Added
+  serviceId: string; // 👈 Added
+  rating: number;
+  comment: string;
+  imageFile?: File | null;
 }

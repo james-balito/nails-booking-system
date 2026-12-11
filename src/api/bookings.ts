@@ -37,6 +37,7 @@ export async function listUserBookings(userId: string) {
       created_at,
       booking_services (
         id,
+        service_id,
         custom_image_url,
         service:services ( name ),
         design:designs ( title, image_url )
