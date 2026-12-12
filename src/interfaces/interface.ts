@@ -102,3 +102,10 @@ export interface ReviewInput {
   comment: string;
   imageFile?: File | null;
 }
+
+export interface ColumnDef<T> {
+  label: string;
+  key: keyof T | string;
+  render?: (value: any, item: T) => React.ReactNode;
+  className?: string;
+}

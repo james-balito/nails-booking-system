@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import supabase from "../../config/supabaseClient";
-import { DataTable, type Column } from "../../components/data-table";
+import TableList from "../../components/data-table"; // 👈 Default import!
+import type { ColumnDef } from "../../interfaces/interface"; // 👈 Import ColumnDef from where it lives
 import type { User } from "../../interfaces/interface";
 import Header from "../../components/header";
 import { Users } from "lucide-react";
@@ -26,19 +27,21 @@ export default function UsersIndex() {
   const admins = users.filter((u) => u.roles?.name === "admin");
   const regularUsers = users.filter((u) => u.roles?.name !== "admin");
 
-  // ── Shared columns (used by both tables) ────────────────────────────────
-  const columns: Column<User>[] = [
+  // ── Shared columns ────────────────────────────────────────────────
+  const columns: ColumnDef<User>[] = [
     {
-      header: "Name",
-      cell: (u) => (
+      key: "full_name",
+      label: "Name",
+      render: (_: any, u: any) => (
         <span className="font-medium text-white">
           {u.full_name || "No Name"}
         </span>
       ),
     },
     {
-      header: "Role",
-      cell: (u) => {
+      key: "role",
+      label: "Role",
+      render: (_: any, u: any) => {
         const isAdmin = u.roles?.name === "admin";
         return (
           <span
@@ -54,10 +57,11 @@ export default function UsersIndex() {
       },
     },
     {
-      header: "Joined",
-      cell: (u) => (
+      key: "created_at",
+      label: "Joined",
+      render: (date: any) => (
         <span className="text-gray-400">
-          {new Date(u.created_at).toLocaleDateString()}
+          {new Date(date).toLocaleDateString()}
         </span>
       ),
     },
@@ -65,12 +69,12 @@ export default function UsersIndex() {
 
   return (
     <div className="p-4 sm:p-8">
-      <div className = {`mb-6`}>
-      <Header
-        icon={<Users className={`h-8 w-8`} />}
-        header="Users"
-        description="View and manage registered clients and staff."
-      />
+      <div className={`mb-6`}>
+        <Header
+          icon={<Users className={`h-8 w-8`} />}
+          header="Users"
+          description="View and manage registered clients and staff."
+        />
       </div>
 
       {/* ── ADMINISTRATORS ─────────────────────────────────────────────── */}
@@ -85,12 +89,13 @@ export default function UsersIndex() {
         </div>
 
         <div className="rounded-2xl overflow-hidden border border-[#FF007F]/20 shadow-[0_0_30px_rgba(255,0,127,0.08)]">
-          <DataTable
+          {/* 👈 Changed to TableList and removed old props */}
+          <TableList
             data={admins}
             columns={columns}
-            keyExtractor={(u) => u.id}
-            isLoading={loading}
-            emptyMessage="No administrators yet."
+            emptyTableMessage={
+              loading ? "Loading..." : "No administrators yet."
+            }
           />
         </div>
       </section>
@@ -106,12 +111,11 @@ export default function UsersIndex() {
           </div>
         </div>
 
-        <DataTable
+        {/* 👈 Changed to TableList and removed old props */}
+        <TableList
           data={regularUsers}
           columns={columns}
-          keyExtractor={(u) => u.id}
-          isLoading={loading}
-          emptyMessage="No users yet."
+          emptyTableMessage={loading ? "Loading..." : "No users yet."}
         />
       </section>
     </div>
