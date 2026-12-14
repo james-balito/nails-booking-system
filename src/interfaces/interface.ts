@@ -16,6 +16,16 @@ export interface Booking {
   }[];
 }
 
+// ── Global Booking Types ──────────────────────────────────────────────────
+export type BookingStatus = "pending" | "confirmed" | "completed" | "cancelled";
+
+export type BookingWithIg = Booking & { ig_username?: string | null };
+
+// ── UI Booking Types ──────────────────────────────────────────────────────────────
+export type ToastVariant = "success" | "error" | "info" | "warning";
+export type Filter = "all" | BookingStatus;
+export type Sort = "date" | "created";
+
 export interface User {
   id: string;
   full_name: string;
