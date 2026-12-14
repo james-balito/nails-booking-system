@@ -1,5 +1,5 @@
 import gsap from "gsap";
-import { Eye, Pencil, Trash2, Ellipsis, Plus } from "lucide-react";
+import { Eye, Pencil, Trash2, Ellipsis, Plus, EyeOff } from "lucide-react";
 import { Fragment, useLayoutEffect, useRef } from "react";
 import {
   DropdownMenu,
@@ -16,6 +16,8 @@ const ACTION_CONFIG: Record<string, { icon: LucideIcon; color: string }> = {
   view: { icon: Eye, color: "text-blue-400" },
   edit: { icon: Pencil, color: "text-amber-400" },
   delete: { icon: Trash2, color: "text-red-400" },
+  show: { icon: Eye, color: "text-gray-400" },
+  hide: { icon: EyeOff, color: "text-gray-400" },
 };
 
 const iconBtn =
@@ -28,6 +30,7 @@ export default function TableList<T extends { id?: string | number }>({
   onView,
   onEdit,
   onDelete,
+  onShowHide,
   showIndex = true,
   indexLabel = "No.",
   indexStartFrom = 1,
@@ -36,17 +39,22 @@ export default function TableList<T extends { id?: string | number }>({
 }: TableListProps<T>) {
   const root = useRef<HTMLDivElement>(null);
 
+  // 👇 1. Added show and hide to the handlers
   const handlers: Record<string, ((item: T) => void) | undefined> = {
     view: onView,
     edit: onEdit,
     delete: onDelete,
+    show: onShowHide,
+    hide: onShowHide,
   };
-  const validActions = actions.filter((a) => handlers[a] && ACTION_CONFIG[a]);
-  const hasActions = validActions.length > 0;
 
   // Fade rows/cards in, unless the user prefers reduced motion
   useLayoutEffect(() => {
-    if (!data.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (
+      !data.length ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
     const ctx = gsap.context(() => {
       gsap.fromTo(
         "[data-row]",
@@ -62,26 +70,43 @@ export default function TableList<T extends { id?: string | number }>({
       ? column.render(item[column.key as keyof T], item)
       : ((item[column.key as keyof T] as React.ReactNode) ?? "—");
 
+  // 👇 2. renderActions now takes `item` and calculates actions INSIDE the function
   const renderActions = (item: T) => {
-    if (!hasActions) return null;
+    const rowActions = typeof actions === "function" ? actions(item) : actions;
+    const validActions = rowActions.filter(
+      (a) => handlers[a] && ACTION_CONFIG[a],
+    );
 
-    if (useDropdown && !(validActions.length === 1 && validActions[0] === "view")) {
+    if (validActions.length === 0) return null;
+
+    if (
+      useDropdown &&
+      !(validActions.length === 1 && validActions[0] === "view")
+    ) {
       return (
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <button aria-label="Row actions" className={`${iconBtn} text-gray-400 hover:text-white`}>
+              <button
+                aria-label="Row actions"
+                className={`${iconBtn} text-gray-400 hover:text-white`}
+              >
                 <Ellipsis className="h-4 w-4" />
               </button>
             }
           />
-          <DropdownMenuContent className="w-40 border-white/10 bg-[#1A1A1A] text-gray-300" align="end">
+          <DropdownMenuContent
+            className="w-40 border-white/10 bg-[#1A1A1A] text-gray-300"
+            align="end"
+          >
             <DropdownMenuGroup>
               {validActions.map((action, i) => {
                 const { icon: Icon, color } = ACTION_CONFIG[action];
                 return (
                   <Fragment key={action}>
-                    {action === "delete" && i > 0 && <DropdownMenuSeparator className="bg-white/10" />}
+                    {action === "delete" && i > 0 && (
+                      <DropdownMenuSeparator className="bg-white/10" />
+                    )}
                     <DropdownMenuItem
                       onClick={() => handlers[action]?.(item)}
                       className={`cursor-pointer capitalize focus:bg-white/5 ${color}`}
@@ -129,8 +154,12 @@ export default function TableList<T extends { id?: string | number }>({
               {emptyTableMessage.icon}
             </div>
             <div>
-              <h3 className="mb-1 text-sm font-semibold text-white">{emptyTableMessage.title}</h3>
-              <p className="text-sm text-gray-400">{emptyTableMessage.description}</p>
+              <h3 className="mb-1 text-sm font-semibold text-white">
+                {emptyTableMessage.title}
+              </h3>
+              <p className="text-sm text-gray-400">
+                {emptyTableMessage.description}
+              </p>
             </div>
             <button
               onClick={() => emptyTableMessage.onActionClick?.()}
@@ -167,7 +196,10 @@ export default function TableList<T extends { id?: string | number }>({
             </div>
             <dl className="space-y-2">
               {columns.map((column) => (
-                <div key={column.key.toString()} className="flex items-start justify-between gap-4">
+                <div
+                  key={column.key.toString()}
+                  className="flex items-start justify-between gap-4"
+                >
                   <dt className="shrink-0 text-xs uppercase tracking-wider text-gray-500">
                     {column.label}
                   </dt>
@@ -188,11 +220,19 @@ export default function TableList<T extends { id?: string | number }>({
             <tr className="border-b border-white/10 bg-[#1A1A1A]">
               {showIndex && <th className={`${th} w-14`}>{indexLabel}</th>}
               {columns.map((column) => (
-                <th key={column.key.toString()} className={`${th} ${column.className || ""}`}>
+                <th
+                  key={column.key.toString()}
+                  className={`${th} ${column.className || ""}`}
+                >
                   {column.label}
                 </th>
               ))}
-              {hasActions && <th className={`${th} w-20 text-right`}>Actions</th>}
+              {/* 👇 3. Check if ANY row has actions to render the header */}
+              {data.some((item) => {
+                const rowActions =
+                  typeof actions === "function" ? actions(item) : actions;
+                return rowActions.some((a) => handlers[a] && ACTION_CONFIG[a]);
+              }) && <th className={`${th} w-20 text-right`}>Actions</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
@@ -203,14 +243,20 @@ export default function TableList<T extends { id?: string | number }>({
                 className="transition-colors hover:bg-white/[0.03]"
               >
                 {showIndex && (
-                  <td className={`${td} font-medium text-gray-500`}>{indexStartFrom + index}</td>
+                  <td className={`${td} font-medium text-gray-500`}>
+                    {indexStartFrom + index}
+                  </td>
                 )}
                 {columns.map((column) => (
-                  <td key={column.key.toString()} className={`${td} ${column.className || ""}`}>
+                  <td
+                    key={column.key.toString()}
+                    className={`${td} ${column.className || ""}`}
+                  >
                     {renderCell(column, item)}
                   </td>
                 ))}
-                {hasActions && <td className={`${td} text-right`}>{renderActions(item)}</td>}
+                {/* 👇 4. Render actions for the row */}
+                <td className={`${td} text-right`}>{renderActions(item)}</td>
               </tr>
             ))}
           </tbody>

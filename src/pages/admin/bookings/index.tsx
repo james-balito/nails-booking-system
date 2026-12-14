@@ -1,11 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { listAllBookings, updateBookingDetails, deleteBooking } from "../../../api/bookings";
+import {
+  listAllBookings,
+  updateBookingDetails,
+  deleteBooking,
+} from "../../../api/bookings";
 import TableList from "../../../components/data-table";
 import { BookingTable } from "../../../tables/booking";
 import ToastContainer, { type ToastItem } from "../../../components/toast";
 import AdminCalendar from "../../../components/admin/admin-calendar";
-import type { Booking, ToastVariant, Sort, Filter, BookingStatus, BookingWithIg } from "../../../interfaces/interface";
+import type {
+  Booking,
+  ToastVariant,
+  Sort,
+  Filter,
+  BookingStatus,
+  BookingWithIg,
+} from "../../../interfaces/interface";
 import { CalendarPlus, Calendar, RefreshCw, Search } from "lucide-react";
 import Header from "../../../components/header";
 import Modal from "../../../components/ui/modal";
@@ -21,7 +32,14 @@ import {
 import BookingViewModal from "./view-modal";
 import BookingEditModal from "./edit-modal";
 import DeleteConfirmationModal from "@/components/delete-confirmation-modal";
-import { ring, labelCls, fieldCls, statusTone, headerButton, control } from "@/utils/constant";
+import {
+  ring,
+  labelCls,
+  fieldCls,
+  statusTone,
+  headerButton,
+  control,
+} from "@/utils/constant";
 import { isISODate, formatFullDate, localISO, toMinutes } from "@/utils/date";
 import { toastIcon } from "./toast-icon";
 
@@ -40,15 +58,20 @@ export default function BookingsAdmin() {
 
   const [params, setParams] = useSearchParams();
   const rawStatus = params.get("status");
-  const statusFilter: Filter = FILTERS.some((f) => f.key === rawStatus) ? (rawStatus as Filter) : "all";
+  const statusFilter: Filter = FILTERS.some((f) => f.key === rawStatus)
+    ? (rawStatus as Filter)
+    : "all";
   const rawDate = params.get("date");
   const dateFilter = isISODate(rawDate) ? rawDate : null;
 
-  const updateParams = useCallback((changes: { status?: Filter | null; date?: string | null }) => {
-      setParams((prev) => {
+  const updateParams = useCallback(
+    (changes: { status?: Filter | null; date?: string | null }) => {
+      setParams(
+        (prev) => {
           const next = new URLSearchParams(prev);
           if ("status" in changes) {
-            if (changes.status && changes.status !== "all") next.set("status", changes.status);
+            if (changes.status && changes.status !== "all")
+              next.set("status", changes.status);
             else next.delete("status");
           }
           if ("date" in changes) {
@@ -56,17 +79,27 @@ export default function BookingsAdmin() {
             else next.delete("date");
           }
           return next;
-        }, { replace: true });
-    }, [setParams]);
+        },
+        { replace: true },
+      );
+    },
+    [setParams],
+  );
 
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("date");
   const [showCalendar, setShowCalendar] = useState(false);
   const [viewBooking, setViewBooking] = useState<Booking | null>(null);
   const [editBooking, setEditBooking] = useState<Booking | null>(null);
-  const [deleteBookingTarget, setDeleteBookingTarget] = useState<Booking | null>(null);
+  const [deleteBookingTarget, setDeleteBookingTarget] =
+    useState<Booking | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [editForm, setEditForm] = useState({ date: "", time: "", notes: "", status: "" });
+  const [editForm, setEditForm] = useState({
+    date: "",
+    time: "",
+    notes: "",
+    status: "",
+  });
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -84,18 +117,33 @@ export default function BookingsAdmin() {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  const closeToast = (id: string) => setToasts((prev) => prev.filter((t) => t.id !== id));
-  const showToast = (variant: ToastVariant, header: string, description: string) => {
+  const closeToast = (id: string) =>
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  const showToast = (
+    variant: ToastVariant,
+    header: string,
+    description: string,
+  ) => {
     const id = crypto.randomUUID();
-    setToasts((prev) => [...prev, { id, variant, header, description, icon: toastIcon(variant) }]);
+    setToasts((prev) => [
+      ...prev,
+      { id, variant, header, description, icon: toastIcon(variant) },
+    ]);
     setTimeout(() => closeToast(id), 3000);
   };
 
   // ── Handlers ──
   const handleOpenEditModal = (booking: Booking) => {
-    setEditForm({ date: booking.date, time: booking.time, notes: booking.notes, status: booking.status });
+    setEditForm({
+      date: booking.date,
+      time: booking.time,
+      notes: booking.notes,
+      status: booking.status,
+    });
     setEditBooking(booking);
   };
 
@@ -104,7 +152,9 @@ export default function BookingsAdmin() {
     setIsSaving(true);
     try {
       await updateBookingDetails(editBooking.id, editForm);
-      setBookings((prev) => prev.map((b) => (b.id === editBooking.id ? { ...b, ...editForm } : b)));
+      setBookings((prev) =>
+        prev.map((b) => (b.id === editBooking.id ? { ...b, ...editForm } : b)),
+      );
       setEditBooking(null);
       showToast("success", "Saved", "Booking details updated.");
     } catch (err: any) {
@@ -119,7 +169,9 @@ export default function BookingsAdmin() {
     setIsSaving(true);
     try {
       await deleteBooking(deleteBookingTarget.id);
-      setBookings((prev) => prev.filter((b) => b.id !== deleteBookingTarget.id));
+      setBookings((prev) =>
+        prev.filter((b) => b.id !== deleteBookingTarget.id),
+      );
       setDeleteBookingTarget(null);
       showToast("success", "Deleted", "Booking removed permanently.");
     } catch (err: any) {
@@ -132,9 +184,18 @@ export default function BookingsAdmin() {
   const handleQuickStatus = async (b: Booking, status: BookingStatus) => {
     setIsSaving(true);
     try {
-      await updateBookingDetails(b.id, { date: b.date, time: b.time, notes: b.notes, status });
-      setBookings((prev) => prev.map((x) => (x.id === b.id ? { ...x, status } : x)));
-      setViewBooking((prev) => (prev && prev.id === b.id ? { ...prev, status } : prev));
+      await updateBookingDetails(b.id, {
+        date: b.date,
+        time: b.time,
+        notes: b.notes,
+        status,
+      });
+      setBookings((prev) =>
+        prev.map((x) => (x.id === b.id ? { ...x, status } : x)),
+      );
+      setViewBooking((prev) =>
+        prev && prev.id === b.id ? { ...prev, status } : prev,
+      );
       showToast("success", "Updated", `Booking marked ${status}.`);
     } catch (err: any) {
       showToast("error", "Update failed", err.message);
@@ -151,12 +212,19 @@ export default function BookingsAdmin() {
   // ── Derived data ──
   const today = useMemo(() => localISO(), []);
   const dayScoped = useMemo(
-    () => (dateFilter ? bookings.filter((b) => b.date === dateFilter) : bookings),
+    () =>
+      dateFilter ? bookings.filter((b) => b.date === dateFilter) : bookings,
     [bookings, dateFilter],
   );
 
   const counts = useMemo(() => {
-    const c = { all: dayScoped.length, pending: 0, confirmed: 0, completed: 0, cancelled: 0 };
+    const c = {
+      all: dayScoped.length,
+      pending: 0,
+      confirmed: 0,
+      completed: 0,
+      cancelled: 0,
+    };
     dayScoped.forEach((b) => {
       if (b.status in c) c[b.status as BookingStatus] += 1;
     });
@@ -174,7 +242,10 @@ export default function BookingsAdmin() {
         b.date,
         b.time,
         b.status,
-        ...b.booking_services.flatMap((s) => [s.service?.name, s.design?.title]),
+        ...b.booking_services.flatMap((s) => [
+          s.service?.name,
+          s.design?.title,
+        ]),
       ]
         .filter(Boolean)
         .join(" ")
@@ -183,12 +254,18 @@ export default function BookingsAdmin() {
     });
 
     return [...list].sort((a, b) => {
-      if (sort === "created") return ((b as any).created_at || "").localeCompare((a as any).created_at || "");
+      if (sort === "created")
+        return ((b as any).created_at || "").localeCompare(
+          (a as any).created_at || "",
+        );
       const au = a.date >= today;
       const bu = b.date >= today;
       if (au !== bu) return au ? -1 : 1;
       const dir = au ? 1 : -1;
-      return a.date.localeCompare(b.date) * dir || (toMinutes(a.time) - toMinutes(b.time)) * dir;
+      return (
+        a.date.localeCompare(b.date) * dir ||
+        (toMinutes(a.time) - toMinutes(b.time)) * dir
+      );
     });
   }, [dayScoped, statusFilter, query, sort, today]);
 
@@ -198,7 +275,10 @@ export default function BookingsAdmin() {
   // ── Pagination ────────────────────────────────────────────────────────────────────────
   const totalPages = Math.ceil(filteredBookings.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedBookings = filteredBookings.slice(startIndex, startIndex + itemsPerPage);
+  const paginatedBookings = filteredBookings.slice(
+    startIndex,
+    startIndex + itemsPerPage,
+  );
 
   useEffect(() => {
     setCurrentPage(1);
@@ -210,10 +290,27 @@ export default function BookingsAdmin() {
   }, [currentPage, totalPages]);
 
   const getPageNumbers = () => {
-    if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1);
+    if (totalPages <= 5)
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
     if (currentPage <= 3) return [1, 2, 3, 4, "...", totalPages];
-    if (currentPage >= totalPages - 2) return [1, "...", totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
-    return [1, "...", currentPage - 1, currentPage, currentPage + 1, "...", totalPages];
+    if (currentPage >= totalPages - 2)
+      return [
+        1,
+        "...",
+        totalPages - 3,
+        totalPages - 2,
+        totalPages - 1,
+        totalPages,
+      ];
+    return [
+      1,
+      "...",
+      currentPage - 1,
+      currentPage,
+      currentPage + 1,
+      "...",
+      totalPages,
+    ];
   };
 
   const goTo = (page: number) => (e: React.MouseEvent) => {
@@ -240,17 +337,34 @@ export default function BookingsAdmin() {
             <Calendar size={16} aria-hidden="true" />
             Calendar
           </button>
-          <button onClick={load} disabled={loading} aria-label="Refresh" className={`${headerButton} border-white/10`}>
-            <RefreshCw size={16} className={loading ? "animate-spin" : ""} aria-hidden="true" />
-            <span className="hidden sm:inline">{loading ? "Refreshing…" : "Refresh"}</span>
+          <button
+            onClick={load}
+            disabled={loading}
+            aria-label="Refresh"
+            className={`${headerButton} border-white/10`}
+          >
+            <RefreshCw
+              size={16}
+              className={loading ? "animate-spin" : ""}
+              aria-hidden="true"
+            />
+            <span className="hidden sm:inline">
+              {loading ? "Refreshing…" : "Refresh"}
+            </span>
           </button>
         </div>
       </header>
 
       {error && (
-        <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"
+        >
           <span>{error}</span>
-          <button onClick={load} className="shrink-0 font-semibold text-white underline underline-offset-2">
+          <button
+            onClick={load}
+            className="shrink-0 font-semibold text-white underline underline-offset-2"
+          >
             Retry
           </button>
         </div>
@@ -260,16 +374,26 @@ export default function BookingsAdmin() {
         {dateFilter && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FF007F]/30 bg-[#1A1A1A] px-4 py-3 sm:px-5">
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-gray-500">Showing one day</p>
-              <p className="font-bold text-white">{formatFullDate(dateFilter)}</p>
+              <p className="text-xs font-semibold text-gray-500">
+                Showing one day
+              </p>
+              <p className="font-bold text-white">
+                {formatFullDate(dateFilter)}
+              </p>
             </div>
             <div className="flex gap-2">
               {dateFilter !== today && (
-                <button onClick={() => pickDay(today)} className={`rounded-lg px-3 py-2 text-sm font-semibold text-[#FF007F] hover:bg-[#FF007F]/10 ${ring}`}>
+                <button
+                  onClick={() => pickDay(today)}
+                  className={`rounded-lg px-3 py-2 text-sm font-semibold text-[#FF007F] hover:bg-[#FF007F]/10 ${ring}`}
+                >
                   Jump to today
                 </button>
               )}
-              <button onClick={() => pickDay(null)} className={`rounded-lg bg-white/5 px-3 py-2 text-sm font-semibold text-white hover:bg-white/10 ${ring}`}>
+              <button
+                onClick={() => pickDay(null)}
+                className={`rounded-lg bg-white/5 px-3 py-2 text-sm font-semibold text-white hover:bg-white/10 ${ring}`}
+              >
                 Show all days
               </button>
             </div>
@@ -278,7 +402,11 @@ export default function BookingsAdmin() {
 
         <div className="flex flex-wrap gap-2">
           <div className="relative min-w-0 flex-1 basis-56">
-            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden="true" />
+            <Search
+              size={16}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"
+              aria-hidden="true"
+            />
             <input
               type="search"
               value={query}
@@ -299,7 +427,11 @@ export default function BookingsAdmin() {
           </select>
         </div>
 
-        <div role="tablist" aria-label="Filter by status" className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div
+          role="tablist"
+          aria-label="Filter by status"
+          className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           {FILTERS.map((t) => {
             const active = statusFilter === t.key;
             return (
@@ -311,7 +443,11 @@ export default function BookingsAdmin() {
                 className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition-all ${ring} ${active ? "border-[#FF007F] bg-[#FF007F] text-white" : "border-white/10 bg-[#1A1A1A] text-gray-400 hover:text-white"}`}
               >
                 {t.label}
-                <span className={`ml-2 text-xs ${active ? "text-white/80" : "text-gray-500"}`}>{counts[t.key]}</span>
+                <span
+                  className={`ml-2 text-xs ${active ? "text-white/80" : "text-gray-500"}`}
+                >
+                  {counts[t.key]}
+                </span>
               </button>
             );
           })}
@@ -319,7 +455,9 @@ export default function BookingsAdmin() {
 
         <div className="flex items-center justify-between gap-3 text-xs text-gray-500 sm:text-sm">
           <p aria-live="polite">
-            {loading ? "Loading…" : `${filteredBookings.length} ${filteredBookings.length === 1 ? "booking" : "bookings"}`}
+            {loading
+              ? "Loading…"
+              : `${filteredBookings.length} ${filteredBookings.length === 1 ? "booking" : "bookings"}`}
           </p>
           {hasFilters && (
             <button
@@ -358,7 +496,9 @@ export default function BookingsAdmin() {
                 className="rounded-lg border border-white/10 bg-black px-2 py-1 text-white focus:border-[#FF007F] focus:outline-none"
               >
                 {[5, 10, 20, 50].map((n) => (
-                  <option key={n} value={n}>{n}</option>
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
                 ))}
               </select>
               bookings
@@ -367,7 +507,13 @@ export default function BookingsAdmin() {
             <Pagination className="mx-0 w-auto">
               <PaginationContent>
                 <PaginationItem>
-                  <PaginationPrevious href="#" onClick={goTo(currentPage - 1)} className={currentPage === 1 ? "pointer-events-none opacity-50" : ""} />
+                  <PaginationPrevious
+                    href="#"
+                    onClick={goTo(currentPage - 1)}
+                    className={
+                      currentPage === 1 ? "pointer-events-none opacity-50" : ""
+                    }
+                  />
                 </PaginationItem>
                 {getPageNumbers().map((page, index) => (
                   <PaginationItem key={index}>
@@ -377,7 +523,11 @@ export default function BookingsAdmin() {
                       <PaginationLink
                         href="#"
                         isActive={currentPage === page}
-                        className="border-white/30 bg-black hover:bg-white/10 hover:text-white"
+                        className={
+                          currentPage === page
+                            ? "border-[#FF007F] bg-[#FF007F] text-white hover:bg-[#ff1a8c] hover:text-white" // Active
+                            : "border-white/10 bg-black text-gray-400 hover:bg-white/10 hover:text-white" // Inactive
+                        }
                         onClick={goTo(page as number)}
                       >
                         {page}
@@ -386,7 +536,15 @@ export default function BookingsAdmin() {
                   </PaginationItem>
                 ))}
                 <PaginationItem>
-                  <PaginationNext href="#" onClick={goTo(currentPage + 1)} className={currentPage === totalPages ? "pointer-events-none opacity-50" : ""} />
+                  <PaginationNext
+                    href="#"
+                    onClick={goTo(currentPage + 1)}
+                    className={
+                      currentPage === totalPages
+                        ? "pointer-events-none opacity-50"
+                        : ""
+                    }
+                  />
                 </PaginationItem>
               </PaginationContent>
             </Pagination>
@@ -396,10 +554,22 @@ export default function BookingsAdmin() {
 
       {/* ── Modals ── */}
       {showCalendar && (
-        <Modal label="Filter by date" size="max-w-md" onClose={() => setShowCalendar(false)}>
-          <AdminCalendar compact bookings={bookings} selectedDay={dateFilter} onDayClick={pickDay} />
+        <Modal
+          label="Filter by date"
+          size="max-w-md"
+          onClose={() => setShowCalendar(false)}
+        >
+          <AdminCalendar
+            compact
+            bookings={bookings}
+            selectedDay={dateFilter}
+            onDayClick={pickDay}
+          />
           {dateFilter && (
-            <button onClick={() => pickDay(null)} className={`mt-3 w-full rounded-xl border border-white/10 py-3 text-sm font-semibold text-white hover:bg-white/5 ${ring}`}>
+            <button
+              onClick={() => pickDay(null)}
+              className={`mt-3 w-full rounded-xl border border-white/10 py-3 text-sm font-semibold text-white hover:bg-white/5 ${ring}`}
+            >
               Show all days
             </button>
           )}
@@ -407,7 +577,12 @@ export default function BookingsAdmin() {
       )}
 
       {viewBooking && (
-        <BookingViewModal booking={viewBooking} isSaving={isSaving} onClose={() => setViewBooking(null)} onQuickStatus={handleQuickStatus} />
+        <BookingViewModal
+          booking={viewBooking}
+          isSaving={isSaving}
+          onClose={() => setViewBooking(null)}
+          onQuickStatus={handleQuickStatus}
+        />
       )}
 
       {editBooking && (
@@ -426,7 +601,7 @@ export default function BookingsAdmin() {
 
       {deleteBookingTarget && (
         <DeleteConfirmationModal
-          label ="Booking"
+          label="Booking"
           itemName={deleteBookingTarget.user?.full_name || "Unknown user"}
           isSaving={isSaving}
           onClose={() => setDeleteBookingTarget(null)}

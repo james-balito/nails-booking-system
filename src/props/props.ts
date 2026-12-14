@@ -1,21 +1,28 @@
 import type { ColumnDef } from "@/interfaces/interface";
 
+export type ActionType = "view" | "edit" | "delete" | "show" | "hide";
+
 export interface TableListProps<T> {
-    columns: ColumnDef<T>[];
-    data: any[];
-    actions?: string[];
-    onView?: (item: any) => void;
-    onEdit?: (item: any) => void;
-    onDelete?: (item: any) => void;
-    showIndex?: boolean;
-    indexLabel?: string;
-    indexStartFrom?: number;
-    emptyTableMessage?: {
-        icon: React.ReactNode;
-        title: string;
-        description: string;
-        buttonText?: string;
-        onActionClick?: () => void;
-    } | string;
-    useDropdown?: boolean;
-};
+  columns: ColumnDef<T>[];
+  data: T[];
+  
+  // 👇 Allow actions to be an array OR a function that returns an array
+  actions?: ActionType[] | ((item: T) => ActionType[]);
+  
+  onView?: (item: T) => void;
+  onEdit?: (item: T) => void;
+  onDelete?: (item: T) => void;
+  onShowHide?: (item: T) => void;
+  
+  showIndex?: boolean;
+  indexLabel?: string;
+  indexStartFrom?: number;
+  emptyTableMessage?: string | {
+    icon: React.ReactNode;
+    title: string;
+    description: string;
+    buttonText?: string;
+    onActionClick?: () => void;
+  };
+  useDropdown?: boolean;
+}

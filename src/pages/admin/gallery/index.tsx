@@ -8,13 +8,28 @@ import {
 import type { Design } from "../../../interfaces/interface";
 import Header from "../../../components/header";
 import { Image } from "lucide-react";
+import TableList from "@/components/data-table";
+import { DesignTable } from "@/tables/design";
+import { toast } from "../../../lib/toast";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 
 export default function Index() {
   const navigate = useNavigate();
   const [designs, setDesigns] = useState<Design[]>([]);
+
+  // Server-side pagination state
   const [count, setCount] = useState(0);
-  const [page, setPage] = useState(0);
-  const pageSize = 20;
+  const [page, setPage] = useState(0); // 0-indexed for Supabase
+  const [pageSize, setPageSize] = useState(10);
+
   const [search, setSearch] = useState("");
   const [searchDraft, setSearchDraft] = useState("");
   const [includeInactive, setIncludeInactive] = useState(true);
@@ -23,7 +38,40 @@ export default function Index() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Design | null>(null);
 
+  // 👇 Derived UI pagination values (1-indexed for display)
   const totalPages = Math.max(1, Math.ceil(count / pageSize));
+  const currentPage = page + 1;
+
+  // 👇 Helper to generate page numbers with ellipses
+  const getPageNumbers = () => {
+    if (totalPages <= 5)
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    if (currentPage <= 3) return [1, 2, 3, 4, "...", totalPages];
+    if (currentPage >= totalPages - 2)
+      return [
+        1,
+        "...",
+        totalPages - 3,
+        totalPages - 2,
+        totalPages - 1,
+        totalPages,
+      ];
+    return [
+      1,
+      "...",
+      currentPage - 1,
+      currentPage,
+      currentPage + 1,
+      "...",
+      totalPages,
+    ];
+  };
+
+  // 👇 Convert 1-indexed UI click back to 0-indexed Supabase page
+  const goTo = (targetPage: number) => (e: React.MouseEvent) => {
+    e.preventDefault();
+    setPage(Math.min(Math.max(1, targetPage), totalPages) - 1);
+  };
 
   const reload = useMemo(
     () => async () => {
@@ -53,7 +101,7 @@ export default function Index() {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      setPage(0);
+      setPage(0); // Reset to first page on search
       setSearch(searchDraft);
     }, 250);
     return () => clearTimeout(t);
@@ -67,7 +115,7 @@ export default function Index() {
         prev.map((x) => (x.id === updated.id ? updated : x)),
       );
     } catch (e: any) {
-      alert(e.message ?? "Failed to update visibility.");
+      // Error is toasted by the API
     } finally {
       setBusyId(null);
     }
@@ -77,11 +125,13 @@ export default function Index() {
     setBusyId(d.id);
     try {
       await hardDeleteDesign(d.id);
+      toast.success("Design Deleted", `"${d.title}" has been removed.`);
       setConfirmDelete(null);
+      // Step back a page if we just deleted the last item on it
       if (designs.length === 1 && page > 0) setPage(page - 1);
       else reload();
     } catch (e: any) {
-      alert(e.message ?? "Failed to delete design.");
+      toast.error("Delete failed", e.message ?? "Could not delete design.");
     } finally {
       setBusyId(null);
     }
@@ -94,7 +144,7 @@ export default function Index() {
           <Header
             icon={<Image className={`h-8 w-8`} />}
             header="Nail Designs"
-            description="Manage the design sets shown and choosing sets by your next client ."
+            description="Manage the design sets shown and choosing sets by your next client."
           />
           <button
             onClick={() => navigate("create")}
@@ -117,7 +167,7 @@ export default function Index() {
               checked={includeInactive}
               onChange={(e) => {
                 setIncludeInactive(e.target.checked);
-                setPage(0);
+                setPage(0); // Reset to first page on filter change
               }}
               className="accent-[#FF007F]"
             />
@@ -131,103 +181,102 @@ export default function Index() {
           </div>
         )}
 
-        <div className="rounded-2xl border border-white/10 overflow-hidden">
-          <div className="hidden md:grid grid-cols-[80px_1fr_120px_110px_180px] bg-[#1A1A1A] text-xs uppercase tracking-wider text-gray-500 px-4 py-3">
-            <div>Image</div>
-            <div>Title</div>
-            <div>Shape</div>
-            <div>Status</div>
-            <div className="text-right">Actions</div>
+        {loading ? (
+          <div className="py-20 text-center text-gray-500">
+            Loading designs...
           </div>
+        ) : (
+          <TableList
+            {...DesignTable}
+            data={designs}
+            onShowHide={handleToggleActive}
+            onEdit={(d) => navigate(`${d.id}/edit`)}
+            onDelete={(d) => setConfirmDelete(d)}
+            useDropdown={true}
+            showIndex={false}
+            emptyTableMessage="No designs found."
+          />
+        )}
 
-          {loading ? (
-            <div className="py-20 text-center text-gray-500">
-              Loading designs...
-            </div>
-          ) : designs.length === 0 ? (
-            <div className="py-20 text-center text-gray-500">
-              No designs found.
-            </div>
-          ) : (
-            designs.map((d) => (
-              <div
-                key={d.id}
-                className="grid grid-cols-1 md:grid-cols-[80px_1fr_120px_110px_180px] items-center gap-4 md:gap-0 px-4 py-4 md:py-3 border-t border-white/5 hover:bg-white/5 transition-colors"
-              >
-                <div className="w-16 h-20 md:w-14 md:h-18 rounded-lg overflow-hidden bg-black shrink-0">
-                  <img
-                    src={d.image_url}
-                    alt={d.title}
-                    className="w-full h-full object-cover"
-                    loading="lazy"
-                  />
-                </div>
-                <div className="min-w-0 md:pr-4">
-                  <p className="font-semibold text-white truncate">{d.title}</p>
-                  <p className="text-xs text-gray-500 font-mono truncate">
-                    /{d.slug}
-                  </p>
-                </div>
-                <div className="text-sm text-gray-400 truncate">{d.shape}</div>
-                <div>
-                  <span
-                    className={`inline-block px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider ${d.is_active ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/20" : "bg-gray-500/15 text-gray-400 border border-gray-500/20"}`}
-                  >
-                    {d.is_active ? "Active" : "Hidden"}
-                  </span>
-                </div>
-                <div className="flex md:justify-end gap-2 items-center">
-                  <button
-                    onClick={() => navigate(`${d.id}/edit`)}
-                    className="px-3 py-2 rounded-lg text-xs font-bold bg-white/5 hover:bg-white/10 text-white transition-colors"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => handleToggleActive(d)}
-                    disabled={busyId === d.id}
-                    className="px-3 py-2 rounded-lg text-xs font-bold bg-white/5 hover:bg-white/10 text-white transition-colors disabled:opacity-50"
-                  >
-                    {d.is_active ? "Hide" : "Show"}
-                  </button>
-                  <button
-                    onClick={() => setConfirmDelete(d)}
-                    disabled={busyId === d.id}
-                    className="px-3 py-2 rounded-lg text-xs font-bold bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-colors disabled:opacity-50"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-
+        {/* 👇 NEW PAGINATION */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between mt-6 text-sm">
-            <span className="text-gray-500">
-              Page {page + 1} of {totalPages} · {count} total
-            </span>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
-                disabled={page === 0}
-                className="px-4 py-2 rounded-lg border border-white/10 hover:bg-white/5 disabled:opacity-40 transition-colors"
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-8 pt-4 border-t border-white/10">
+               <label className="flex items-center gap-2 text-sm text-gray-400">
+              Show
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(1);
+                }}
+                className="rounded-lg border border-white/10 bg-black px-2 py-1 text-white focus:border-[#FF007F] focus:outline-none"
               >
-                Prev
-              </button>
-              <button
-                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-                disabled={page >= totalPages - 1}
-                className="px-4 py-2 rounded-lg border border-white/10 hover:bg-white/5 disabled:opacity-40 transition-colors"
-              >
-                Next
-              </button>
-            </div>
+                {[5, 10, 20, 50].map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+              of {count} designs
+            </label>
+
+            <Pagination className="mx-0 w-auto order-1 sm:order-2">
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (page > 0) setPage(page - 1);
+                    }}
+                    className={
+                      page === 0 ? "pointer-events-none opacity-50" : ""
+                    }
+                  />
+                </PaginationItem>
+
+                {getPageNumbers().map((num, index) => (
+                  <PaginationItem key={index}>
+                    {num === "..." ? (
+                      <PaginationEllipsis />
+                    ) : (
+                      <PaginationLink
+                        href="#"
+                        isActive={currentPage === num}
+                        className={
+                          currentPage === num
+                            ? "border-[#FF007F] bg-[#FF007F] text-white hover:bg-[#ff1a8c] hover:text-white" // Active
+                            : "border-white/10 bg-black text-gray-400 hover:bg-white/10 hover:text-white" // Inactive
+                        }
+                        onClick={goTo(num as number)}
+                      >
+                        {num}
+                      </PaginationLink>
+                    )}
+                  </PaginationItem>
+                ))}
+
+                <PaginationItem>
+                  <PaginationNext
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (page < totalPages - 1) setPage(page + 1);
+                    }}
+                    className={
+                      page >= totalPages - 1
+                        ? "pointer-events-none opacity-50"
+                        : ""
+                    }
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
           </div>
         )}
       </div>
 
+      {/* Delete Confirmation Modal */}
       {confirmDelete && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
           <div

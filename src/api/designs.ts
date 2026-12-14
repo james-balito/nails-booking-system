@@ -1,5 +1,6 @@
 import supabase from "../config/supabaseClient";
 import type { Design, DesignInput } from "../interfaces/interface"
+import { toast } from "../lib/toast";
 
 const BUCKET = "designs";
 
@@ -166,7 +167,30 @@ export async function updateDesign(
 
 // ── Toggle active ───────────────────────────────────────────────────────────
 export async function setDesignActive(id: string, is_active: boolean) {
-  return updateDesign(id, { is_active });
+  try {
+    const { data, error } = await supabase
+      .from("designs")
+      .update({ is_active })
+      .eq("id", id)
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    // 👇 Trigger the toast right here in the API
+    toast.success(
+      is_active ? "Design Shown" : "Design Hidden",
+      `"${data.title}" is now ${is_active ? "visible" : "hidden"} in the gallery.`
+    );
+    return data;
+  } catch (error: any) {
+    // 👇 Trigger the error toast right here
+    toast.error(
+      "Update failed",
+      error.message ?? "Could not update design visibility."
+    );
+    throw error;
+  }
 }
 
 // ── Hard delete (removes DB row + storage object) ───────────────────────────
