@@ -6,7 +6,7 @@ import { BookingTable } from "../../../tables/booking";
 import ToastContainer, { type ToastItem } from "../../../components/toast";
 import AdminCalendar from "../../../components/admin/admin-calendar";
 import type { Booking, ToastVariant, Sort, Filter, BookingStatus, BookingWithIg } from "../../../interfaces/interface";
-import { CalendarPlus, Calendar, RefreshCw, Search, Trash2, Loader2 } from "lucide-react";
+import { CalendarPlus, Calendar, RefreshCw, Search } from "lucide-react";
 import Header from "../../../components/header";
 import Modal from "../../../components/ui/modal";
 import {
@@ -20,7 +20,8 @@ import {
 } from "@/components/ui/pagination";
 import BookingViewModal from "./view-modal";
 import BookingEditModal from "./edit-modal";
-import { ring, labelCls, fieldCls, statusTone } from "@/utils/constant";
+import DeleteConfirmationModal from "@/components/delete-confirmation-modal";
+import { ring, labelCls, fieldCls, statusTone, headerButton, control } from "@/utils/constant";
 import { isISODate, formatFullDate, localISO, toMinutes } from "@/utils/date";
 import { toastIcon } from "./toast-icon";
 
@@ -31,49 +32,6 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: "completed", label: "Completed" },
   { key: "cancelled", label: "Cancelled" },
 ];
-
-const headerButton = `inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/5 disabled:opacity-50 ${ring}`;
-const control = "rounded-xl border border-white/10 bg-black text-sm text-white focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/30";
-
-interface BookingDeleteModalProps {
-  bookingName: string;
-  isSaving: boolean;
-  onClose: () => void;
-  onDelete: () => void;
-}
-
-function BookingDeleteModal({ bookingName, isSaving, onClose, onDelete }: BookingDeleteModalProps) {
-  return (
-    <Modal label="Delete booking" size="max-w-sm" onClose={onClose}>
-      <div className="mb-4 grid h-12 w-12 place-items-center rounded-full bg-red-500/10 text-red-500">
-        <Trash2 size={24} aria-hidden="true" />
-      </div>
-      <h3 className="mb-2 text-xl font-bold text-white">Delete booking?</h3>
-      <p className="mb-6 text-sm text-gray-400">
-        This permanently deletes the booking for{" "}
-        <strong className="text-white">{bookingName}</strong>. This can't be undone.
-      </p>
-      <div className="flex flex-col-reverse gap-3 sm:flex-row">
-        <button onClick={onClose} className={`flex-1 rounded-xl border border-white/10 py-3 font-semibold text-white hover:bg-white/5 ${ring}`}>
-          Cancel
-        </button>
-        <button
-          onClick={onDelete}
-          disabled={isSaving}
-          className={`flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-500 py-3 font-bold text-white hover:bg-red-600 disabled:opacity-50 ${ring}`}
-        >
-          {isSaving ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" /> Deleting…
-            </>
-          ) : (
-            "Yes, delete"
-          )}
-        </button>
-      </div>
-    </Modal>
-  );
-}
 
 export default function BookingsAdmin() {
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -86,10 +44,8 @@ export default function BookingsAdmin() {
   const rawDate = params.get("date");
   const dateFilter = isISODate(rawDate) ? rawDate : null;
 
-  const updateParams = useCallback(
-    (changes: { status?: Filter | null; date?: string | null }) => {
-      setParams(
-        (prev) => {
+  const updateParams = useCallback((changes: { status?: Filter | null; date?: string | null }) => {
+      setParams((prev) => {
           const next = new URLSearchParams(prev);
           if ("status" in changes) {
             if (changes.status && changes.status !== "all") next.set("status", changes.status);
@@ -100,12 +56,8 @@ export default function BookingsAdmin() {
             else next.delete("date");
           }
           return next;
-        },
-        { replace: true },
-      );
-    },
-    [setParams],
-  );
+        }, { replace: true });
+    }, [setParams]);
 
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("date");
@@ -132,9 +84,7 @@ export default function BookingsAdmin() {
     }
   }, []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useEffect(() => { load(); }, [load]);
 
   const closeToast = (id: string) => setToasts((prev) => prev.filter((t) => t.id !== id));
   const showToast = (variant: ToastVariant, header: string, description: string) => {
@@ -245,7 +195,7 @@ export default function BookingsAdmin() {
   const emptyMessage = `No bookings found${dateFilter ? " on this day" : ""}${statusFilter !== "all" ? ` with status "${statusFilter}"` : ""}.`;
   const hasFilters = statusFilter !== "all" || !!dateFilter || !!query;
 
-  // ── Pagination ──
+  // ── Pagination ────────────────────────────────────────────────────────────────────────
   const totalPages = Math.ceil(filteredBookings.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const paginatedBookings = filteredBookings.slice(startIndex, startIndex + itemsPerPage);
@@ -475,8 +425,9 @@ export default function BookingsAdmin() {
       )}
 
       {deleteBookingTarget && (
-        <BookingDeleteModal
-          bookingName={deleteBookingTarget.user?.full_name || "Unknown user"}
+        <DeleteConfirmationModal
+          label ="Booking"
+          itemName={deleteBookingTarget.user?.full_name || "Unknown user"}
           isSaving={isSaving}
           onClose={() => setDeleteBookingTarget(null)}
           onDelete={handleDelete}
