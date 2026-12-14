@@ -1,21 +1,7 @@
 import type { ColumnDef, Booking } from "../interfaces/interface";
-<<<<<<< HEAD
 import { getStatusBadge } from "@/utils/constant";
 import { Eraser } from "lucide-react";
 
-=======
-
-const getStatusBadge = (status: string) => {
-  switch (status) {
-    case "pending": return "pr-2 bg-yellow-500/10 text-yellow-400 border-yellow-500/20";
-    case "confirmed": return "px-3 py-1.5 bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
-    case "completed": return "px-3 py-1.5 bg-blue-500/10 text-blue-400 border-blue-500/20";
-    case "cancelled": return "px-3 py-1.5 bg-red-500/10 text-red-400 border-red-500/20";
-    default: return "bg-gray-500/10 text-gray-400 border-gray-500/20";
-  }
-};
-
->>>>>>> 9d62eaa (Adding shadcn ui as frontend components, changing the data table using the shadcn component, installing shadcn components)
 export const BookingTable: {
   columns: ColumnDef<Booking>[];
   actions: ("view" | "edit" | "delete")[];
