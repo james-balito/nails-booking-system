@@ -49,9 +49,10 @@ export async function convertToWebp(
 }
 
 /** Sanity check: reject huge inputs before decoding */
-export const MAX_INPUT_BYTES = 15 * 1024 * 1024; // 15 MB
+export const MAX_INPUT_BYTES = 10 * 1024 * 1024; // 15 MB
 export const ALLOWED_MIMES = [
   "image/jpeg",
+  "image/jpg",
   "image/png",
   "image/webp",
   "image/heic",

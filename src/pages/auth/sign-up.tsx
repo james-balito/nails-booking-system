@@ -1,56 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import HCaptcha from "@hcaptcha/react-hcaptcha";
 import supabase from "../../config/supabaseClient";
 import logo from "../../assets/nobglogo.png";
-
-
-const inputClass =
-  "w-full rounded-xl border border-white/10 bg-black/60 px-4 py-3 text-base text-white placeholder:text-gray-600 transition-colors hover:border-white/20 focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/30";
-
-const labelClass = "mb-1.5 block text-sm font-medium text-gray-300";
+import { Spinner } from "@/components/ui";
+import { labelClass, inputClass } from "@/utils/constant";
 
 /* ---------- small helpers ---------- */
-
-// hCaptcha's normal widget is 303px wide; switch to compact on very narrow phones
-function useCompactCaptcha() {
-  const [compact, setCompact] = useState(
-    () => typeof window !== "undefined" && window.innerWidth < 360,
-  );
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 359px)");
-    const update = () => setCompact(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
-  return compact;
-}
-
-function Spinner() {
-  return (
-    <svg
-      className="h-4 w-4 animate-spin"
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-    >
-      <circle
-        className="opacity-25"
-        cx="12"
-        cy="12"
-        r="10"
-        stroke="currentColor"
-        strokeWidth="4"
-      />
-      <path
-        className="opacity-90"
-        fill="currentColor"
-        d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4z"
-      />
-    </svg>
-  );
-}
 
 function GoogleIcon() {
   return (
@@ -165,10 +120,6 @@ export default function SignUp() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [isEmailSent, setIsEmailSent] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const captchaRef = useRef<HCaptcha>(null);
-  const compactCaptcha = useCompactCaptcha();
-  const [captchaKey, setCaptchaKey] = useState(0);
 
   const busy = loading || googleLoading;
 
@@ -193,12 +144,6 @@ export default function SignUp() {
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage("");
-
-    if (!captchaToken) {
-      setMessage("Please complete the CAPTCHA.");
-      return;
-    }
-
     setLoading(true);
 
     // signInWithOtp sends the magic link
@@ -211,7 +156,6 @@ export default function SignUp() {
           // saved to the profiles table via the trigger
           full_name: `${firstName.trim()} ${lastName.trim()}`,
         },
-        captchaToken,
       },
     });
 
@@ -221,10 +165,6 @@ export default function SignUp() {
       setIsEmailSent(true);
     }
 
-    // hCaptcha tokens are single-use
-    // captchaRef.current?.resetCaptcha();
-    setCaptchaToken(null);
-    setCaptchaKey((prev) => prev + 1); 
     setLoading(false);
   };
 
@@ -381,18 +321,6 @@ export default function SignUp() {
             inputMode="email"
             placeholder="you@example.com"
             className={inputClass}
-          />
-        </div>
-
-        <div className="flex justify-center py-1">
-          <HCaptcha
-            key={captchaKey}
-            ref={captchaRef}
-            size={compactCaptcha ? "compact" : "normal"}
-            theme="dark"
-            sitekey={import.meta.env.VITE_HCAPTCHA_SITE_KEY}
-            onVerify={(token) => setCaptchaToken(token)}
-            onExpire={() => setCaptchaToken(null)}
           />
         </div>
 

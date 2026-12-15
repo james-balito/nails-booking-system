@@ -323,7 +323,7 @@ export default function BookingsAdmin() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <Header
-            icon={<CalendarPlus className="bg-red h-8 w-8" />}
+            icon={<CalendarPlus/>}
             header="Bookings"
             description="Manage client appointments and combos."
           />

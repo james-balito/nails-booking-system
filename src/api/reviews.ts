@@ -2,6 +2,7 @@
 import { supabase } from "../config/supabaseClient";
 import type { ReviewWithProfile } from "../interfaces/interface"; // Adjust path if needed
 import { convertToWebp, MAX_INPUT_BYTES, ALLOWED_MIMES } from "../utils/image";
+import { toast } from "@/lib/toast";
 
 const BUCKET_NAME = "review-images";
 
@@ -89,6 +90,8 @@ export async function createReview(
         .select()
         .single();
 
+         toast.success("Review sent!", "The review has been created");
+
     if (error) throw error;
     return data;
 }
@@ -105,7 +108,7 @@ export async function updateReview(
         .eq("id", reviewId)
         .select()
         .single();
-
+     toast.success("Review updated successfully", "The review has been updated");
     if (error) throw error;
     return data;
 }
@@ -114,28 +117,31 @@ export async function updateReview(
  * Delete a review and its associated image (if any).
  */
 export async function deleteReview(reviewId: string, imageUrl: string | null) {
-    // 1. Delete the image from storage first (if it exists)
-    if (imageUrl) {
-        // Extract the filename from the public URL
-        const fileName = imageUrl.split("/").pop();
+    console.log("🗑️ deleteReview called with ID:", reviewId);
 
-        if (fileName) {
+    if (imageUrl) {
+        const marker = `/${BUCKET_NAME}/`;
+        const idx = imageUrl.indexOf(marker);
+        const filePath = idx !== -1 ? imageUrl.slice(idx + marker.length) : null;
+        console.log("🖼️ Attempting to remove image path:", filePath);
+
+        if (filePath) {
             const { error: storageError } = await supabase.storage
                 .from(BUCKET_NAME)
-                .remove([fileName]);
-
-            // We log the error but don't throw, so the review deletion can still proceed
-            if (storageError) {
-                console.error("Failed to delete review image:", storageError.message);
-            }
+                .remove([filePath]);
+            if (storageError) console.error("Image delete error:", storageError);
         }
     }
 
-    // 2. Delete the review row from the database
-    const { error } = await supabase
+    const { data, error } = await supabase
         .from("reviews")
         .delete()
-        .eq("id", reviewId);
+        .eq("id", reviewId)
+        .select();
 
+    toast.success("Review deleted successfully", "The review has been deleted");
     if (error) throw error;
+    if (!data || data.length === 0) {
+        throw new Error("Delete failed: 0 rows affected (RLS or ID mismatch).");
+    }
 }

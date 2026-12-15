@@ -1,8 +1,8 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import supabase from "../../config/supabaseClient";
 import logo from "../../assets/nobglogo.png";
-import HCaptcha from "@hcaptcha/react-hcaptcha";
+import { Spinner } from "@/components/ui";
 
 const inputClass =
   "w-full rounded-xl border border-white/10 bg-black/60 px-4 py-3 text-base text-white placeholder:text-gray-600 transition-colors hover:border-white/20 focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/30 disabled:cursor-not-allowed disabled:opacity-50";
@@ -12,31 +12,6 @@ const labelClass = "mb-1.5 block text-sm font-medium text-gray-300";
 type Status = { type: "error" | "success"; text: string } | null;
 
 /* ---------- small helpers ---------- */
-
-function Spinner() {
-  return (
-    <svg
-      className="h-4 w-4 animate-spin"
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-    >
-      <circle
-        className="opacity-25"
-        cx="12"
-        cy="12"
-        r="10"
-        stroke="currentColor"
-        strokeWidth="4"
-      />
-      <path
-        className="opacity-90"
-        fill="currentColor"
-        d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4z"
-      />
-    </svg>
-  );
-}
 
 function GoogleIcon() {
   return (
@@ -169,12 +144,8 @@ export default function Login() {
   const [emailLoading, setEmailLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [status, setStatus] = useState<Status>(null);
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const captchaKey = 0
-  const captchaRef = useRef<HCaptcha>(null);
-  const compactCaptcha = false;
 
-  const busy = emailLoading || googleLoading || !captchaToken;
+  const busy = emailLoading || googleLoading
 
   // 1. GOOGLE LOGIN
   const handleGoogleLogin = async () => {
@@ -198,10 +169,6 @@ export default function Login() {
   // 2. EMAIL + PASSWORD LOGIN
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!captchaToken) {
-      setStatus({ type: "error", text: "Please complete the CAPTCHA." });
-      return;
-    }
     setEmailLoading(true);
     setStatus(null);
 
@@ -212,9 +179,6 @@ export default function Login() {
       } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
-        options: {
-          captchaToken: captchaToken,
-        },
       });
 
       if (authError) throw authError;
@@ -244,9 +208,6 @@ export default function Login() {
           ? "Incorrect email or password."
           : error.message,
       });
-
-      setCaptchaToken(null);
-      captchaRef.current?.resetCaptcha();
     } finally {
       setEmailLoading(false);
     }
@@ -369,23 +330,6 @@ export default function Login() {
               <EyeIcon off={showPassword} />
             </button>
           </div>
-        </div>
-
-        <div className="flex justify-center py-1">
-          <HCaptcha
-            key={captchaKey}
-            ref={captchaRef}
-            size={compactCaptcha ? "compact" : "normal"}
-            theme="dark"
-            sitekey={import.meta.env.VITE_HCAPTCHA_SITE_KEY}
-            onVerify={(token) => setCaptchaToken(token)}
-            onExpire={() => setCaptchaToken(null)}
-            onError={(err) => {
-              setCaptchaToken(null);
-              setStatus({ type: "error", text: `CAPTCHA failed: ${err}` });
-            }}
-            onChalExpired={() => setCaptchaToken(null)}
-          />
         </div>
 
         <button

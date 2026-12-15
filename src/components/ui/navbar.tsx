@@ -48,13 +48,13 @@ export default function Navbar({ onLogoutClick, onBookClick }: NavbarProps) {
       <nav className="hidden md:flex sticky top-0 z-[9000] flex-col w-full px-6 xl:px-75 py-4 bg-[#0A0A0A]/90 backdrop-blur-md border-b border-white/10">
         {/* ... (Keep Desktop Navbar exactly the same as before) ... */}
         <div className="flex justify-between items-center w-full">
-          <div className="text-[#F9FAFB] hover:text-[#FF007F] playfair-display-header font-bold transition-colors duration-200 z-50">
+          <div className="transition-colors duration-200 z-50">
             <a href="#home">
               <img src={nobglogo} alt="Glossx Logo" className="h-11 w-18 md:h-12 md:w-14 xl:h-13 xl:w-20 hover:opacity-80" />
             </a>
           </div>
 
-          <div className="flex space-x-6 tracking-wider text-[#F9FAFB]/50 font-semibold text-sm xl:text-base uppercase">
+          <div className="flex space-x-6 tracking-widest text-[#F9FAFB]/50 poppins-caption font-semibold text-sm xl:text-base uppercase">
             {allLinks.map((link) => (
               <a key={link.name} href={link.href} className="hover:text-[#F9FAFB] transition-all duration-200">
                 {link.name}
@@ -116,7 +116,7 @@ export default function Navbar({ onLogoutClick, onBookClick }: NavbarProps) {
           {/* Left Links */}
           <div className="flex flex-1 justify-around items-center">
             {leftLinks.map((link) => (
-              <a key={link.name} href={link.href} className="flex flex-col items-center gap-1 text-[#F9FAFB]/50 hover:text-[#FF007F] transition-colors">
+              <a key={link.name} href={link.href} className="flex flex-col items-center gap-1 poppins-caption text-[#F9FAFB]/50 hover:text-[#FF007F] transition-colors">
                 <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={link.icon} /></svg>
                 <span className="text-[10px] font-semibold uppercase tracking-wider">{link.name}</span>
               </a>

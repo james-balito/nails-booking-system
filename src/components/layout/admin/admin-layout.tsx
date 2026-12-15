@@ -13,41 +13,54 @@ import {
   CalendarPlus,
   Calendar,
   Image,
+  UserStar,
 } from "lucide-react";
 
-const navItems = [
+const navGroups = [
   {
-    name: "Dashboard",
-    href: "/admin/dashboard",
-    icon: <LayoutDashboard />,
+    label: "Overview",
+    items: [
+      {
+        name: "Dashboard",
+        href: "/admin/dashboard",
+        icon: <LayoutDashboard />,
+      },
+    ],
   },
   {
-    name: "Users",
-    href: "/admin/users",
-    icon: <Users />,
+    label: "Management",
+    items: [
+      {
+        name: "Users",
+        href: "/admin/users",
+        icon: <Users />,
+      },
+      {
+        name: "Bookings",
+        href: "/admin/bookings",
+        icon: <CalendarPlus />,
+      },
+      {
+        name: "Booking Schedules",
+        href: "/admin/schedules",
+        icon: <Calendar />,
+      },
+    ],
   },
   {
-    name: "Bookings",
-    href: "/admin/bookings",
-    icon: <CalendarPlus />,
-  },
-  {
-    name: "Nail Designs",
-    href: "/admin/gallery",
-    // image icon (was the same calendar icon as Bookings)
-    icon: <Image />,
-  },
-  {
-    name: "Booking Schedules",
-    href: "/admin/schedules",
-    // clock icon (was the same calendar icon as Bookings)
-    icon: <Calendar />,
-  },
-  {
-    name: "Reviews",
-    href: "/admin/reviews",
-    // clock icon (was the same calendar icon as Bookings)
-    icon: <Calendar />,
+    label: "Content",
+    items: [
+      {
+        name: "Nail Designs",
+        href: "/admin/gallery",
+        icon: <Image />,
+      },
+      {
+        name: "Reviews",
+        href: "/admin/reviews",
+        icon: <UserStar />,
+      },
+    ],
   },
 ];
 
@@ -115,7 +128,7 @@ function AdminLayoutContent() {
         href,
         label:
           labels[key] ?? decoded.charAt(0).toUpperCase() + decoded.slice(1),
-        hasCustomLabel: key in labels, // a record like a design, not a real page
+        hasCustomLabel: key in labels,
       };
     });
   };
@@ -259,31 +272,48 @@ function AdminLayoutContent() {
 
         <nav
           aria-label="Admin"
-          className="flex-1 overflow-y-auto py-4 px-3 flex flex-col gap-1"
+          className="flex-1 overflow-y-auto py-4 px-3 flex flex-col gap-4"
         >
-          {navItems.map((item) => {
-            const active = isActive(item.href);
-            return (
-              <Link
-                key={item.name}
-                to={item.href}
-                title={isCollapsed ? item.name : ""}
-                aria-current={active ? "page" : undefined}
-                className={`flex items-center rounded-lg px-3 py-2.5 transition-all ${focusRing} ${isCollapsed ? "lg:justify-center" : "gap-3"} ${
-                  active
-                    ? "bg-white/10 text-white"
-                    : "text-gray-400 hover:bg-white/5 hover:text-white"
-                }`}
-              >
-                {item.icon}
-                <span
-                  className={`text-sm font-medium ${isCollapsed ? "lg:hidden" : "block"}`}
-                >
-                  {item.name}
-                </span>
-              </Link>
-            );
-          })}
+          {navGroups.map((group) => (
+            <div key={group.label} className="flex flex-col gap-1">
+              {/* Group Label — hidden when collapsed, replaced with divider */}
+              {isCollapsed ? (
+                <div className="hidden lg:block h-px bg-white/10 mx-2 mb-2" />
+              ) : (
+                <div className="px-3 mb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+                  {group.label}
+                </div>
+              )}
+
+              {group.items.map((item) => {
+                const active = isActive(item.href);
+                return (
+                  <Link
+                    key={item.name}
+                    to={item.href}
+                    title={isCollapsed ? item.name : ""}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex items-center rounded-lg px-3 py-2.5 transition-all ${focusRing} ${
+                      isCollapsed ? "lg:justify-center" : "gap-3"
+                    } ${
+                      active
+                        ? "bg-white/10 text-white"
+                        : "text-gray-400 hover:bg-white/5 hover:text-white"
+                    }`}
+                  >
+                    {item.icon}
+                    <span
+                      className={`text-sm font-medium ${
+                        isCollapsed ? "lg:hidden" : "block"
+                      }`}
+                    >
+                      {item.name}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
         <div className="mt-auto border-t border-white/10 p-3">
@@ -318,9 +348,7 @@ function AdminLayoutContent() {
         </div>
       </aside>
 
-      {/* Main Content
-          min-w-0 is important: without it a flex child can't shrink below its
-          content, so wide content pushes the whole page sideways. */}
+      {/* Main Content */}
       <div
         className={`flex flex-col flex-1 min-w-0 min-h-screen transition-all duration-300 ${isCollapsed ? "lg:pl-20" : "lg:pl-64"}`}
       >
@@ -352,7 +380,7 @@ function AdminLayoutContent() {
               </svg>
             </button>
 
-            {/* Mobile: current page title (breadcrumbs need more room) */}
+            {/* Mobile: current page title */}
             <h1 className="truncate text-base font-semibold text-white md:hidden">
               {currentTitle}
             </h1>
@@ -381,6 +409,7 @@ function AdminLayoutContent() {
     </div>
   );
 }
+
 export default function AdminLayout() {
   return (
     <BreadcrumbProvider>

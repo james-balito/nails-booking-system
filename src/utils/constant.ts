@@ -9,6 +9,11 @@ export const labelCls = "mb-2 block text-sm font-semibold text-gray-300";
 export const headerButton = `inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/5 disabled:opacity-50 ${ring}`;
 export const control = "rounded-xl border border-white/10 bg-black text-sm text-white focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/30";
 
+// For form inputs
+export const inputClass =
+  "w-full rounded-xl border border-white/10 bg-black/60 px-4 py-3 text-base text-white placeholder:text-gray-600 transition-colors hover:border-white/20 focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/30";
+
+export const labelClass = "mb-1.5 block text-sm font-medium text-gray-300";
 export const statusTone = (s: string) =>
   s === "pending"
     ? "border-yellow-500/50 text-yellow-400"
