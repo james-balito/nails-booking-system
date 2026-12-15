@@ -2,6 +2,33 @@ import { useEffect, useState } from "react";
 import { listReviews } from "../../api/reviews";
 import type { ReviewWithProfile } from "../../interfaces/interface";
 
+// Defined at module level so it isn't recreated on every render
+function Stars({ value, size = 16 }: { value: number; size?: number }) {
+  return (
+    <div
+      className="flex gap-1"
+      role="img"
+      aria-label={`${value} out of 5 stars`}
+    >
+      {[1, 2, 3, 4, 5].map((n) => (
+        <svg
+          key={n}
+          width={size}
+          height={size}
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          className={
+            n <= Math.round(value) ? "text-[#FF007F]" : "text-white/15"
+          }
+          aria-hidden="true"
+        >
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+        </svg>
+      ))}
+    </div>
+  );
+}
+
 export default function TestimonialsSection({
   onBookClick,
 }: {
@@ -15,7 +42,6 @@ export default function TestimonialsSection({
     (async () => {
       try {
         const data = await listReviews();
-        console.log("listPublishedReviews →", data, "length:", data.length);
         if (!cancelled) setReviews(data);
       } catch (err) {
         console.error("Failed to load reviews:", err);
@@ -28,50 +54,42 @@ export default function TestimonialsSection({
     };
   }, []);
 
-  // Compute average rating from actual data (fall back to 5.0 if none)
-  const avgRating =
-    reviews.length > 0
-      ? (
-          reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
-        ).toFixed(1)
-      : "5.0";
+  const visibleReviews = reviews.slice(0, 6);
+  const count = visibleReviews.length;
 
-  function Stars({ value, size = 16 }: { value: number; size?: number }) {
-    return (
-      <div
-        className="flex gap-1"
-        role="img"
-        aria-label={`${value} out of 5 stars`}
-      >
-        {[1, 2, 3, 4, 5].map((n) => (
-          <svg
-            key={n}
-            width={size}
-            height={size}
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            className={
-              n <= Math.round(value) ? "text-[#FF007F]" : "text-white/15"
-            }
-          >
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-          </svg>
-        ))}
-      </div>
-    );
-  }
+  // Average rating from the reviews actually shown (fall back to 5.0 if none)
+  const avgValue =
+    count > 0
+      ? visibleReviews.reduce((sum, r) => sum + r.rating, 0) / count
+      : 5 ;
+  const avgRating = avgValue.toFixed(1);
+
+  // Choose grid layout based on how many reviews we actually have
+  const gridCols =
+    count === 1
+      ? "grid-cols-1 max-w-md mx-auto"
+      : count === 2
+        ? "grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto"
+        : count === 3
+          ? "grid-cols-1 sm:grid-cols-3 max-w-5xl mx-auto"
+          : count === 4
+            ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 max-w-6xl mx-auto"
+            : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3";
+
+  // Only stagger when a full 6-card, 3-column desktop grid is showing
+  const staggerEnabled = count === 6;
 
   return (
-    <section className="py-20 sm:py-28 bg-[#0A0A0A] relative">
-      {/* Subtle background glow */}
+    <section className={`${reviews.length === 0 && "flex justify-center items-start"} ${reviews.length > 6 && "min-h-screen flex justify-center items-start"} border-t-1 border-white/20 py-12 sm:py-16 bg-[#0A0A0A] relative overflow-hidden`}>
+      {/* Subtle background glow — sized to the section, not fixed height */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[800px] max-w-full h-[400px] bg-[#FF007F]/5 blur-[120px] rounded-full"
+        className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[800px] max-w-full h-full bg-[#FF007F]/5 blur-[120px] rounded-full"
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-16">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 sm:mb-10">
           <div className="max-w-2xl">
             <span className="text-[#FF007F] flex items-center uppercase font-bold text-xs sm:text-sm tracking-widest mb-3">
               <svg
@@ -101,25 +119,12 @@ export default function TestimonialsSection({
           <div className="flex items-center gap-4 bg-white/5 border border-white/10 px-6 py-4 rounded-2xl shrink-0">
             <div className="text-4xl font-black text-white">{avgRating}</div>
             <div>
-              <div className="flex gap-1 text-[#FF007F] mb-1">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <svg
-                    key={i}
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    stroke="none"
-                    aria-hidden="true"
-                  >
-                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                  </svg>
-                ))}
+              <div className="mb-1">
+                <Stars value={avgValue} />
               </div>
               <p className="text-xs text-gray-400 font-medium">
-                {reviews.length > 0
-                  ? `Based on ${reviews.length} review${reviews.length === 1 ? "" : "s"}`
+                {count > 0
+                  ? `Based on ${count} review${count === 1 ? "" : "s"}`
                   : "Be the first to review"}
               </p>
             </div>
@@ -148,14 +153,19 @@ export default function TestimonialsSection({
               </div>
             ))}
           </div>
-        ) : reviews.length === 0 ? (
-          <p className="text-center text-gray-500 text-sm py-12">
+        ) : count === 0 ? (
+          <p className="text-center text-gray-500 text-sm py-10">
             No reviews yet.
           </p>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {reviews.slice(0, 6).map((review, index) => {
-              const isStaggered = index === 1 || index === 4;
+          <div
+            className={`grid ${gridCols} gap-6 ${
+              staggerEnabled ? "lg:pb-8" : ""
+            }`}
+          >
+            {visibleReviews.map((review, index) => {
+              const isStaggered =
+                staggerEnabled && (index === 1 || index === 4);
 
               return (
                 <div
@@ -190,7 +200,7 @@ export default function TestimonialsSection({
                   )}
 
                   <div className="flex items-center gap-4 mt-auto">
-                    <div className="w-12 h-12 rounded-full bg-gradieant-to-br from-[#FF007F]/30 to-[#FF007F]/5 border border-[#FF007F]/20 text-[#FF007F] flex items-center justify-center font-bold text-lg shrink-0">
+                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#FF007F]/30 to-[#FF007F]/5 border border-[#FF007F]/20 text-[#FF007F] flex items-center justify-center font-bold text-lg shrink-0">
                       {review.user_profiles?.full_name
                         ?.charAt(0)
                         .toUpperCase() ?? "?"}
@@ -215,11 +225,7 @@ export default function TestimonialsSection({
                         >
                           <path d="M20 6 9 17l-5-5" />
                         </svg>
-                        <div className="mb-1">
-                          <Stars
-                        value={reviews.length ? Number(avgRating) : 0}
-                          />
-                        </div>
+                        <Stars value={review.rating} />
                       </div>
                     </div>
                   </div>
@@ -230,7 +236,7 @@ export default function TestimonialsSection({
         )}
 
         {/* CTA */}
-        <div className="mt-16 lg:mt-24 text-center">
+        <div className="mt-10 lg:mt-14 text-center">
           <p className="text-gray-400 text-sm mb-4">
             Ready to experience the GlossX standard?
           </p>

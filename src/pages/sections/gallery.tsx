@@ -2196,6 +2196,46 @@ export default function Gallery({
                   </div>
                 )}
 
+              {showBespokeSelection &&
+                !loadingServices &&
+                services.length > 0 && (
+                  <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#1A1A1A]">
+                    <button
+                      onClick={() => {
+                        if (selectedServices.length === 0) {
+                          return showValidationError(
+                            "Please select at least one service.",
+                          );
+                        }
+
+                        const bespokeNeedsChoice =
+                          selectedServices.some((s) => s.slug === "bespoke") &&
+                          !selectedDesign &&
+                          !hasCustomSelected;
+
+                        if (bespokeNeedsChoice) {
+                          return showValidationError(
+                            "Please choose a gallery set or upload a custom inspiration photo.",
+                          );
+                        }
+
+                        setBookingScreen("Form");
+                      }}
+                      className={`w-full py-3.5 text-sm ${btnPrimary}`}
+                    >
+                       {(() => {
+                        const EXCLUDED_SLUGS = ["gallery-selection", "custom"];
+                        const countable = selectedServices.filter(
+                          (s) => !EXCLUDED_SLUGS.includes(s.slug),
+                        );
+                        return countable.length > 0
+                          ? `Continue with ${countable.length} selected`
+                          : "Continue";
+                      })()}
+                    </button>
+                  </div>
+                )}
+
               {/* Footer: form screen */}
               {showFormScreen && (
                 <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#1A1A1A]">
@@ -2646,7 +2686,7 @@ export default function Gallery({
           </div>
           <button
             onClick={() => handleBookCustom(false)}
-            className={`w-full lg:w-auto lg:whitespace-nowrap px-8 py-4 text-lg rounded-full shadow-[0_0_30px_rgba(255,0,127,0.4)] hover:shadow-[0_0_50px_rgba(255,0,127,0.5)] ${btnPrimary}`}
+            className={`w-full lg:w-auto lg:whitespace-nowrap px-8 py-4 text-lg rounded-full hover:-translate-y-0.5 hover:shadow-[0_0_10px_rgba(255,0,127,0.5)] ${btnPrimary}`}
           >
             Book a custom set
           </button>

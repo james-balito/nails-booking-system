@@ -72,7 +72,6 @@ export default function WelcomePage() {
 
       <section
         id="testimonials"
-        className="min-h-screen flex justify-center items-start"
       >
         <Testimonials onBookClick={() => openBooking("Selection")} />
       </section>
