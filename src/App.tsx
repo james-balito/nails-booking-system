@@ -18,6 +18,7 @@ import UserLayout from "./components/layout/user/user-layout";
 import AdminLayout from "./components/layout/admin/admin-layout";
 import ProtectedRoute from "./route/protected-route";
 import AdminRoute from "./route/admin-route";
+import PublicOnlyRoute from "./route/public-route";
 
 // Admin Pages
 
@@ -47,8 +48,22 @@ function App() {
     <Routes>
       {/* PUBLIC ROUTES */}
       <Route path="/" element={<WelcomePage />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/sign-up" element={<SignUp />} />
+      <Route
+        path="/login"
+        element={
+          <PublicOnlyRoute>
+            <Login />
+          </PublicOnlyRoute>
+        }
+      />
+      <Route
+        path="/sign-up"
+        element={
+          <PublicOnlyRoute>
+            <SignUp />
+          </PublicOnlyRoute>
+        }
+      />
       <Route path="/auth/callback" element={<AuthCallback />} />
 
       <Route path="/403" element={<Unauthorized />} />

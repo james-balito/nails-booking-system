@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import supabase from "../../config/supabaseClient";
 import logo from "../../assets/nobglogo.png";
@@ -69,7 +69,6 @@ function BackLink() {
 function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh bg-[#0A0A0A] text-white lg:grid lg:grid-cols-[5fr_6fr]">
-      {/* Brand panel: desktop only, keeps small screens focused on the form */}
       <aside className="relative hidden overflow-hidden border-r border-white/10 p-12 lg:flex lg:flex-col lg:justify-between xl:p-16">
         <div
           aria-hidden="true"
@@ -100,7 +99,6 @@ function AuthShell({ children }: { children: React.ReactNode }) {
         <BackLink />
 
         <div className="flex flex-1 items-center justify-center py-8 sm:py-10">
-          {/* Card only on tablet-sized screens; flat on phones and inside the desktop split */}
           <div className="w-full max-w-md sm:rounded-2xl sm:border sm:border-white/10 sm:bg-[#141414] sm:p-8 sm:shadow-2xl lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
             {children}
           </div>
@@ -120,8 +118,19 @@ export default function SignUp() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [isEmailSent, setIsEmailSent] = useState(false);
+  const [resendIn, setResendIn] = useState(60);
 
   const busy = loading || googleLoading;
+
+  // Countdown when the "check your inbox" screen is shown
+  useEffect(() => {
+    if (!isEmailSent) return;
+    setResendIn(60);
+    const interval = setInterval(() => {
+      setResendIn((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isEmailSent]);
 
   const handleGoogleSignUp = async () => {
     setGoogleLoading(true);
@@ -146,14 +155,12 @@ export default function SignUp() {
     setMessage("");
     setLoading(true);
 
-    // signInWithOtp sends the magic link
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: {
         shouldCreateUser: true,
         emailRedirectTo: `${window.location.origin}/auth/callback`,
         data: {
-          // saved to the profiles table via the trigger
           full_name: `${firstName.trim()} ${lastName.trim()}`,
         },
       },
@@ -168,16 +175,41 @@ export default function SignUp() {
     setLoading(false);
   };
 
+  const handleResend = async () => {
+    if (resendIn > 0 || loading) return;
+    setLoading(true);
+    setMessage("");
+
+    const { error } = await supabase.auth.signInWithOtp({
+      email: email.trim(),
+      options: {
+        shouldCreateUser: true,
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        data: {
+          full_name: `${firstName.trim()} ${lastName.trim()}`,
+        },
+      },
+    });
+
+    if (error) {
+      setMessage(error.message);
+    } else {
+      setResendIn(60);
+    }
+
+    setLoading(false);
+  };
+
   /* ----- "Check your email" screen ----- */
   if (isEmailSent) {
     return (
       <AuthShell>
         <div className="text-center" role="status" aria-live="polite">
-          <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-[#FF007F]/10 text-[#FF007F] ring-1 ring-[#FF007F]/30">
+          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-[#FF007F]/10 text-[#FF007F] ring-1 ring-[#FF007F]/30">
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              width="26"
-              height="26"
+              width="28"
+              height="28"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -191,22 +223,104 @@ export default function SignUp() {
             </svg>
           </div>
 
-          <h1 className="playfair-display-header text-3xl font-bold">
-            Check your email
+          <h1 className="playfair-display-header text-3xl font-bold sm:text-4xl">
+            Check your inbox
           </h1>
+
           <p className="mx-auto mt-3 max-w-sm break-words text-sm leading-relaxed text-gray-400">
-            We sent a link to{" "}
-            <strong className="font-semibold text-white">{email}</strong>. Open
-            it to verify your account and sign in.
+            We sent a magic sign-in link to{" "}
+            <strong className="font-semibold text-white">{email}</strong>.
+            Click the link to verify your account and continue.
           </p>
 
-          <button
-            type="button"
-            onClick={() => setIsEmailSent(false)}
-            className="mt-8 rounded-md text-sm font-medium text-[#FF007F] transition-colors hover:text-[#FF007F]/80 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF007F]/60"
-          >
-            Didn’t get it? Try again
-          </button>
+          {/* Steps card */}
+          <div className="mt-8 space-y-3 rounded-2xl border border-white/10 bg-[#141414] p-5 text-left">
+            <div className="flex items-start gap-3">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FF007F]/15 text-xs font-bold text-[#FF007F]">
+                1
+              </span>
+              <p className="text-sm text-gray-300">
+                Open the email from{" "}
+                <span className="text-white font-medium">Glossx.claw</span>
+              </p>
+            </div>
+            <div className="flex items-start gap-3">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FF007F]/15 text-xs font-bold text-[#FF007F]">
+                2
+              </span>
+              <p className="text-sm text-gray-300">
+                Click the{" "}
+                <span className="text-white font-medium">sign-in link</span>{" "}
+                inside
+              </p>
+            </div>
+            <div className="flex items-start gap-3">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FF007F]/15 text-xs font-bold text-[#FF007F]">
+                3
+              </span>
+              <p className="text-sm text-gray-300">
+                You'll be redirected to your{" "}
+                <span className="text-white font-medium">dashboard</span>{" "}
+                automatically
+              </p>
+            </div>
+          </div>
+
+          <p className="mt-6 text-xs text-gray-500">
+            Can't find it? Check your spam or promotions folder.
+          </p>
+
+          {/* Resend / change email */}
+          <div className="mt-6 flex flex-col items-center gap-3">
+            <button
+              type="button"
+              disabled={resendIn > 0 || loading}
+              onClick={handleResend}
+              className="rounded-full border border-white/10 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF007F]/60"
+            >
+              {loading
+                ? "Sending…"
+                : resendIn > 0
+                  ? `Resend link in ${resendIn}s`
+                  : "Resend sign-in link"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsEmailSent(false);
+                setMessage("");
+              }}
+              className="rounded-md text-sm font-medium text-[#FF007F] transition-colors hover:text-[#FF007F]/80 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF007F]/60"
+            >
+              Use a different email
+            </button>
+          </div>
+
+          {message && (
+            <div
+              role="alert"
+              className="mt-5 flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-left text-sm text-red-300"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="mt-0.5 shrink-0"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 8v4M12 16h.01" />
+              </svg>
+              <span>{message}</span>
+            </div>
+          )}
         </div>
       </AuthShell>
     );

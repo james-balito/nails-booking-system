@@ -2634,7 +2634,7 @@ export default function Gallery({
             <button
               onClick={handleLoadMore}
               disabled={isLoadingMore}
-              className={`w-full sm:w-auto px-6 py-2.5 text-lg rounded-full ${btnPrimary} inline-flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed`}
+              className={`w-full sm:w-auto px-6 py-2.5 text-md rounded-full ${btnPrimary} inline-flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed`}
             >
               {isLoadingMore ? (
                 <>
@@ -2686,7 +2686,7 @@ export default function Gallery({
           </div>
           <button
             onClick={() => handleBookCustom(false)}
-            className={`w-full lg:w-auto lg:whitespace-nowrap px-8 py-4 text-lg rounded-full hover:-translate-y-0.5 hover:shadow-[0_0_10px_rgba(255,0,127,0.5)] ${btnPrimary}`}
+            className={`w-full lg:w-auto lg:whitespace-nowrap px-8 py-4 text-md rounded-full hover:-translate-y-0.5 hover:shadow-[0_0_10px_rgba(255,0,127,0.5)] ${btnPrimary}`}
           >
             Book a custom set
           </button>

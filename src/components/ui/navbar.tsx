@@ -54,7 +54,7 @@ export default function Navbar({ onLogoutClick, onBookClick }: NavbarProps) {
             </a>
           </div>
 
-          <div className="flex space-x-6 tracking-widest text-[#F9FAFB]/50 poppins-caption font-semibold text-sm xl:text-base uppercase">
+          <div className="flex space-x-6 tracking-wider text-[#F9FAFB]/50 poppins-caption font-semibold text-sm xl:text-base uppercase">
             {allLinks.map((link) => (
               <a key={link.name} href={link.href} className="hover:text-[#F9FAFB] transition-all duration-200">
                 {link.name}
