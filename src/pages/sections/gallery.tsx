@@ -24,7 +24,7 @@ import type {
   AdditionalClient,
   ClientServiceChoice,
   BookingScreen,
-  Notice
+  Notice,
 } from "@/types/booking";
 import {
   btnPrimary,
@@ -34,109 +34,21 @@ import {
   badgeCls,
   fieldCls,
   igCls,
+  ICON_BY_NAME,
 } from "../../utils/constant";
+import type { IconName } from "../../utils/constant";
+import {
+  X,
+  CircleExclamationPoint,
+  CircleCheck,
+  Info,
+  Check,
+  Plus,
+  Search,
+  ChevronLeft,
+  Sparkles,
+} from "lucide-react";
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Types
-// ─────────────────────────────────────────────────────────────────────────────
-
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Icons
-// ─────────────────────────────────────────────────────────────────────────────
-
-const ICONS = {
-  close: (
-    <>
-      <path d="M18 6 6 18" />
-      <path d="m6 6 12 12" />
-    </>
-  ),
-  alert: (
-    <>
-      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-      <line x1="12" y1="9" x2="12" y2="13" />
-      <line x1="12" y1="17" x2="12.01" y2="17" />
-    </>
-  ),
-  info: (
-    <>
-      <circle cx="12" cy="12" r="10" />
-      <path d="M12 16v-4" />
-      <path d="M12 8h.01" />
-    </>
-  ),
-  check: <path d="M20 6 9 17l-5-5" />,
-  plus: <path d="M12 5v14M5 12h14" />,
-  chevron: <path d="m6 9 6 6 6-6" />,
-  search: (
-    <>
-      <circle cx="11" cy="11" r="8" />
-      <path d="m21 21-4.3-4.3" />
-    </>
-  ),
-  sparkles: (
-    <>
-      <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
-      <path d="M20 2v4" />
-      <path d="M22 4h-4" />
-      <circle cx="4" cy="20" r="2" />
-    </>
-  ),
-  eraser: (
-    <>
-      <path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21" />
-      <path d="m5.082 11.09 8.828 8.828" />
-    </>
-  ),
-  palette: (
-    <>
-      <path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" />
-      <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
-      <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
-      <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
-      <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
-    </>
-  ),
-  gallery: (
-    <>
-      <path d="M2 3v18" />
-      <rect width="12" height="18" x="6" y="3" rx="2" />
-      <path d="M22 3v18" />
-    </>
-  ),
-  upload: (
-    <>
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-      <polyline points="17 8 12 3 7 8" />
-      <line x1="12" x2="12" y1="3" y2="15" />
-    </>
-  ),
-  minimize: (
-    <>
-      <path d="M8 3v3a2 2 0 0 1-2 2H3" />
-      <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
-      <path d="M3 16h3a2 2 0 0 1 2 2v3" />
-      <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
-    </>
-  ),
-  sliders: (
-    <>
-      <line x1="21" x2="14" y1="4" y2="4" />
-      <line x1="10" x2="3" y1="4" y2="4" />
-      <line x1="21" x2="12" y1="12" y2="12" />
-      <line x1="8" x2="3" y1="12" y2="12" />
-      <line x1="21" x2="16" y1="20" y2="20" />
-      <line x1="12" x2="3" y1="20" y2="20" />
-      <line x1="14" x2="14" y1="2" y2="6" />
-      <line x1="8" x2="8" y1="10" y2="14" />
-      <line x1="16" x2="16" y1="18" y2="22" />
-    </>
-  ),
-} satisfies Record<string, ReactNode>;
-
-type IconName = keyof typeof ICONS;
 
 function Icon({
   name,
@@ -144,27 +56,14 @@ function Icon({
   strokeWidth = 2,
   className = "",
 }: {
-  name: IconName;
+  name: string;
   size?: number;
   strokeWidth?: number;
   className?: string;
 }) {
+  const Comp = ICON_BY_NAME[name];
   return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={`shrink-0 ${className}`}
-    >
-      {ICONS[name]}
-    </svg>
+   <Comp size={size} strokeWidth={strokeWidth} className={`shrink-0 ${className}`} />
   );
 }
 
@@ -282,17 +181,17 @@ function Toast({ notice }: { notice: Notice | null }) {
     error: {
       border: "border-red-500/30",
       iconWrap: "bg-red-500/15 text-red-400",
-      icon: "alert" as IconName,
+      icon: CircleExclamationPoint,
     },
     info: {
       border: "border-[#FF007F]/40",
       iconWrap: "bg-[#FF007F]/15 text-[#FF007F]",
-      icon: "info" as IconName,
+      icon: Info,
     },
     success: {
       border: "border-emerald-500/30",
       iconWrap: "bg-emerald-500/15 text-emerald-400",
-      icon: "check" as IconName,
+      icon: CircleCheck,
     },
   }[notice.tone];
 
@@ -307,7 +206,7 @@ function Toast({ notice }: { notice: Notice | null }) {
         <div
           className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${tones.iconWrap}`}
         >
-          <Icon name={tones.icon} size={18} />
+          {notice.tone === "error" ? <CircleExclamationPoint /> : <Info />}
         </div>
         <div className="min-w-0">
           <p className="font-bold text-sm">{notice.title}</p>
@@ -1633,7 +1532,7 @@ export default function Gallery({
       {showPendingConfirm && (
         <ConfirmDialog
           tone="danger"
-          icon="close"
+          icon="X"
           title="Cancel pending booking?"
           confirmLabel="Yes, cancel"
           cancelLabel="Keep booking"
@@ -1727,7 +1626,7 @@ export default function Gallery({
                     aria-label="Close booking"
                     className={`shrink-0 p-2 text-gray-400 hover:text-white transition-colors rounded-full hover:bg-white/5 ${ring}`}
                   >
-                    <Icon name="close" />
+                    <X className={`text-white`} />
                   </button>
                 </div>
                 <div className="flex gap-1.5 mt-4" aria-hidden="true">
@@ -1800,11 +1699,8 @@ export default function Gallery({
                                   }`}
                                 >
                                   {isSelected && (
-                                    <Icon
-                                      name="check"
-                                      size={14}
-                                      strokeWidth={3}
-                                    />
+                                    <Check  size={14}
+                                      strokeWidth={3}/>
                                   )}
                                 </span>
                                 {iconName && (
@@ -1890,12 +1786,9 @@ export default function Gallery({
                                 hasCustomSelected && (
                                   <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
                                     <p className="flex items-center gap-2 text-sm text-white">
-                                      <Icon
-                                        name="check"
-                                        size={16}
+                                      <Check    size={16}
                                         strokeWidth={3}
-                                        className="text-[#FF007F]"
-                                      />
+                                        className="text-[#FF007F]"/>
                                       Custom nail set selected
                                     </p>
                                     <button
@@ -1980,11 +1873,8 @@ export default function Gallery({
                                   }`}
                                 >
                                   {isSelected && (
-                                    <Icon
-                                      name="check"
-                                      size={14}
-                                      strokeWidth={3}
-                                    />
+                                    <Check   size={14}
+                                      strokeWidth={3}/>
                                   )}
                                 </span>
                                 {iconName && (
@@ -1996,6 +1886,8 @@ export default function Gallery({
                                     }`}
                                   >
                                     <Icon name={iconName} size={20} />
+
+
                                   </span>
                                 )}
                                 <span className="min-w-0">
@@ -2070,8 +1962,7 @@ export default function Gallery({
                                 hasCustomSelected && (
                                   <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
                                     <p className="flex items-center gap-2 text-sm text-white">
-                                      <Icon
-                                        name="check"
+                                      <Check
                                         size={16}
                                         strokeWidth={3}
                                         className="text-[#FF007F]"
@@ -2165,7 +2056,7 @@ export default function Gallery({
                         onClick={requestAddService}
                         className={`inline-flex items-center gap-1.5 text-sm text-[#FF007F] hover:text-white transition-colors rounded-md ${ring}`}
                       >
-                        <Icon name="plus" size={14} />
+                        <Plus size={14} />
                         Add another service
                       </button>
                     </section>
@@ -2344,7 +2235,7 @@ export default function Gallery({
                             disabled={clients.length >= 2}
                             className={`inline-flex items-center gap-1 text-sm text-[#FF007F] hover:text-white transition-colors ${ring}`}
                           >
-                            <Icon name="plus" size={14} />
+                            <Plus size={14} />
                             {clients.length >= 1 && <span>Add client</span>}
                             {clients.length >= 2 && (
                               <span className="ml-1 text-xs text-gray-500">
@@ -2860,7 +2751,7 @@ export default function Gallery({
                   aria-label="Close terms"
                   className={`p-2 text-gray-400 hover:text-white rounded-full hover:bg-white/5 ${ring}`}
                 >
-                  <Icon name="close" size={20} />
+                  <X size={20} />
                 </button>
               </div>
 
@@ -2969,7 +2860,7 @@ export default function Gallery({
                 aria-label="Close details"
                 className={`absolute top-3 right-3 sm:top-4 sm:right-4 z-10 p-2 bg-black/60 text-gray-300 hover:text-white rounded-full backdrop-blur-md ${ring}`}
               >
-                <Icon name="close" />
+                <X />
               </button>
 
               <div className="w-full md:w-1/2 h-56 sm:h-72 md:h-auto shrink-0 bg-[#1A1A1A] overflow-hidden">
@@ -3027,7 +2918,7 @@ export default function Gallery({
       {/* PAGE HEADER */}
       <header className="flex flex-col items-center text-center mb-8 sm:mb-12">
         <span className="inline-flex items-center gap-2 rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-3 py-1 text-xs sm:text-sm font-semibold text-[#FF007F]">
-          <Icon name="sparkles" size={14} />
+          <Sparkles className={`text-[#FF007F]`} />
           Nail design gallery
         </span>
         <h1 className="cormorant-garamond-header text-white font-medium text-3xl sm:text-4xl lg:text-5xl pt-4 pb-3">
@@ -3095,7 +2986,7 @@ export default function Gallery({
                   aria-label={`Remove filter ${filter}`}
                   className={`grid h-6 w-6 place-items-center rounded-full hover:bg-[#FF007F] hover:text-white transition-colors ${ring}`}
                 >
-                  <Icon name="close" size={12} strokeWidth={2.5} />
+                  <X size={12} strokeWidth={2.5} />
                 </button>
               </li>
             ))}
@@ -3146,7 +3037,7 @@ export default function Gallery({
           className="max-w-md mx-auto py-12 sm:py-16 text-center px-4"
         >
           <div className="w-14 h-14 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center mx-auto mb-4">
-            <Icon name="alert" size={28} />
+            <CircleExclamationPoint size={28} />
           </div>
           <h3 className="text-white text-lg sm:text-xl font-bold mb-1">
             We couldn't load the designs
@@ -3162,7 +3053,7 @@ export default function Gallery({
       ) : filteredImages.length === 0 ? (
         <div className="max-w-md mx-auto text-center py-12 sm:py-20 px-4">
           <div className="w-14 h-14 rounded-full bg-[#FF007F]/10 text-[#FF007F] flex items-center justify-center mx-auto mb-4">
-            <Icon name="search" size={26} />
+            <Search size={26} />
           </div>
           <h3 className="text-white text-xl sm:text-2xl font-bold mb-1">
             No designs found
@@ -3358,8 +3249,7 @@ function SearchableDropdown({
           {selectedInThisDropdown.length > 0 && (
             <span className={badgeCls}>{selectedInThisDropdown.length}</span>
           )}
-          <Icon
-            name="chevron"
+          <ChevronLeft
             size={16}
             className={`transition-transform ${isOpen ? "rotate-180" : ""}`}
           />
@@ -3373,8 +3263,7 @@ function SearchableDropdown({
         >
           <div className="p-2 border-b border-white/10">
             <div className="relative">
-              <Icon
-                name="search"
+              <Search
                 size={16}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"
               />
@@ -3423,4 +3312,4 @@ function SearchableDropdown({
       )}
     </div>
   );
-}
+};
