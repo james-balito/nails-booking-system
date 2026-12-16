@@ -1,5 +1,5 @@
 import type { ColumnDef, Booking } from "../interfaces/interface";
-import { getStatusBadge } from "@/utils/constant";
+import { getStatusBadge, cleanIg } from "@/utils/constant";
 import { Eraser } from "lucide-react";
 
 export const BookingTable: {
@@ -23,22 +23,41 @@ export const BookingTable: {
     },
     {
       key: "ig_username",
-      label: "Instagram Username",
-      render: (ig_username) =>
-        ig_username ? (
-          <a
-            href={`https://www.instagram.com/${ig_username}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block text-white hover:text-white/70 underline italic truncate"
-          >
-            @{ig_username}
-          </a>
-        ) : (
-          <p className="block text-white hover:text-white/70 italic truncate">
-            No Instagram Name
-          </p>
-        ),
+      label: "Instagram Username/s",
+      render: (_value, booking) => {
+        // Collect: primary IG + each client's IG from booking_services
+        const igs = new Set<string>();
+
+        const primary = cleanIg(booking.ig_username);
+        if (primary) igs.add(primary);
+
+        booking.booking_services?.forEach((s: any) => {
+          const cIg = cleanIg(s.ig_username);
+          if (cIg) igs.add(cIg);
+        });
+
+        if (igs.size === 0) {
+          return (
+            <p className="text-white/70 italic truncate">No Instagram Name</p>
+          );
+        }
+
+        return (
+          <div className="flex flex-col gap-0.5">
+            {Array.from(igs).map((ig) => (
+              <a
+                key={ig}
+                href={`https://www.instagram.com/${ig}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block text-white hover:text-white/70 underline italic truncate"
+              >
+                @{ig}
+              </a>
+            ))}
+          </div>
+        );
+      },
     },
     {
       key: "date",
@@ -59,51 +78,47 @@ export const BookingTable: {
       label: "Chosen Service/s",
       render: (services) => (
         <div className="flex flex-wrap gap-2">
-          {services?.filter((item: any) => item.service?.name !== "Bespoke Nails").map((item: any, i: number) => (
-            <div
-              key={i}
-              className="flex items-center gap-2 bg-white/5 p-1.5 pr-3 rounded-md border border-white/5"
-            >
-              {item.design?.image_url ? (
-                <img
-                  src={item.design.image_url}
-                  alt="Design"
-                  className="w-8 h-10 object-cover rounded"
-                />
-              ) : item.custom_image_url ? (
-                <img
-                  src={item.custom_image_url}
-                  alt="Custom"
-                  className="w-8 h-10 object-cover rounded"
-                />
-              ) : (
-                <div className="w-8 h-10 rounded bg-black/50 border border-white/10 flex items-center justify-center text-gray-500">
-                  {item.service?.name === "Nails Removal" && (
-                   <Eraser className = {`text-white/70`}/>
+          {services
+            ?.filter((item: any) => item.service?.name !== "Bespoke Nails")
+            .map((item: any, i: number) => (
+              <div
+                key={i}
+                className="flex items-center gap-2 bg-white/5 p-1.5 pr-3 rounded-md border border-white/5"
+              >
+                {item.design?.image_url ? (
+                  <img
+                    src={item.design.image_url}
+                    alt="Design"
+                    className="w-8 h-10 object-cover rounded"
+                  />
+                ) : item.custom_image_url ? (
+                  <img
+                    src={item.custom_image_url}
+                    alt="Custom"
+                    className="w-8 h-10 object-cover rounded"
+                  />
+                ) : (
+                  <div className="w-8 h-10 rounded bg-black/50 border border-white/10 flex items-center justify-center text-gray-500">
+                    {item.service?.name === "Nails Removal" && (
+                      <Eraser className={`text-white/70`} />
+                    )}
+                  </div>
+                )}
+                <div>
+                  <p className="text-xs font-bold text-white">
+                    {item.service?.name}
+                  </p>
+                  {item.design && (
+                    <p className="text-[10px] text-gray-400">
+                      {item.design.title}
+                    </p>
+                  )}
+                  {item.custom_image_url && (
+                    <p className="text-[10px] text-[#FF007F]">Custom</p>
                   )}
                 </div>
-              )}
-              <div>
-                <p className="text-xs font-bold text-white">
-                  {item.service?.name}
-                </p>
-                {item.design && (
-                  <p className="text-[10px] text-gray-400">
-                    {item.design.title}
-                  </p>
-                )}
-                {item.custom_image_url && (
-                  <p className="text-[10px] text-[#FF007F]">Custom</p>
-                )}
-                  {item.ig_username && (
-                <a href = {`https://www.instagram.com/${item.ig_username}`}
-                 className="text-[10px] text-[#FF007F]">
-                  @{item.ig_username}
-                </a>
-              )}
               </div>
-            </div>
-          ))}
+            ))}
         </div>
       ),
     },

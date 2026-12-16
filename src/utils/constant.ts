@@ -33,3 +33,7 @@ export const getStatusBadge = (status: string) => {
     default: return "bg-gray-500/10 text-gray-400 border-gray-500/20";
   }
 };
+
+
+export const cleanIg = (value?: string | null) =>
+  (value ?? "").trim().replace(/^@+/, "");
