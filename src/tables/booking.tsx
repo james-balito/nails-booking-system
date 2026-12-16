@@ -59,7 +59,7 @@ export const BookingTable: {
       label: "Chosen Service/s",
       render: (services) => (
         <div className="flex flex-wrap gap-2">
-          {services?.map((item: any, i: number) => (
+          {services?.filter((item: any) => item.service?.name !== "Bespoke Nails").map((item: any, i: number) => (
             <div
               key={i}
               className="flex items-center gap-2 bg-white/5 p-1.5 pr-3 rounded-md border border-white/5"
@@ -78,25 +78,6 @@ export const BookingTable: {
                 />
               ) : (
                 <div className="w-8 h-10 rounded bg-black/50 border border-white/10 flex items-center justify-center text-gray-500">
-                  {item.service?.name === "Bespoke Nails" && (
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="lucide lucide-sparkles preview-icon text-white/70"
-                    >
-                      <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
-                      <path d="M20 2v4" />
-                      <path d="M22 4h-4" />
-                      <circle cx="4" cy="20" r="2" />
-                    </svg>
-                  )}
                   {item.service?.name === "Nails Removal" && (
                    <Eraser className = {`text-white/70`}/>
                   )}
@@ -114,6 +95,12 @@ export const BookingTable: {
                 {item.custom_image_url && (
                   <p className="text-[10px] text-[#FF007F]">Custom</p>
                 )}
+                  {item.ig_username && (
+                <a href = {`https://www.instagram.com/${item.ig_username}`}
+                 className="text-[10px] text-[#FF007F]">
+                  @{item.ig_username}
+                </a>
+              )}
               </div>
             </div>
           ))}

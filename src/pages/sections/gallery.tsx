@@ -46,6 +46,7 @@ type AdditionalClient = {
   custom_image: File[] | null;
   design_id: string | null;
   services: ClientServiceChoice[]; 
+  ig_confirmed: boolean; 
 };
 
 interface GalleryProps {
@@ -576,6 +577,7 @@ export default function Gallery({
 
   const [clients, setClients] = useState<AdditionalClient[]>([]);
   const [pickingForClientId, setPickingForClientId] = useState<string | null>(null);
+  const [igConfirmed, setIgConfirmed] = useState(false);
 
   const addClient = () => {
     setClients((prev) => {
@@ -595,6 +597,7 @@ export default function Gallery({
         custom_image: null,
         design_id: null,
         services: ["collection"], 
+        ig_confirmed: false, 
       },
     ];
     });
@@ -1154,14 +1157,31 @@ export default function Gallery({
     if (!agreeToTerms)
       newErrors.terms = "Please agree to the terms and conditions.";
 
+    if (!igConfirmed) {
+      newErrors.igConfirmed =
+        "Please confirm your Instagram account is legit and active.";
+    }
+
     // Limit primary images
     if (customImage && customImage.length > 3) {
       newErrors.customImage = "You can upload up to 3 inspiration photos.";
     }
 
+    const seen = new Set<string>();
+    if (ig) seen.add(ig.toLowerCase());
+
     // Additional clients validation
       clients.forEach((client, index) => {
       const cIg = cleanIg(client.ig_username);
+      if(cIg){
+        const key = cIg.toLowerCase();
+        if (seen.has(key)) {
+      newErrors[`client_${client.id}_ig`] =
+        `This Instagram username is already used.`;
+    } else {
+      seen.add(key);
+    }
+      }
       if (!cIg) {
         newErrors[`client_${client.id}_ig`] =
           `Client ${index + 2}: Instagram username required.`;
@@ -2425,6 +2445,32 @@ export default function Gallery({
                                       {errors[`client_${client.id}_ig`]}
                                     </p>
                                   )}
+                                  <div className={`relative`}>
+                                    <label className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors mt-2 ${
+                                          errors[`client_${client.id}_igConfirmed`]
+                                            ? "border-red-500 bg-red-500/5"
+                                            : "border-white/10 bg-[#1A1A1A] hover:border-white/20"
+                                        }`}
+                                      >
+                                        <input
+                                          type="checkbox"
+                                          checked={client.ig_confirmed}
+                                          onChange={(e) =>
+                                            updateClient(client.id, { ig_confirmed: e.target.checked })
+                                          }
+                                          className="mt-0.5 accent-[#FF007F] w-4 h-4 shrink-0"
+                                        />
+                                        <span className="text-xs sm:text-sm text-gray-300 leading-relaxed">
+                                          I confirm this is a <strong className="text-white">legit and active</strong>{" "}
+                                          Instagram account.
+                                        </span>
+                                      </label>
+                                      {errors[`client_${client.id}_igConfirmed`] && (
+                                        <p className="text-xs text-red-400 mt-1.5">
+                                          {errors[`client_${client.id}_igConfirmed`]}
+                                        </p>
+                                      )}
+                                      </div>
                                 </div>
 
                                  {/* Service choice */}
@@ -2616,6 +2662,7 @@ export default function Gallery({
                               </div>
                             ))}
                           </div>
+
                         )}
                       </section>
 
