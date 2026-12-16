@@ -27,6 +27,7 @@ export type DesignInput = {
   sort_order?: number;
 };
 
+
 // Shape/color/design options — keep in sync with your gallery filters
 export const SHAPE_OPTIONS = [
   "Almond", "Square", "Coffin", "Stiletto", "Oval", "Round", "Squoval",

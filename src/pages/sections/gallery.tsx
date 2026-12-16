@@ -15,81 +15,32 @@ import BookingCalendar from "../../components/booking-calendar";
 import supabase from "../../config/supabaseClient";
 import { listDesigns } from "../../api/designs";
 import { listServices } from "../../api/services";
-import type { Service } from "../../interfaces/interface";
+import type {
+  Service,
+  NailData,
+  GalleryProps,
+} from "../../interfaces/interface";
+import type {
+  AdditionalClient,
+  ClientServiceChoice,
+  BookingScreen,
+  Notice
+} from "@/types/booking";
+import {
+  btnPrimary,
+  btnGhost,
+  ring,
+  labelCls,
+  badgeCls,
+  fieldCls,
+  igCls,
+} from "../../utils/constant";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
 // ─────────────────────────────────────────────────────────────────────────────
 
-interface NailData {
-  id: string;
-  img: string;
-  title: string;
-  description: string;
-  shape: string;
-  colors: string[];
-  designs: string[];
-}
 
-export type BookingIntent = {
-  target: "Selection" | "BespokeSelection" | "Removal" | "Custom";
-  serviceName?: string;
-  serviceSlug?: string;
-  nonce: number;
-};
-
-type ClientServiceChoice = "collection" | "custom" | "removal";
-
-type AdditionalClient = {
-  id: string;
-  ig_username: string;
-  custom_image: File[] | null;
-  design_id: string | null;
-  services: ClientServiceChoice[]; 
-  ig_confirmed: boolean; 
-};
-
-interface GalleryProps {
-  bookingIntent?: BookingIntent | null;
-  onIntentHandled?: () => void;
-  onScrollToGallery?: () => void;
-}
-
-type BookingScreen =
-  | "Selection"
-  | "BespokeSelection"
-  | "Removal"
-  | "Custom"
-  | "Form"
-  | null;
-
-type Notice = {
-  tone: "error" | "info" | "success";
-  title: string;
-  message: string;
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Shared styles
-// ─────────────────────────────────────────────────────────────────────────────
-
-const ring =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF007F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0A0A]";
-
-const btnPrimary = `inline-flex items-center justify-center gap-2 rounded-xl bg-[#FF007F] text-white font-bold hover:bg-[#ff1a8c] active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed ${ring}`;
-
-const btnGhost = `inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 text-white font-semibold hover:bg-white/5 active:scale-[0.98] transition-all ${ring}`;
-
-const fieldCls =
-  "w-full text-sm bg-black border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 transition-colors focus:outline-none focus:border-[#FF007F] focus:ring-2 focus:ring-[#FF007F]/30";
-
-const igCls =
-  "w-full text-sm bg-black border border-white/10 rounded-xl pl-8 pr-4 py-3 text-white placeholder:text-gray-600 transition-colors focus:outline-none focus:border-[#FF007F] focus:ring-2 focus:ring-[#FF007F]/30";
-
-const labelCls = "block text-sm font-semibold text-gray-300 mb-2";
-
-const badgeCls =
-  "grid h-5 min-w-[1.25rem] place-items-center rounded-full bg-[#FF007F] px-1 text-xs font-bold";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Icons
@@ -576,30 +527,32 @@ export default function Gallery({
   const [customImage, setCustomImage] = useState<File[] | null>(null);
 
   const [clients, setClients] = useState<AdditionalClient[]>([]);
-  const [pickingForClientId, setPickingForClientId] = useState<string | null>(null);
+  const [pickingForClientId, setPickingForClientId] = useState<string | null>(
+    null,
+  );
   const [igConfirmed, setIgConfirmed] = useState(false);
 
   const addClient = () => {
     setClients((prev) => {
       if (prev.length >= 2) {
-      notify({
-        tone: "info",
-        title: "Maximum clients reached",
-        message: "You can book up to 3 clients in one booking.",
-      });
-      return prev;
-    } 
-    return [
-      ...prev,
-      {
-        id: crypto.randomUUID(),
-        ig_username: "",
-        custom_image: null,
-        design_id: null,
-        services: ["collection"], 
-        ig_confirmed: false, 
-      },
-    ];
+        notify({
+          tone: "info",
+          title: "Maximum clients reached",
+          message: "You can book up to 3 clients in one booking.",
+        });
+        return prev;
+      }
+      return [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          ig_username: "",
+          custom_image: null,
+          design_id: null,
+          services: ["collection"],
+          ig_confirmed: false,
+        },
+      ];
     });
   };
 
@@ -614,9 +567,9 @@ export default function Gallery({
   };
 
   // Previews as arrays (up to 3 images per client)
-  const [clientPreviews, setClientPreviews] = useState<Record<string, string[]>>(
-    {},
-  );
+  const [clientPreviews, setClientPreviews] = useState<
+    Record<string, string[]>
+  >({});
 
   useEffect(() => {
     const urls: Record<string, string[]> = {};
@@ -775,18 +728,17 @@ export default function Gallery({
   };
 
   const handleBookDesign = (newDesign: NailData) => {
-
-     if (pickingForClientId) {
-        updateClient(pickingForClientId, { design_id: newDesign.id });
-        setPickingForClientId(null);
-        setIsPanelMinimized(false);
-        notify({
-          tone: "success",
-          title: "Collection set chosen",
-          message: `"${newDesign.title}" assigned to the client.`,
-        });
-        return;
-      }
+    if (pickingForClientId) {
+      updateClient(pickingForClientId, { design_id: newDesign.id });
+      setPickingForClientId(null);
+      setIsPanelMinimized(false);
+      notify({
+        tone: "success",
+        title: "Collection set chosen",
+        message: `"${newDesign.title}" assigned to the client.`,
+      });
+      return;
+    }
     if (
       (selectedDesign && selectedDesign.id !== newDesign.id) ||
       (!selectedDesign && hasCustomSelected)
@@ -929,6 +881,7 @@ export default function Gallery({
     setShowTerms(false);
     setErrors({});
     setPickingForClientId(null);
+    setIgConfirmed(false);
   };
 
   const removeSelection = () => {
@@ -942,6 +895,7 @@ export default function Gallery({
     setClients([]);
     setErrors({});
     setPickingForClientId(null);
+    setIgConfirmed(false);
   };
 
   // External booking intents
@@ -1171,16 +1125,16 @@ export default function Gallery({
     if (ig) seen.add(ig.toLowerCase());
 
     // Additional clients validation
-      clients.forEach((client, index) => {
+    clients.forEach((client, index) => {
       const cIg = cleanIg(client.ig_username);
-      if(cIg){
+      if (cIg) {
         const key = cIg.toLowerCase();
         if (seen.has(key)) {
-      newErrors[`client_${client.id}_ig`] =
-        `This Instagram username is already used.`;
-    } else {
-      seen.add(key);
-    }
+          newErrors[`client_${client.id}_ig`] =
+            `This Instagram username is already used.`;
+        } else {
+          seen.add(key);
+        }
       }
       if (!cIg) {
         newErrors[`client_${client.id}_ig`] =
@@ -1211,9 +1165,9 @@ export default function Gallery({
       }
     });
 
-  if (clients.length > 2) {
-    newErrors.clients = "You can book up to 3 clients in one booking.";
-  }
+    if (clients.length > 2) {
+      newErrors.clients = "You can book up to 3 clients in one booking.";
+    }
 
     setErrors(newErrors);
 
@@ -1302,7 +1256,10 @@ export default function Gallery({
         label: string,
       ) => {
         const finalUrls =
-          service.slug === "bespoke" && hasCustomSelected && urls && urls.length > 0
+          service.slug === "bespoke" &&
+          hasCustomSelected &&
+          urls &&
+          urls.length > 0
             ? urls
             : [null];
         return finalUrls.map((url) => ({
@@ -1329,14 +1286,15 @@ export default function Gallery({
           ),
         );
 
-        const galleryChild = services.find((s) => s.slug === "gallery-selection");
-        const serviceByKey = (key: ClientServiceChoice): Service | undefined => {
-          if (key === "custom") return services.find((s) => s.slug === "custom");
-          if (key === "removal") return services.find((s) => s.slug === "removal");
-          return services.find((s) => s.slug === "bespoke");
-        };
+      const galleryChild = services.find((s) => s.slug === "gallery-selection");
+      const serviceByKey = (key: ClientServiceChoice): Service | undefined => {
+        if (key === "custom") return services.find((s) => s.slug === "custom");
+        if (key === "removal")
+          return services.find((s) => s.slug === "removal");
+        return services.find((s) => s.slug === "bespoke");
+      };
 
-       const additionalServices = clients.flatMap<{
+      const additionalServices = clients.flatMap<{
         booking_id: string;
         service_id: string;
         design_id: string | null;
@@ -2383,16 +2341,16 @@ export default function Gallery({
                           <button
                             type="button"
                             onClick={addClient}
-                            disabled = {clients.length >= 2}
+                            disabled={clients.length >= 2}
                             className={`inline-flex items-center gap-1 text-sm text-[#FF007F] hover:text-white transition-colors ${ring}`}
                           >
                             <Icon name="plus" size={14} />
-                             {clients.length >= 1 && (
-                            <span>Add client</span>
-                             )}
-                             {clients.length >= 2 && (
-                                <span className="ml-1 text-xs text-gray-500">(max 3 total)</span>
-                              )}
+                            {clients.length >= 1 && <span>Add client</span>}
+                            {clients.length >= 2 && (
+                              <span className="ml-1 text-xs text-gray-500">
+                                (max 3 total)
+                              </span>
+                            )}
                           </button>
                         </div>
 
@@ -2446,34 +2404,48 @@ export default function Gallery({
                                     </p>
                                   )}
                                   <div className={`relative`}>
-                                    <label className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors mt-2 ${
-                                          errors[`client_${client.id}_igConfirmed`]
-                                            ? "border-red-500 bg-red-500/5"
-                                            : "border-white/10 bg-[#1A1A1A] hover:border-white/20"
-                                        }`}
-                                      >
-                                        <input
-                                          type="checkbox"
-                                          checked={client.ig_confirmed}
-                                          onChange={(e) =>
-                                            updateClient(client.id, { ig_confirmed: e.target.checked })
-                                          }
-                                          className="mt-0.5 accent-[#FF007F] w-4 h-4 shrink-0"
-                                        />
-                                        <span className="text-xs sm:text-sm text-gray-300 leading-relaxed">
-                                          I confirm this is a <strong className="text-white">legit and active</strong>{" "}
-                                          Instagram account.
-                                        </span>
-                                      </label>
-                                      {errors[`client_${client.id}_igConfirmed`] && (
-                                        <p className="text-xs text-red-400 mt-1.5">
-                                          {errors[`client_${client.id}_igConfirmed`]}
-                                        </p>
-                                      )}
-                                      </div>
+                                    <label
+                                      className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors mt-2 ${
+                                        errors[
+                                          `client_${client.id}_igConfirmed`
+                                        ]
+                                          ? "border-red-500 bg-red-500/5"
+                                          : "border-white/10 bg-[#1A1A1A] hover:border-white/20"
+                                      }`}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        checked={client.ig_confirmed}
+                                        onChange={(e) =>
+                                          updateClient(client.id, {
+                                            ig_confirmed: e.target.checked,
+                                          })
+                                        }
+                                        className="mt-0.5 accent-[#FF007F] w-4 h-4 shrink-0"
+                                      />
+                                      <span className="text-xs sm:text-sm text-gray-300 leading-relaxed">
+                                        I confirm this is a{" "}
+                                        <strong className="text-white">
+                                          legit and active
+                                        </strong>{" "}
+                                        Instagram account.
+                                      </span>
+                                    </label>
+                                    {errors[
+                                      `client_${client.id}_igConfirmed`
+                                    ] && (
+                                      <p className="text-xs text-red-400 mt-1.5">
+                                        {
+                                          errors[
+                                            `client_${client.id}_igConfirmed`
+                                          ]
+                                        }
+                                      </p>
+                                    )}
+                                  </div>
                                 </div>
 
-                                 {/* Service choice */}
+                                {/* Service choice */}
                                 <div>
                                   <label className="block text-xs font-semibold text-gray-400 mb-1.5">
                                     Service
@@ -2481,26 +2453,48 @@ export default function Gallery({
                                   <div className="grid grid-cols-3 gap-2">
                                     {(
                                       [
-                                        { key: "collection", label: "Collection", icon: "gallery" },
-                                        { key: "custom", label: "Custom", icon: "palette" },
-                                        { key: "removal", label: "Removal", icon: "eraser" },
+                                        {
+                                          key: "collection",
+                                          label: "Collection",
+                                          icon: "gallery",
+                                        },
+                                        {
+                                          key: "custom",
+                                          label: "Custom",
+                                          icon: "palette",
+                                        },
+                                        {
+                                          key: "removal",
+                                          label: "Removal",
+                                          icon: "eraser",
+                                        },
                                       ] as const
                                     ).map((opt) => {
-                                      const active = client.services.includes(opt.key);
+                                      const active = client.services.includes(
+                                        opt.key,
+                                      );
                                       return (
                                         <button
                                           key={opt.key}
                                           type="button"
                                           onClick={() => {
-                                             const next = active
-                                                ? client.services.filter((s) => s !== opt.key)
-                                                : [...client.services, opt.key];
+                                            const next = active
+                                              ? client.services.filter(
+                                                  (s) => s !== opt.key,
+                                                )
+                                              : [...client.services, opt.key];
 
                                             updateClient(client.id, {
                                               services: next,
-                                              design_id: opt.key === "collection" ? client.design_id : null,
-                                              custom_image: opt.key === "custom" ? client.custom_image : null,
-                                            })
+                                              design_id:
+                                                opt.key === "collection"
+                                                  ? client.design_id
+                                                  : null,
+                                              custom_image:
+                                                opt.key === "custom"
+                                                  ? client.custom_image
+                                                  : null,
+                                            });
                                           }}
                                           className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-3 text-xs font-semibold transition-all ${
                                             active
@@ -2508,7 +2502,10 @@ export default function Gallery({
                                               : "border-white/10 bg-black text-gray-300 hover:border-white/20"
                                           }`}
                                         >
-                                          <Icon name={opt.icon as IconName} size={18} />
+                                          <Icon
+                                            name={opt.icon as IconName}
+                                            size={18}
+                                          />
                                           {opt.label}
                                         </button>
                                       );
@@ -2517,56 +2514,66 @@ export default function Gallery({
                                 </div>
 
                                 {/* Chosen collection set */}
-                            {client.services.includes("collection") && (
-                              <div>
-                                <label className="block text-xs font-semibold text-gray-400 mb-1.5">
-                                  Chosen collection set
-                                </label>
+                                {client.services.includes("collection") && (
+                                  <div>
+                                    <label className="block text-xs font-semibold text-gray-400 mb-1.5">
+                                      Chosen collection set
+                                    </label>
 
-                                {client.design_id ? (
-                                  (() => {
-                                    const chosen = images.find((i) => i.id === client.design_id);
-                                    return chosen ? (
-                                      <div className="flex items-center gap-3 bg-white/5 p-2 rounded-xl border border-white/10">
-                                        <img
-                                          src={chosen.img}
-                                          alt={chosen.title}
-                                          className="w-12 h-16 object-cover rounded-lg"
+                                    {client.design_id ? (
+                                      (() => {
+                                        const chosen = images.find(
+                                          (i) => i.id === client.design_id,
+                                        );
+                                        return chosen ? (
+                                          <div className="flex items-center gap-3 bg-white/5 p-2 rounded-xl border border-white/10">
+                                            <img
+                                              src={chosen.img}
+                                              alt={chosen.title}
+                                              className="w-12 h-16 object-cover rounded-lg"
+                                            />
+                                            <div className="min-w-0">
+                                              <p className="text-sm text-white font-semibold truncate">
+                                                {chosen.title}
+                                              </p>
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  updateClient(client.id, {
+                                                    design_id: null,
+                                                  })
+                                                }
+                                                className="text-xs text-red-400 hover:text-red-300 mt-1"
+                                              >
+                                                Remove
+                                              </button>
+                                            </div>
+                                          </div>
+                                        ) : null;
+                                      })()
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setPickingForClientId(client.id);
+                                          setIsPanelMinimized(true);
+                                          setTimeout(
+                                            () => onScrollToGallery?.(),
+                                            150,
+                                          );
+                                        }}
+                                        className={`flex items-center gap-2 rounded-xl border border-dashed border-white/20 hover:border-[#FF007F]/60 px-4 py-3 text-sm text-gray-300 w-full ${ring}`}
+                                      >
+                                        <Icon
+                                          name="gallery"
+                                          size={18}
+                                          className="text-[#FF007F]"
                                         />
-                                        <div className="min-w-0">
-                                          <p className="text-sm text-white font-semibold truncate">
-                                            {chosen.title}
-                                          </p>
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              updateClient(client.id, { design_id: null })
-                                            }
-                                            className="text-xs text-red-400 hover:text-red-300 mt-1"
-                                          >
-                                            Remove
-                                          </button>
-                                        </div>
-                                      </div>
-                                    ) : null;
-                                  })()
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setPickingForClientId(client.id);
-                                      setIsPanelMinimized(true);
-                                      setTimeout(() => onScrollToGallery?.(), 150);
-                                    }}
-                                    className={`flex items-center gap-2 rounded-xl border border-dashed border-white/20 hover:border-[#FF007F]/60 px-4 py-3 text-sm text-gray-300 w-full ${ring}`}
-                                  >
-                                    <Icon name="gallery" size={18} className="text-[#FF007F]" />
-                                    Choose from gallery
-                                  </button>
+                                        Choose from gallery
+                                      </button>
+                                    )}
+                                  </div>
                                 )}
-                              </div>
-                            )}
-
 
                                 {/* Custom images (only if this booking includes a custom service) */}
                                 {client.services.includes("custom") && (
@@ -2662,7 +2669,6 @@ export default function Gallery({
                               </div>
                             ))}
                           </div>
-
                         )}
                       </section>
 
@@ -3007,7 +3013,9 @@ export default function Gallery({
                     }}
                     className={`w-full py-3.5 text-sm shadow-[0_0_20px_rgba(255,0,127,0.3)] ${btnPrimary}`}
                   >
-                    {pickingForClientId ? `Assign this to client` : "Book this look"}
+                    {pickingForClientId
+                      ? `Assign this to client`
+                      : "Book this look"}
                   </button>
                 </div>
               </div>

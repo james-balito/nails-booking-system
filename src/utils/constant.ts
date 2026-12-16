@@ -6,14 +6,27 @@ export const fieldCls =
 
 export const labelCls = "mb-2 block text-sm font-semibold text-gray-300";
 
+export const btnPrimary = `inline-flex items-center justify-center gap-2 rounded-xl bg-[#FF007F] text-white font-bold hover:bg-[#ff1a8c] active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed ${ring}`;
+
+export const btnGhost = `inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 text-white font-semibold hover:bg-white/5 active:scale-[0.98] transition-all ${ring}`;
+
 export const headerButton = `inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/5 disabled:opacity-50 ${ring}`;
+
 export const control = "rounded-xl border border-white/10 bg-black text-sm text-white focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/30";
+
+export const badgeCls =
+  "grid h-5 min-w-[1.25rem] place-items-center rounded-full bg-[#FF007F] px-1 text-xs font-bold";
+
+export const igCls =
+  "w-full text-sm bg-black border border-white/10 rounded-xl pl-8 pr-4 py-3 text-white placeholder:text-gray-600 transition-colors focus:outline-none focus:border-[#FF007F] focus:ring-2 focus:ring-[#FF007F]/30";
+
 
 // For form inputs
 export const inputClass =
   "w-full rounded-xl border border-white/10 bg-black/60 px-4 py-3 text-base text-white placeholder:text-gray-600 transition-colors hover:border-white/20 focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/30";
 
 export const labelClass = "mb-1.5 block text-sm font-medium text-gray-300";
+
 export const statusTone = (s: string) =>
   s === "pending"
     ? "border-yellow-500/50 text-yellow-400"
