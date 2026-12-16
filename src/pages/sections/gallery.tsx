@@ -38,6 +38,16 @@ export type BookingIntent = {
   nonce: number;
 };
 
+type ClientServiceChoice = "collection" | "custom" | "removal";
+
+type AdditionalClient = {
+  id: string;
+  ig_username: string;
+  custom_image: File[] | null;
+  design_id: string | null;
+  services: ClientServiceChoice[]; 
+};
+
 interface GalleryProps {
   bookingIntent?: BookingIntent | null;
   onIntentHandled?: () => void;
@@ -217,16 +227,6 @@ const serviceIcon = (slug: string): IconName | null => {
 // Hooks & helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Keeps a modal mounted long enough to play its exit animation.
- *
- * Returns TWO flags:
- *  - `isVisible`: is the element in the DOM?
- *  - `isShown`:   is it in its "open" visual state (for CSS transitions)?
- *
- * Opening: mount with closed styles → wait 2 frames → flip `isShown` true.
- * Closing: flip `isShown` false → wait `exitMs` → unmount.
- */
 function useModalAnimation(isOpen: boolean, exitMs = 300) {
   const [isVisible, setIsVisible] = useState(isOpen);
   const [isShown, setIsShown] = useState(false);
@@ -247,7 +247,8 @@ function useModalAnimation(isOpen: boolean, exitMs = 300) {
     setIsShown(false);
     const t = setTimeout(() => setIsVisible(false), exitMs);
     return () => {
-      (clearTimeout(t), setIsShown(false));
+      clearTimeout(t);
+      setIsShown(false);
     };
   }, [isOpen, exitMs]);
 
@@ -571,7 +572,59 @@ export default function Gallery({
   const [selectedTime, setSelectedTime] = useState("");
   const [notes, setNotes] = useState("");
   const [igUsername, setIgUsername] = useState("");
-  const [customImage, setCustomImage] = useState<File | null>(null);
+  const [customImage, setCustomImage] = useState<File[] | null>(null);
+
+  const [clients, setClients] = useState<AdditionalClient[]>([]);
+  const [pickingForClientId, setPickingForClientId] = useState<string | null>(null);
+
+  const addClient = () => {
+    setClients((prev) => {
+      if (prev.length >= 2) {
+      notify({
+        tone: "info",
+        title: "Maximum clients reached",
+        message: "You can book up to 3 clients in one booking.",
+      });
+      return prev;
+    } 
+    return [
+      ...prev,
+      {
+        id: crypto.randomUUID(),
+        ig_username: "",
+        custom_image: null,
+        design_id: null,
+        services: ["collection"], 
+      },
+    ];
+    });
+  };
+
+  const removeClient = (id: string) => {
+    setClients((prev) => prev.filter((c) => c.id !== id));
+  };
+
+  const updateClient = (id: string, patch: Partial<AdditionalClient>) => {
+    setClients((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, ...patch } : c)),
+    );
+  };
+
+  // Previews as arrays (up to 3 images per client)
+  const [clientPreviews, setClientPreviews] = useState<Record<string, string[]>>(
+    {},
+  );
+
+  useEffect(() => {
+    const urls: Record<string, string[]> = {};
+    clients.forEach((c) => {
+      if (c.custom_image && c.custom_image.length > 0) {
+        urls[c.id] = c.custom_image.map((f) => URL.createObjectURL(f));
+      }
+    });
+    setClientPreviews(urls);
+    return () => Object.values(urls).flat().forEach(URL.revokeObjectURL);
+  }, [clients]);
 
   // Field errors
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -588,10 +641,16 @@ export default function Gallery({
   const isBookingOpen =
     !isPanelMinimized && (bookingScreen !== null || selectedDesign !== null);
 
-  const hasTypedData = !!(selectedDate || selectedTime || notes || customImage);
+  const hasTypedData = !!(
+    selectedDate ||
+    selectedTime ||
+    notes ||
+    (customImage && customImage.length > 0)
+  );
   const hasDraft =
     selectedDesign !== null || selectedServices.length > 0 || hasTypedData;
   const hasCustomSelected = selectedServices.some((s) => s.slug === "custom");
+  const needsCustomImage = selectedServices.some((s) => s.slug === "custom");
 
   // ── Two-flag modal animations ──────────────────────────────────────────────
   const { isVisible: isDetailsVisible, isShown: isDetailsShown } =
@@ -628,16 +687,16 @@ export default function Gallery({
 
   const gridRef = useRef<HTMLDivElement>(null);
 
-  // Preview URL for the uploaded inspiration photo
-  const [customPreview, setCustomPreview] = useState<string | null>(null);
+  // Previews for primary client's images (array of URLs)
+  const [customPreview, setCustomPreview] = useState<string[] | null>(null);
   useEffect(() => {
-    if (!customImage) {
+    if (!customImage || customImage.length === 0) {
       setCustomPreview(null);
       return;
     }
-    const url = URL.createObjectURL(customImage);
-    setCustomPreview(url);
-    return () => URL.revokeObjectURL(url);
+    const urls = customImage.map((f) => URL.createObjectURL(f));
+    setCustomPreview(urls);
+    return () => urls.forEach(URL.revokeObjectURL);
   }, [customImage]);
 
   const notify = (n: Notice, ms = 3000) => {
@@ -713,6 +772,18 @@ export default function Gallery({
   };
 
   const handleBookDesign = (newDesign: NailData) => {
+
+     if (pickingForClientId) {
+        updateClient(pickingForClientId, { design_id: newDesign.id });
+        setPickingForClientId(null);
+        setIsPanelMinimized(false);
+        notify({
+          tone: "success",
+          title: "Collection set chosen",
+          message: `"${newDesign.title}" assigned to the client.`,
+        });
+        return;
+      }
     if (
       (selectedDesign && selectedDesign.id !== newDesign.id) ||
       (!selectedDesign && hasCustomSelected)
@@ -746,12 +817,10 @@ export default function Gallery({
   };
 
   const requestChangeDesign = () => {
-    // Only ask if there's actually a chosen set to lose
     if (selectedDesign) {
       setConfirmChangeDesign(true);
       return;
     }
-    // Nothing chosen → go straight to the gallery
     setIsPanelMinimized(true);
     setTimeout(() => onScrollToGallery?.(), 150);
   };
@@ -849,12 +918,14 @@ export default function Gallery({
     setNotes("");
     setIgUsername("");
     setCustomImage(null);
+    setClients([]); // 👈 clear clients too
     setShowCancelConfirm(false);
     setShowPendingConfirm(false);
     setIsPanelMinimized(false);
     setAgreeToTerms(false);
     setShowTerms(false);
     setErrors({});
+    setPickingForClientId(null);
   };
 
   const removeSelection = () => {
@@ -865,13 +936,15 @@ export default function Gallery({
     setSelectedTime("");
     setNotes("");
     setCustomImage(null);
+    setClients([]);
     setErrors({});
+    setPickingForClientId(null);
   };
 
   // External booking intents
   useEffect(() => {
     if (!bookingIntent) return;
-    if (loadingServices) return; // wait until services exist to resolve the slug
+    if (loadingServices) return;
 
     const slug = bookingIntent.serviceSlug ?? bookingIntent.serviceName;
     const service = slug ? services.find((s) => s.slug === slug) : undefined;
@@ -969,7 +1042,6 @@ export default function Gallery({
     else resetBooking();
   };
 
-  // Show cancel confirmation on the pending booking toast on gallery-selection
   const handlePendingCancel = () => {
     if (showPendingConfirm) {
       setShowPendingConfirm(false);
@@ -1070,7 +1142,10 @@ export default function Gallery({
       newErrors.services = "Please select at least one service.";
     if (!selectedDate) newErrors.date = "Please select a date.";
     if (!selectedTime) newErrors.time = "Please select a time.";
-    if (selectedServices.some((s) => s.slug === "custom") && !customImage)
+    if (
+      selectedServices.some((s) => s.slug === "custom") &&
+      (!customImage || customImage.length === 0)
+    )
       newErrors.customImage = "Please upload an inspiration photo.";
     if (!ig) newErrors.igUsername = "Please enter your Instagram username.";
     else if (!IG_RE.test(ig))
@@ -1079,6 +1154,47 @@ export default function Gallery({
     if (!agreeToTerms)
       newErrors.terms = "Please agree to the terms and conditions.";
 
+    // Limit primary images
+    if (customImage && customImage.length > 3) {
+      newErrors.customImage = "You can upload up to 3 inspiration photos.";
+    }
+
+    // Additional clients validation
+      clients.forEach((client, index) => {
+      const cIg = cleanIg(client.ig_username);
+      if (!cIg) {
+        newErrors[`client_${client.id}_ig`] =
+          `Client ${index + 2}: Instagram username required.`;
+      } else if (!IG_RE.test(cIg)) {
+        newErrors[`client_${client.id}_ig`] =
+          `Client ${index + 2}: Invalid Instagram handle.`;
+      }
+
+      if (client.services.length === 0) {
+        newErrors[`client_${client.id}_svc`] =
+          `Client ${index + 2}: Please select at least one service.`;
+      }
+
+      if (client.services.includes("collection") && !client.design_id) {
+        newErrors[`client_${client.id}_design`] =
+          `Client ${index + 2}: Please choose a collection set.`;
+      }
+
+      if (client.services.includes("custom")) {
+        if (!client.custom_image || client.custom_image.length === 0) {
+          newErrors[`client_${client.id}_img`] =
+            `Client ${index + 2}: Inspiration photo required.`;
+        } else if (client.custom_image.length > 3) {
+          newErrors[`client_${client.id}_img`] =
+            `Client ${index + 2}: You can upload up to 3 photos.`;
+        }
+      }
+    });
+
+  if (clients.length > 2) {
+    newErrors.clients = "You can book up to 3 clients in one booking.";
+  }
+
     setErrors(newErrors);
 
     if (Object.keys(newErrors).length > 0) {
@@ -1086,28 +1202,53 @@ export default function Gallery({
     }
 
     setIsSubmitting(true);
-    let uploadedImageUrl: string | null = null;
 
     try {
       const wantsCustomImage = selectedServices.some(
         (s) => s.slug === "custom",
       );
-      if (wantsCustomImage && customImage) {
-        const ext = customImage.name.split(".").pop()?.toLowerCase() || "jpg";
-        const path = `${currentUserId}/${crypto.randomUUID()}.${ext}`;
+      const uploadedImageUrls: Record<string, string[]> = {};
 
-        const { error: uploadError } = await supabase.storage
-          .from("custom-inspirations")
-          .upload(path, customImage, { cacheControl: "3600", upsert: false });
+      // Upload primary client images
+      if (wantsCustomImage && customImage && customImage.length > 0) {
+        uploadedImageUrls.primary = [];
+        for (const file of customImage) {
+          const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+          const path = `${currentUserId}/${crypto.randomUUID()}.${ext}`;
+          const { error: uploadError } = await supabase.storage
+            .from("custom-inspirations")
+            .upload(path, file, { cacheControl: "3600", upsert: false });
+          if (uploadError) throw uploadError;
+          const { data: signed, error: signErr } = await supabase.storage
+            .from("custom-inspirations")
+            .createSignedUrl(path, 60 * 60 * 24 * 30);
+          if (signErr) throw signErr;
+          uploadedImageUrls.primary.push(signed.signedUrl);
+        }
+      }
 
-        if (uploadError) throw uploadError;
-
-        const { data: signed, error: signErr } = await supabase.storage
-          .from("custom-inspirations")
-          .createSignedUrl(path, 60 * 60 * 24 * 30);
-
-        if (signErr) throw signErr;
-        uploadedImageUrl = signed.signedUrl;
+      // Upload additional client images
+      for (const client of clients) {
+        if (
+          client.services.includes("custom") &&
+          client.custom_image &&
+          client.custom_image.length > 0
+        ) {
+          uploadedImageUrls[client.id] = [];
+          for (const file of client.custom_image) {
+            const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+            const path = `${currentUserId}/${crypto.randomUUID()}.${ext}`;
+            const { error: uploadError } = await supabase.storage
+              .from("custom-inspirations")
+              .upload(path, file, { cacheControl: "3600", upsert: false });
+            if (uploadError) throw uploadError;
+            const { data: signed, error: signErr } = await supabase.storage
+              .from("custom-inspirations")
+              .createSignedUrl(path, 60 * 60 * 24 * 30);
+            if (signErr) throw signErr;
+            uploadedImageUrls[client.id].push(signed.signedUrl);
+          }
+        }
       }
 
       const { data: booking, error: dbError } = await supabase
@@ -1124,30 +1265,128 @@ export default function Gallery({
         .single();
 
       if (dbError) {
-        console.error("bookings insert failed:", dbError, {
-          code: dbError.code,
-          message: dbError.message,
-          details: dbError.details,
-          hint: dbError.hint,
-        });
+        console.error("bookings insert failed:", dbError);
         throw dbError;
       }
 
-      const bookingServicesData = selectedServices
-        .filter((service) => !service.parent_id)
-        .map((service) => ({
+      const hasCustomSelected = selectedServices.some(
+        (s) => s.slug === "custom",
+      );
+
+      // Build one row per image (or a single row when no images)
+      const buildRows = (
+        service: Service,
+        designId: string | null,
+        urls: string[] | undefined,
+        clientIg: string,
+        label: string,
+      ) => {
+        const finalUrls =
+          service.slug === "bespoke" && hasCustomSelected && urls && urls.length > 0
+            ? urls
+            : [null];
+        return finalUrls.map((url) => ({
           booking_id: booking.id,
           service_id: service.id,
-          design_id:
+          design_id: designId,
+          custom_image_url: url,
+          ig_username: clientIg,
+          client_label: label,
+        }));
+      };
+
+      const primaryServices = selectedServices
+        .filter((s) => !s.parent_id)
+        .flatMap((service) =>
+          buildRows(
+            service,
             service.slug === "bespoke" && selectedDesign
               ? selectedDesign.id
               : null,
-          custom_image_url:
-            service.slug === "bespoke" &&
-            selectedServices.some((s) => s.slug === "custom")
-              ? uploadedImageUrl
-              : null,
-        }));
+            service.slug === "bespoke" ? uploadedImageUrls.primary : undefined,
+            cleanIg(igUsername),
+            "Client 1",
+          ),
+        );
+
+        const galleryChild = services.find((s) => s.slug === "gallery-selection");
+        const serviceByKey = (key: ClientServiceChoice): Service | undefined => {
+          if (key === "custom") return services.find((s) => s.slug === "custom");
+          if (key === "removal") return services.find((s) => s.slug === "removal");
+          return services.find((s) => s.slug === "bespoke");
+        };
+
+       const additionalServices = clients.flatMap<{
+        booking_id: string;
+        service_id: string;
+        design_id: string | null;
+        custom_image_url: string | null;
+        ig_username: string;
+        client_label: string;
+      }>((client, index) => {
+        const label = `Client ${index + 2}`;
+        const rows: Array<{
+          booking_id: string;
+          service_id: string;
+          design_id: string | null;
+          custom_image_url: string | null;
+          ig_username: string;
+          client_label: string;
+        }> = [];
+
+        for (const svcChoice of client.services) {
+          const svc = serviceByKey(svcChoice);
+          if (!svc) continue;
+
+          if (svcChoice === "collection") {
+            // bespoke + gallery-selection
+            rows.push({
+              booking_id: booking.id,
+              service_id: svc.id,
+              design_id: client.design_id,
+              custom_image_url: null,
+              ig_username: cleanIg(client.ig_username),
+              client_label: label,
+            });
+            if (galleryChild) {
+              rows.push({
+                booking_id: booking.id,
+                service_id: galleryChild.id,
+                design_id: client.design_id,
+                custom_image_url: null,
+                ig_username: cleanIg(client.ig_username),
+                client_label: label,
+              });
+            }
+          } else if (svcChoice === "custom") {
+            const urls = uploadedImageUrls[client.id] ?? [];
+            const finalUrls = urls.length > 0 ? urls : [null];
+            for (const url of finalUrls) {
+              rows.push({
+                booking_id: booking.id,
+                service_id: svc.id,
+                design_id: null,
+                custom_image_url: url,
+                ig_username: cleanIg(client.ig_username),
+                client_label: label,
+              });
+            }
+          } else if (svcChoice === "removal") {
+            rows.push({
+              booking_id: booking.id,
+              service_id: svc.id,
+              design_id: null,
+              custom_image_url: null,
+              ig_username: cleanIg(client.ig_username),
+              client_label: label,
+            });
+          }
+        }
+
+        return rows;
+      });
+
+      const bookingServicesData = [...primaryServices, ...additionalServices];
 
       const { data: insertedServices, error: junctionError } = await supabase
         .from("booking_services")
@@ -1155,7 +1394,6 @@ export default function Gallery({
         .select();
 
       if (junctionError) {
-        // roll back the booking so the user can retry cleanly
         await supabase.from("bookings").delete().eq("id", booking.id);
         throw junctionError;
       }
@@ -1222,7 +1460,6 @@ export default function Gallery({
   }, [visibleCount, selectedFilters, loadingDesigns]);
 
   // ── Derived values ────────────────────────────────────────────────────────
-  const needsCustomImage = selectedServices.some((s) => s.slug === "custom");
   const selectedTopLevelSlugs = selectedServices
     .filter((s) => !s.parent_id)
     .map((s) => s.slug);
@@ -1322,6 +1559,31 @@ export default function Gallery({
         </div>
       )}
 
+      {pickingForClientId && (
+        <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 left-1/2 -translate-x-1/2 z-[9990] w-[calc(100vw-2rem)] sm:w-auto sm:max-w-[90vw] animate-in slide-in-from-bottom-5 fade-in duration-300">
+          <div className="bg-[#1A1A1A] border border-[#FF007F]/50 text-white px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl sm:rounded-full shadow-[0_0_40px_rgba(255,0,127,0.3)] flex items-center gap-3 sm:gap-4">
+            <div className="w-9 h-9 rounded-full bg-[#FF007F]/20 text-[#FF007F] flex items-center justify-center shrink-0">
+              <Icon name="gallery" size={18} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold leading-snug">
+                Pick a design for the client
+              </p>
+              <p className="text-xs text-gray-400 leading-snug">
+                Tap "Book this look" on any design.
+              </p>
+            </div>
+            <button
+              onClick={() => setPickingForClientId(null)}
+              aria-label="Cancel design selection"
+              className={`shrink-0 p-2 text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-full transition-colors ${ring}`}
+            >
+              <Icon name="close" size={16} />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* CONFIRMATION DIALOGS */}
       {confirmChangeDesign && (
         <ConfirmDialog
@@ -1372,7 +1634,6 @@ export default function Gallery({
           onConfirm={() => {
             const next = pendingCustomService;
             setPendingCustomService(null);
-
             if (next) applyCustom(next.service, { stay: next.stay });
           }}
         >
@@ -1402,27 +1663,10 @@ export default function Gallery({
             setShowPendingConfirm(false);
           }}
           onConfirm={() => {
-            {
-              resetBooking();
-              setPendingServices([]);
-            }
+            resetBooking();
+            setPendingServices([]);
           }}
-          // footerAction={
-          //   !isPanelMinimized ? (
-          //     <button
-          //       onClick={() => {
-          //         setShowCancelConfirm(false);
-          //         setIsPanelMinimized(true);
-          //       }}
-          //       className={`mt-4 inline-flex items-center gap-1.5 text-sm text-[#FF007F] hover:text-white transition-colors rounded-md ${ring}`}
-          //     >
-          //       <Icon name="minimize" size={14} />
-          //       Minimize and keep browsing designs
-          //     </button>
-          //   ) : undefined
-          // }
         >
-          {" "}
           No selections have been made yet.
         </ConfirmDialog>
       )}
@@ -1438,7 +1682,8 @@ export default function Gallery({
             setShowCancelConfirm(false);
           }}
           onConfirm={() => {
-            (resetBooking(), setPendingServices([]));
+            resetBooking();
+            setPendingServices([]);
           }}
           footerAction={
             !isPanelMinimized ? (
@@ -1984,37 +2229,34 @@ export default function Gallery({
                             (required)
                           </span>
                         </label>
-                        {customPreview ? (
-                          <div
-                            className={`flex items-center gap-4 rounded-2xl border bg-[#1A1A1A] p-3 ${
-                              errors.customImage
-                                ? "border-red-500"
-                                : "border-white/10"
-                            }`}
-                          >
-                            <img
-                              src={customPreview}
-                              alt="Your inspiration"
-                              className="w-20 h-24 object-cover rounded-xl shrink-0"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <p className="text-sm text-white font-semibold truncate">
-                                {customImage?.name}
-                              </p>
-                              <div className="flex gap-4 mt-2">
-                                <label
-                                  htmlFor="inspo-upload"
-                                  className="text-sm text-[#FF007F] hover:text-white cursor-pointer transition-colors"
-                                >
-                                  Replace
-                                </label>
-                                <button
-                                  onClick={() => setCustomImage(null)}
-                                  className={`text-sm text-red-400 hover:text-red-300 rounded-md ${ring}`}
-                                >
-                                  Remove
-                                </button>
-                              </div>
+                        {customPreview && customPreview.length > 0 ? (
+                          <div className="space-y-2">
+                            <div className="grid grid-cols-3 gap-2">
+                              {customPreview.map((url, i) => (
+                                <img
+                                  key={i}
+                                  src={url}
+                                  alt={`Inspiration ${i + 1}`}
+                                  className="w-full h-24 object-cover rounded-xl"
+                                />
+                              ))}
+                            </div>
+                            <p className="text-xs text-gray-400">
+                              {customImage?.length ?? 0} of 3 images
+                            </p>
+                            <div className="flex gap-4">
+                              <label
+                                htmlFor="inspo-upload"
+                                className="text-sm text-[#FF007F] hover:text-white cursor-pointer transition-colors"
+                              >
+                                Replace
+                              </label>
+                              <button
+                                onClick={() => setCustomImage(null)}
+                                className={`text-sm text-red-400 hover:text-red-300 rounded-md ${ring}`}
+                              >
+                                Remove all
+                              </button>
                             </div>
                           </div>
                         ) : (
@@ -2046,10 +2288,21 @@ export default function Gallery({
                           id="inspo-upload"
                           type="file"
                           accept="image/*"
+                          multiple
                           onChange={(e) => {
-                            setCustomImage(
-                              e.target.files ? e.target.files[0] : null,
-                            );
+                            const files = e.target.files
+                              ? Array.from(e.target.files)
+                              : [];
+                            if (files.length > 3) {
+                              notify({
+                                tone: "info",
+                                title: "Too many images",
+                                message:
+                                  "You can upload up to 3 inspiration photos.",
+                              });
+                              return;
+                            }
+                            setCustomImage(files.length > 0 ? files : null);
                             clearError("customImage");
                           }}
                           className="sr-only"
@@ -2097,6 +2350,274 @@ export default function Gallery({
                           </p>
                         )}
                       </div>
+
+                      {/* ── ADDITIONAL CLIENTS ─────────────────────────────────────────────── */}
+                      <section className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <h3 className={labelCls}>
+                            Booking for someone else?{" "}
+                            <span className="text-gray-600 font-normal">
+                              (optional)
+                            </span>
+                          </h3>
+                          <button
+                            type="button"
+                            onClick={addClient}
+                            disabled = {clients.length >= 2}
+                            className={`inline-flex items-center gap-1 text-sm text-[#FF007F] hover:text-white transition-colors ${ring}`}
+                          >
+                            <Icon name="plus" size={14} />
+                             {clients.length >= 1 && (
+                            <span>Add client</span>
+                             )}
+                             {clients.length >= 2 && (
+                                <span className="ml-1 text-xs text-gray-500">(max 3 total)</span>
+                              )}
+                          </button>
+                        </div>
+
+                        {clients.length > 0 && (
+                          <div className="space-y-3">
+                            {clients.map((client, index) => (
+                              <div
+                                key={client.id}
+                                className="rounded-xl border border-white/10 bg-[#1A1A1A] p-4 space-y-3"
+                              >
+                                <div className="flex items-center justify-between">
+                                  <p className="text-sm font-semibold text-white">
+                                    Client {index + 1}
+                                  </p>
+                                  <button
+                                    type="button"
+                                    onClick={() => removeClient(client.id)}
+                                    className={`text-xs text-red-400 hover:text-red-300 ${ring}`}
+                                  >
+                                    Remove
+                                  </button>
+                                </div>
+
+                                {/* Instagram username */}
+                                <div>
+                                  <label className="block text-xs font-semibold text-gray-400 mb-1.5">
+                                    Instagram username
+                                  </label>
+                                  <div className="relative">
+                                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-gray-500">
+                                      @
+                                    </span>
+                                    <input
+                                      value={client.ig_username}
+                                      onChange={(e) =>
+                                        updateClient(client.id, {
+                                          ig_username: e.target.value,
+                                        })
+                                      }
+                                      placeholder="theirhandle"
+                                      autoComplete="off"
+                                      autoCapitalize="none"
+                                      spellCheck={false}
+                                      maxLength={31}
+                                      className={igCls}
+                                    />
+                                  </div>
+                                  {errors[`client_${client.id}_ig`] && (
+                                    <p className="text-xs text-red-400 mt-1.5">
+                                      {errors[`client_${client.id}_ig`]}
+                                    </p>
+                                  )}
+                                </div>
+
+                                 {/* Service choice */}
+                                <div>
+                                  <label className="block text-xs font-semibold text-gray-400 mb-1.5">
+                                    Service
+                                  </label>
+                                  <div className="grid grid-cols-3 gap-2">
+                                    {(
+                                      [
+                                        { key: "collection", label: "Collection", icon: "gallery" },
+                                        { key: "custom", label: "Custom", icon: "palette" },
+                                        { key: "removal", label: "Removal", icon: "eraser" },
+                                      ] as const
+                                    ).map((opt) => {
+                                      const active = client.services.includes(opt.key);
+                                      return (
+                                        <button
+                                          key={opt.key}
+                                          type="button"
+                                          onClick={() => {
+                                             const next = active
+                                                ? client.services.filter((s) => s !== opt.key)
+                                                : [...client.services, opt.key];
+
+                                            updateClient(client.id, {
+                                              services: next,
+                                              design_id: opt.key === "collection" ? client.design_id : null,
+                                              custom_image: opt.key === "custom" ? client.custom_image : null,
+                                            })
+                                          }}
+                                          className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-3 text-xs font-semibold transition-all ${
+                                            active
+                                              ? "border-[#FF007F] bg-[#FF007F]/10 text-[#FF007F]"
+                                              : "border-white/10 bg-black text-gray-300 hover:border-white/20"
+                                          }`}
+                                        >
+                                          <Icon name={opt.icon as IconName} size={18} />
+                                          {opt.label}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+
+                                {/* Chosen collection set */}
+                            {client.services.includes("collection") && (
+                              <div>
+                                <label className="block text-xs font-semibold text-gray-400 mb-1.5">
+                                  Chosen collection set
+                                </label>
+
+                                {client.design_id ? (
+                                  (() => {
+                                    const chosen = images.find((i) => i.id === client.design_id);
+                                    return chosen ? (
+                                      <div className="flex items-center gap-3 bg-white/5 p-2 rounded-xl border border-white/10">
+                                        <img
+                                          src={chosen.img}
+                                          alt={chosen.title}
+                                          className="w-12 h-16 object-cover rounded-lg"
+                                        />
+                                        <div className="min-w-0">
+                                          <p className="text-sm text-white font-semibold truncate">
+                                            {chosen.title}
+                                          </p>
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              updateClient(client.id, { design_id: null })
+                                            }
+                                            className="text-xs text-red-400 hover:text-red-300 mt-1"
+                                          >
+                                            Remove
+                                          </button>
+                                        </div>
+                                      </div>
+                                    ) : null;
+                                  })()
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setPickingForClientId(client.id);
+                                      setIsPanelMinimized(true);
+                                      setTimeout(() => onScrollToGallery?.(), 150);
+                                    }}
+                                    className={`flex items-center gap-2 rounded-xl border border-dashed border-white/20 hover:border-[#FF007F]/60 px-4 py-3 text-sm text-gray-300 w-full ${ring}`}
+                                  >
+                                    <Icon name="gallery" size={18} className="text-[#FF007F]" />
+                                    Choose from gallery
+                                  </button>
+                                )}
+                              </div>
+                            )}
+
+
+                                {/* Custom images (only if this booking includes a custom service) */}
+                                {client.services.includes("custom") && (
+                                  <div>
+                                    <label className="block text-xs font-semibold text-gray-400 mb-1.5">
+                                      Inspiration photos
+                                    </label>
+                                    {clientPreviews[client.id] &&
+                                    clientPreviews[client.id].length > 0 ? (
+                                      <div className="space-y-2">
+                                        <div className="grid grid-cols-3 gap-2">
+                                          {clientPreviews[client.id].map(
+                                            (url, i) => (
+                                              <img
+                                                key={i}
+                                                src={url}
+                                                alt={`Client ${index + 1} image ${i + 1}`}
+                                                className="w-full h-20 object-cover rounded-lg"
+                                              />
+                                            ),
+                                          )}
+                                        </div>
+                                        <p className="text-xs text-gray-400">
+                                          {client.custom_image?.length ?? 0} of
+                                          3 images
+                                        </p>
+                                        <div className="flex gap-3">
+                                          <label
+                                            htmlFor={`client-upload-${client.id}`}
+                                            className="text-xs text-[#FF007F] hover:text-white cursor-pointer"
+                                          >
+                                            Replace
+                                          </label>
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              updateClient(client.id, {
+                                                custom_image: null,
+                                              })
+                                            }
+                                            className="text-xs text-red-400 hover:text-red-300"
+                                          >
+                                            Remove all
+                                          </button>
+                                        </div>
+                                      </div>
+                                    ) : (
+                                      <label
+                                        htmlFor={`client-upload-${client.id}`}
+                                        className="flex items-center gap-3 rounded-xl border border-dashed border-white/20 hover:border-[#FF007F]/60 px-4 py-3 cursor-pointer transition-colors"
+                                      >
+                                        <Icon
+                                          name="upload"
+                                          size={18}
+                                          className="text-[#FF007F]"
+                                        />
+                                        <span className="text-sm text-gray-300">
+                                          Upload inspiration photos
+                                        </span>
+                                      </label>
+                                    )}
+                                    {errors[`client_${client.id}_img`] && (
+                                      <p className="text-xs text-red-400 mt-1.5">
+                                        {errors[`client_${client.id}_img`]}
+                                      </p>
+                                    )}
+                                    <input
+                                      id={`client-upload-${client.id}`}
+                                      type="file"
+                                      accept="image/*"
+                                      multiple
+                                      onChange={(e) => {
+                                        const files = e.target.files
+                                          ? Array.from(e.target.files)
+                                          : [];
+                                        if (files.length > 3) {
+                                          notify({
+                                            tone: "info",
+                                            title: "Too many images",
+                                            message: `Client ${index + 2}: You can upload up to 3 photos.`,
+                                          });
+                                          return;
+                                        }
+                                        updateClient(client.id, {
+                                          custom_image:
+                                            files.length > 0 ? files : null,
+                                        });
+                                      }}
+                                      className="sr-only"
+                                    />
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </section>
 
                       <div>
                         <label htmlFor="notes" className={labelCls}>
@@ -2223,7 +2744,7 @@ export default function Gallery({
                       }}
                       className={`w-full py-3.5 text-sm ${btnPrimary}`}
                     >
-                       {(() => {
+                      {(() => {
                         const EXCLUDED_SLUGS = ["gallery-selection", "custom"];
                         const countable = selectedServices.filter(
                           (s) => !EXCLUDED_SLUGS.includes(s.slug),
@@ -2439,7 +2960,7 @@ export default function Gallery({
                     }}
                     className={`w-full py-3.5 text-sm shadow-[0_0_20px_rgba(255,0,127,0.3)] ${btnPrimary}`}
                   >
-                    Book this look
+                    {pickingForClientId ? `Assign this to client` : "Book this look"}
                   </button>
                 </div>
               </div>

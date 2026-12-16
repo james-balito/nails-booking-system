@@ -10,16 +10,18 @@ export async function listAllBookings() {
       status,
       notes,
       created_at,
-       ig_username,
+      ig_username,
       user:user_profiles!bookings_user_profile_fkey ( id, full_name ),
       booking_services (
         id,
         custom_image_url,
+        ig_username,
+        client_label,
         service:services ( name ),
         design:designs ( title, image_url )
       )
     `)
-    .order("created_at", { ascending: false }); // 👈 Newest first
+    .order("created_at", { ascending: false });
 
   if (error) throw error;
   return data;
@@ -39,12 +41,14 @@ export async function listUserBookings(userId: string) {
         id,
         service_id,
         custom_image_url,
+        ig_username,
+        client_label,
         service:services ( name ),
         design:designs ( title, image_url )
       )
     `)
     .eq("user_id", userId)
-    .order("date", { ascending: false }); // Newest appointments first
+    .order("date", { ascending: false });
 
   if (error) throw error;
   return data;
