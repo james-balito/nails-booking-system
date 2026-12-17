@@ -4,17 +4,28 @@ import {
   useRef,
   useMemo,
   type ReactNode,
-  type WheelEvent as ReactWheelEvent,
-  type TouchEvent as ReactTouchEvent,
 } from "react";
-import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import NailsCard from "../../components/nails-card";
 import BookingCalendar from "../../components/booking-calendar";
 import supabase from "../../config/supabaseClient";
+
+// Components
+import { ToastUI } from "@/components/toast";
+
+// Api
 import { listDesigns } from "../../api/designs";
 import { listServices } from "../../api/services";
+
+// Hook & Helpers
+import { useModalAnimation } from "@/hooks/useModalAnimation";
+import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
+import { scrollGuard } from "@/helpers/scrollGuard";
+import { Portal } from "@/helpers/portal";
+import { SearchableDropdown } from "@/helpers/searchableDropdown";
+
+// Interfaces & Types
 import type { Service } from "@/interfaces/service";
 import type { NailData, GalleryProps } from "../../interfaces/design";
 import type {
@@ -33,16 +44,14 @@ import {
   igCls,
 } from "../../utils/tokens";
 import { ICON_BY_NAME } from "../../utils/icons";
+import { cleanIg } from "../../utils/tokens";
 import type { IconName } from "@/types/icons";
 import {
   X,
   CircleExclamationPoint,
-  CircleCheck,
-  Info,
   Check,
   Plus,
   Search,
-  ChevronLeft,
   Sparkles,
 } from "lucide-react";
 
@@ -78,65 +87,6 @@ const serviceIcon = (slug: string): IconName | null => {
 // Hooks & helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-function useModalAnimation(isOpen: boolean, exitMs = 300) {
-  const [isVisible, setIsVisible] = useState(isOpen);
-  const [isShown, setIsShown] = useState(false);
-
-  useEffect(() => {
-    if (isOpen) {
-      setIsVisible(true);
-      let raf2 = 0;
-      const raf1 = requestAnimationFrame(() => {
-        raf2 = requestAnimationFrame(() => setIsShown(true));
-      });
-      return () => {
-        cancelAnimationFrame(raf1);
-        cancelAnimationFrame(raf2);
-        setIsShown(false);
-      };
-    }
-    setIsShown(false);
-    const t = setTimeout(() => setIsVisible(false), exitMs);
-    return () => {
-      clearTimeout(t);
-      setIsShown(false);
-    };
-  }, [isOpen, exitMs]);
-
-  return { isVisible, isShown };
-}
-
-function useLockBodyScroll(locked: boolean) {
-  useEffect(() => {
-    if (!locked) return;
-    const html = document.documentElement;
-    const body = document.body;
-    const prev = {
-      html: html.style.overflow,
-      body: body.style.overflow,
-      pad: body.style.paddingRight,
-    };
-    const scrollbar = window.innerWidth - html.clientWidth;
-    html.style.overflow = "hidden";
-    body.style.overflow = "hidden";
-    if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
-    return () => {
-      html.style.overflow = prev.html;
-      body.style.overflow = prev.body;
-      body.style.paddingRight = prev.pad;
-    };
-  }, [locked]);
-}
-
-const scrollGuard = {
-  "data-lenis-prevent": "",
-  onWheel: (e: ReactWheelEvent) => e.stopPropagation(),
-  onTouchMove: (e: ReactTouchEvent) => e.stopPropagation(),
-};
-
-function Portal({ children }: { children: ReactNode }) {
-  return createPortal(children, document.body);
-}
 
 const mapDesign = (d: {
   id: string;
@@ -167,55 +117,11 @@ const formatSlot = (date: string, time: string) => {
     : date;
   return time ? `${d} at ${time}` : d;
 };
-
-const cleanIg = (value: string) => value.trim().replace(/^@+/, "");
 const IG_RE = /^[A-Za-z0-9._]{1,30}$/;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Small presentational components
 // ─────────────────────────────────────────────────────────────────────────────
-
-function Toast({ notice }: { notice: Notice | null }) {
-  if (!notice) return null;
-  const tones = {
-    error: {
-      border: "border-red-500/30",
-      iconWrap: "bg-red-500/15 text-red-400",
-      icon: CircleExclamationPoint,
-    },
-    info: {
-      border: "border-[#FF007F]/40",
-      iconWrap: "bg-[#FF007F]/15 text-[#FF007F]",
-      icon: Info,
-    },
-    success: {
-      border: "border-emerald-500/30",
-      iconWrap: "bg-emerald-500/15 text-emerald-400",
-      icon: CircleCheck,
-    },
-  }[notice.tone];
-
-  return (
-    <div
-      role={notice.tone === "error" ? "alert" : "status"}
-      className="fixed top-20 left-1/2 -translate-x-1/2 z-[10010] w-[calc(100vw-2rem)] sm:w-auto max-w-sm animate-in slide-in-from-top-4 fade-in duration-300"
-    >
-      <div
-        className={`bg-[#1A1A1A] border ${tones.border} text-white px-4 py-3 sm:px-5 sm:py-4 rounded-2xl shadow-2xl flex items-center gap-3`}
-      >
-        <div
-          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${tones.iconWrap}`}
-        >
-          {notice.tone === "error" ? <CircleExclamationPoint /> : <Info />}
-        </div>
-        <div className="min-w-0">
-          <p className="font-bold text-sm">{notice.title}</p>
-          <p className="text-xs sm:text-sm text-gray-400">{notice.message}</p>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function ConfirmDialogInner({
   tone = "brand",
@@ -1369,7 +1275,7 @@ export default function Gallery({
   return (
     <div className="py-12 sm:py-16 lg:py-24 px-4 sm:px-6 lg:px-10 xl:px-16 max-w-[1600px] mx-auto relative">
       <Portal>
-        <Toast notice={notice} />
+        <ToastUI notice={notice} />
       </Portal>
 
       {/* FLOATING GALLERY BANNER */}
@@ -3164,150 +3070,3 @@ export default function Gallery({
 // ─────────────────────────────────────────────────────────────────────────────
 // Searchable Dropdown
 // ─────────────────────────────────────────────────────────────────────────────
-
-function SearchableDropdown({
-  title,
-  options,
-  selected,
-  onToggle,
-}: {
-  title: string;
-  options: string[];
-  selected: string[];
-  onToggle: (val: string) => void;
-}) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const panelId = `dropdown-${title.toLowerCase()}`;
-
-  const close = () => {
-    setIsOpen(false);
-    setSearchTerm("");
-  };
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
-        setSearchTerm("");
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const filteredOptions = options.filter((option) =>
-    option.toLowerCase().includes(searchTerm.toLowerCase()),
-  );
-  const selectedInThisDropdown = selected.filter((item) =>
-    options.includes(item),
-  );
-
-  return (
-    <div
-      className="relative"
-      ref={dropdownRef}
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && isOpen) {
-          e.stopPropagation();
-          close();
-        }
-      }}
-    >
-      <label
-        htmlFor={`${panelId}-trigger`}
-        className="block text-sm font-semibold text-gray-300 mb-2"
-      >
-        {title}
-      </label>
-      <button
-        id={`${panelId}-trigger`}
-        type="button"
-        onClick={() => (isOpen ? close() : setIsOpen(true))}
-        aria-expanded={isOpen}
-        aria-controls={panelId}
-        className={`w-full flex items-center justify-between gap-2 bg-black/50 border text-white text-sm rounded-xl px-4 py-3 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF007F]/40 ${
-          isOpen || selectedInThisDropdown.length > 0
-            ? "border-[#FF007F]/60"
-            : "border-white/10 hover:border-white/20"
-        }`}
-      >
-        <span
-          className={`truncate text-left ${selectedInThisDropdown.length === 0 ? "text-gray-500" : ""}`}
-        >
-          {selectedInThisDropdown.length > 0
-            ? selectedInThisDropdown.join(", ")
-            : `Any ${title.toLowerCase()}`}
-        </span>
-        <span className="flex items-center gap-2 shrink-0">
-          {selectedInThisDropdown.length > 0 && (
-            <span className={badgeCls}>{selectedInThisDropdown.length}</span>
-          )}
-          <ChevronLeft
-            size={16}
-            className={`transition-transform ${isOpen ? "rotate-180" : ""}`}
-          />
-        </span>
-      </button>
-
-      {isOpen && (
-        <div
-          id={panelId}
-          className="absolute z-50 w-full mt-2 bg-[#1A1A1A] border border-white/10 rounded-xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
-        >
-          <div className="p-2 border-b border-white/10">
-            <div className="relative">
-              <Search
-                size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"
-              />
-              <input
-                type="text"
-                autoFocus
-                placeholder={`Search ${title.toLowerCase()}`}
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-black border border-white/10 rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-[#FF007F]"
-              />
-            </div>
-          </div>
-          <div className="max-h-56 sm:max-h-60 overflow-y-auto p-2 flex flex-col gap-0.5">
-            {filteredOptions.length > 0 ? (
-              filteredOptions.map((option) => {
-                const checked = selected.includes(option);
-                return (
-                  <label
-                    key={option}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${
-                      checked ? "bg-[#FF007F]/10" : "hover:bg-white/5"
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => onToggle(option)}
-                      className="accent-[#FF007F] w-4 h-4 shrink-0"
-                    />
-                    <span
-                      className={`text-sm ${checked ? "text-white font-semibold" : "text-gray-300"}`}
-                    >
-                      {option}
-                    </span>
-                  </label>
-                );
-              })
-            ) : (
-              <div className="text-center text-gray-500 text-sm py-6">
-                No matches
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}

@@ -10,7 +10,7 @@ import Header from "../../../components/header";
 import { Image } from "lucide-react";
 import TableList from "@/components/data-table";
 import { DesignTable } from "@/tables/design";
-import { toast } from "../../../lib/toast";
+import { toast } from "../../../components/toast";
 import {
   Pagination,
   PaginationContent,

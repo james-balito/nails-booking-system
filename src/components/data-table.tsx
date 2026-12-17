@@ -9,7 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { TableListProps } from "@/props/props";
+import type { TableListProps } from "@/interfaces/data-table";
 import type { LucideIcon } from "lucide-react";
 
 const ACTION_CONFIG: Record<string, { icon: LucideIcon; color: string }> = {

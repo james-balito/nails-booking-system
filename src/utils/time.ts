@@ -3,3 +3,29 @@ export const PRESETS = {
   afternoon: ["1:00 PM", "2:00 PM", "3:00 PM"],
   evening: ["4:00 PM", "5:00 PM", "6:00 PM"],
 } as const;
+
+export const todayISO = () => {
+  const d = new Date();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mm}-${dd}`;
+};
+
+export const toMinutes = (time: string) => {
+  const m = time?.match(/(\d+):(\d+)\s*(AM|PM)/i);
+  if (!m) return 0;
+  let h = parseInt(m[1], 10) % 12;
+  if (m[3].toUpperCase() === "PM") h += 12;
+  return h * 60 + parseInt(m[2], 10);
+};
+
+export const to12Hour = (time24: string): string => {
+  const [h, m] = time24.split(":").map(Number);
+  const ampm = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 || 12;
+  return `${h12}:${m.toString().padStart(2, "0")} ${ampm}`;
+};
+
+
+export const sortTimes = (list: string[]) =>
+  [...list].sort((a, b) => toMinutes(a) - toMinutes(b));

@@ -4,7 +4,8 @@ import Header from "../../../components/header";
 import { Clock } from "lucide-react";
 import type { Schedules } from "../../../interfaces/schedule"
 import type { Filter } from "@/types/schedule";
-import { to12Hour, sortTimes, parseDate, fmt, todayISO } from "@/utils/date";
+import { parseDate, fmt } from "@/utils/date";
+import { to12Hour, sortTimes, todayISO } from "@/utils/time";
 import { inputCls, labelCls, ring } from "@/utils/tokens";
 import { PRESETS } from "@/utils/time";
 

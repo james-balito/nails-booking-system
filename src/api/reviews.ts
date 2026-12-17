@@ -2,7 +2,7 @@
 import { supabase } from "../config/supabaseClient";
 import type { ReviewWithProfile } from "../interfaces/booking"; // Adjust path if needed
 import { convertToWebp, MAX_INPUT_BYTES, ALLOWED_MIMES } from "../utils/image";
-import { toast } from "@/lib/toast";
+import { toast } from "@/components/toast";
 
 const BUCKET_NAME = "review-images";
 

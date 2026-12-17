@@ -7,7 +7,8 @@ import {
 } from "../../../api/bookings";
 import TableList from "../../../components/data-table";
 import { BookingTable } from "../../../tables/booking";
-import ToastContainer, { type ToastItem } from "../../../components/toast";
+import ToastContainerBooking from "@/components/toast";
+import type { ToastItem } from "@/interfaces/toast";
 import AdminCalendar from "../../../components/admin/admin-calendar";
 import type { Booking } from "@/interfaces/booking";
 import type {
@@ -31,7 +32,7 @@ import {
 } from "@/components/ui/pagination";
 import BookingViewModal from "./view-modal";
 import BookingEditModal from "./edit-modal";
-import DeleteConfirmationModal from "@/components/delete-confirmation-modal";
+import DeleteConfirmationModal from "@/components/delete-confirm-dialog";
 import {
   ring,
   labelCls,
@@ -40,7 +41,8 @@ import {
   headerButton,
   control,
 } from "@/utils/tokens";
-import { isISODate, formatFullDate, localISO, toMinutes } from "@/utils/date";
+import { isISODate, formatFullDate, localISO } from "@/utils/date";
+import { toMinutes } from "@/utils/time";
 import { toastIcon } from "./toast-icon";
 
 const FILTERS: { key: Filter; label: string }[] = [
@@ -609,7 +611,7 @@ export default function BookingsAdmin() {
         />
       )}
 
-      <ToastContainer toasts={toasts} onClose={closeToast} />
+      <ToastContainerBooking toasts={toasts} onClose={closeToast} />
     </div>
   );
 }
