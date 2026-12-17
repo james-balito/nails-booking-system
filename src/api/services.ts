@@ -1,6 +1,5 @@
 import supabase from "../config/supabaseClient";
-import type { Service } from "../interfaces/booking";
-
+import type { Service } from "../interfaces/service";
 
 export async function listServices(): Promise<Service[]> {
   const { data, error } = await supabase

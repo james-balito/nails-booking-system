@@ -1,6 +1,6 @@
 // src/api/reviews.ts
 import { supabase } from "../config/supabaseClient";
-import type { ReviewWithProfile } from "../interfaces/booking"; // Adjust path if needed
+import type { ReviewWithProfile } from "../interfaces/review"; // Adjust path if needed
 import { convertToWebp, MAX_INPUT_BYTES, ALLOWED_MIMES } from "../utils/image";
 import { toast } from "@/components/toast";
 
