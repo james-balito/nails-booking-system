@@ -5,7 +5,7 @@ import {
   uploadDesignImage,
   fetchDesignCategories,
 } from "../../../../api/designs";
-import type { Design, DesignInput } from "../../../../interfaces/interface"
+import type { Design, DesignInput } from "../../../../interfaces/booking"
 
 // ── Default fallbacks ────────────────────────────────────────────────────────
 const DEFAULT_SHAPES = ["Almond", "Square", "Coffin", "Stiletto", "Oval", "Round", "Squoval"];

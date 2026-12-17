@@ -1,0 +1,35 @@
+import {
+  X,
+  AlertTriangle,
+  Info,
+  Check,
+  Plus,
+  ChevronDown,
+  Search,
+  Sparkles,
+  Eraser,
+  Palette,
+  Images,
+  Upload,
+  Minimize2,
+  SlidersHorizontal,
+  type LucideIcon,
+} from "lucide-react";
+
+export const ICON_BY_NAME: Record<string, LucideIcon> = {
+  close: X,
+  alert: AlertTriangle,
+  info: Info,
+  check: Check,
+  plus: Plus,
+  chevron: ChevronDown,
+  search: Search,
+  sparkles: Sparkles,
+  eraser: Eraser,
+  palette: Palette,
+  gallery: Images,
+  upload: Upload,
+  minimize: Minimize2,
+  sliders: SlidersHorizontal,
+};
+

@@ -1,6 +1,11 @@
-import type { ColumnDef } from "@/interfaces/interface";
-
 export type ActionType = "view" | "edit" | "delete" | "show" | "hide";
+
+export interface ColumnDef<T> {
+  label: string;
+  key: keyof T | string;
+  render?: (value: any, item: T) => React.ReactNode;
+  className?: string;
+}
 
 export interface TableListProps<T> {
   columns: ColumnDef<T>[];

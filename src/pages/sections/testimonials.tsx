@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { listReviews } from "../../api/reviews";
-import type { ReviewWithProfile } from "../../interfaces/interface";
+import type { ReviewWithProfile } from "../../interfaces/booking";
 
 // Defined at module level so it isn't recreated on every render
 function Stars({ value, size = 16 }: { value: number; size?: number }) {

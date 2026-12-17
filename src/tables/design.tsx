@@ -1,4 +1,4 @@
-import type { ColumnDef, Design } from "../interfaces/interface";
+import type { ColumnDef, Design } from "../interfaces/booking";
 export const DesignTable: {
   columns: ColumnDef<Design>[];
   actions: (design: Design) => ("view" | "show" | "hide" | "edit" | "delete")[];

@@ -1,18 +1,4 @@
-export interface Design {
-  id: string;
-  slug: string;
-  title: string;
-  description: string;
-  shape: string;
-  colors: string[];
-  designs: string[];
-  image_url: string;
-  price_cents: number | null;
-  is_active: boolean;
-  sort_order: number;
-  created_at: string;
-  updated_at: string;
-}
+
 
 export type DesignInput = {
   slug: string;
@@ -28,7 +14,6 @@ export type DesignInput = {
 };
 
 
-// Shape/color/design options — keep in sync with your gallery filters
 export const SHAPE_OPTIONS = [
   "Almond", "Square", "Coffin", "Stiletto", "Oval", "Round", "Squoval",
 ] as const;

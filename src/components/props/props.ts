@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { ColumnDef } from "@/interfaces/interface";
+import type { ColumnDef } from "@/interfaces/booking";
 
 // Make the props generic <T> so it knows what "data" is
 export interface TableListProps<T> {

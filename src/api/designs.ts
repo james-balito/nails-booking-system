@@ -1,5 +1,5 @@
 import supabase from "../config/supabaseClient";
-import type { Design, DesignInput } from "../interfaces/interface"
+import type { Design, DesignInput } from "../interfaces/booking"
 import { toast } from "../lib/toast";
 
 const BUCKET = "designs";

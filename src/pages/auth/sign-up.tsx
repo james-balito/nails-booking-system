@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import supabase from "../../config/supabaseClient";
 import logo from "../../assets/nobglogo.png";
 import { Spinner } from "@/components/ui";
-import { labelClass, inputClass } from "@/utils/constant";
+import { labelClass, inputClass } from "@/utils/tokens";
 
 /* ---------- small helpers ---------- */
 

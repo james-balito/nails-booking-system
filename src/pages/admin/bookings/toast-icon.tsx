@@ -1,5 +1,5 @@
 import { AlertTriangle, Check, Info } from "lucide-react";
-import type { ToastVariant } from "../../../interfaces/interface";
+import type { ToastVariant } from "../../../interfaces/booking";
 
 export const toastIcon = (variant: ToastVariant) => {
   const color = {

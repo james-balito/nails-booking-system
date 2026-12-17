@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import ServiceCard from "../../components/services-card";
 import { listServices } from "../../api/services";
-import type { Service } from "../../interfaces/interface";
+import type { Service } from "../../interfaces/booking";
 import { Eraser, Sparkles } from "lucide-react";
 
 const iconMap: Record<string, React.ElementType> = {

@@ -15,11 +15,8 @@ import BookingCalendar from "../../components/booking-calendar";
 import supabase from "../../config/supabaseClient";
 import { listDesigns } from "../../api/designs";
 import { listServices } from "../../api/services";
-import type {
-  Service,
-  NailData,
-  GalleryProps,
-} from "../../interfaces/interface";
+import type { Service } from "@/interfaces/service";
+import type { NailData, GalleryProps } from "../../interfaces/design";
 import type {
   AdditionalClient,
   ClientServiceChoice,
@@ -34,9 +31,9 @@ import {
   badgeCls,
   fieldCls,
   igCls,
-  ICON_BY_NAME,
-} from "../../utils/constant";
-import type { IconName } from "../../utils/constant";
+} from "../../utils/tokens";
+import { ICON_BY_NAME } from "../../utils/icons";
+import type { IconName } from "@/types/icons";
 import {
   X,
   CircleExclamationPoint,
@@ -48,7 +45,6 @@ import {
   ChevronLeft,
   Sparkles,
 } from "lucide-react";
-
 
 function Icon({
   name,
@@ -63,7 +59,11 @@ function Icon({
 }) {
   const Comp = ICON_BY_NAME[name];
   return (
-   <Comp size={size} strokeWidth={strokeWidth} className={`shrink-0 ${className}`} />
+    <Comp
+      size={size}
+      strokeWidth={strokeWidth}
+      className={`shrink-0 ${className}`}
+    />
   );
 }
 
@@ -1699,8 +1699,7 @@ export default function Gallery({
                                   }`}
                                 >
                                   {isSelected && (
-                                    <Check  size={14}
-                                      strokeWidth={3}/>
+                                    <Check size={14} strokeWidth={3} />
                                   )}
                                 </span>
                                 {iconName && (
@@ -1786,9 +1785,11 @@ export default function Gallery({
                                 hasCustomSelected && (
                                   <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
                                     <p className="flex items-center gap-2 text-sm text-white">
-                                      <Check    size={16}
+                                      <Check
+                                        size={16}
                                         strokeWidth={3}
-                                        className="text-[#FF007F]"/>
+                                        className="text-[#FF007F]"
+                                      />
                                       Custom nail set selected
                                     </p>
                                     <button
@@ -1873,8 +1874,7 @@ export default function Gallery({
                                   }`}
                                 >
                                   {isSelected && (
-                                    <Check   size={14}
-                                      strokeWidth={3}/>
+                                    <Check size={14} strokeWidth={3} />
                                   )}
                                 </span>
                                 {iconName && (
@@ -1886,8 +1886,6 @@ export default function Gallery({
                                     }`}
                                   >
                                     <Icon name={iconName} size={20} />
-
-
                                   </span>
                                 )}
                                 <span className="min-w-0">
@@ -3312,4 +3310,4 @@ function SearchableDropdown({
       )}
     </div>
   );
-};
+}

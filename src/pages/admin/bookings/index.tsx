@@ -9,14 +9,14 @@ import TableList from "../../../components/data-table";
 import { BookingTable } from "../../../tables/booking";
 import ToastContainer, { type ToastItem } from "../../../components/toast";
 import AdminCalendar from "../../../components/admin/admin-calendar";
+import type { Booking } from "@/interfaces/booking";
 import type {
-  Booking,
   ToastVariant,
   Sort,
   Filter,
   BookingStatus,
   BookingWithIg,
-} from "../../../interfaces/interface";
+} from "../../../types/booking";
 import { CalendarPlus, Calendar, RefreshCw, Search } from "lucide-react";
 import Header from "../../../components/header";
 import Modal from "../../../components/ui/modal";
@@ -39,7 +39,7 @@ import {
   statusTone,
   headerButton,
   control,
-} from "@/utils/constant";
+} from "@/utils/tokens";
 import { isISODate, formatFullDate, localISO, toMinutes } from "@/utils/date";
 import { toastIcon } from "./toast-icon";
 

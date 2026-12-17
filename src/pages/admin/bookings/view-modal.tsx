@@ -1,8 +1,9 @@
 import { XCircle } from "lucide-react";
 import Modal from "../../../components/ui/modal"
-import type { Booking, BookingWithIg, BookingStatus } from "@/interfaces/interface";
+import type { Booking } from "@/interfaces/booking";
+import type { BookingWithIg, BookingStatus } from "@/types/booking";
 import { formatFullDate } from "@/utils/date";
-import { ring, statusTone } from "@/utils/constant";
+import { ring, statusTone } from "@/utils/tokens";
 import { Spinner } from "@/components/ui";
 
 interface BookingViewModalProps {

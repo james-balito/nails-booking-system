@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Star, ImagePlus, X, Loader2 } from "lucide-react";
 import { createReview } from "../../../../api/reviews";
-import type { ReviewInput } from "../../../../interfaces/interface";
+import type { ReviewInput } from "../../../../interfaces/booking";
 
 interface Props {
   userId: string;

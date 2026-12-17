@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Star, Loader2, X, UserStar } from "lucide-react";
 import { listReviews, deleteReview, updateReview } from "../../../api/reviews";
-import type { ReviewWithProfile } from "../../../interfaces/interface";
+import type { ReviewWithProfile } from "../../../interfaces/review";
 import Header from "@/components/header";
 import TableList from "@/components/data-table";
 

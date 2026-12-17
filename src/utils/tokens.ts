@@ -25,6 +25,10 @@ export const igCls =
 export const inputClass =
   "w-full rounded-xl border border-white/10 bg-black/60 px-4 py-3 text-base text-white placeholder:text-gray-600 transition-colors hover:border-white/20 focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/30";
 
+export const inputCls =
+  "w-full bg-black border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 " +
+  "transition-colors focus:outline-none focus:border-[#FF007F] focus:ring-2 focus:ring-[#FF007F]/30";
+
 export const labelClass = "mb-1.5 block text-sm font-medium text-gray-300";
 
 export const statusTone = (s: string) =>
@@ -50,40 +54,3 @@ export const getStatusBadge = (status: string) => {
 
 export const cleanIg = (value?: string | null) =>
   (value ?? "").trim().replace(/^@+/, "");
-
-import {
-  X,
-  AlertTriangle,
-  Info,
-  Check,
-  Plus,
-  ChevronDown,
-  Search,
-  Sparkles,
-  Eraser,
-  Palette,
-  Images,
-  Upload,
-  Minimize2,
-  SlidersHorizontal,
-  type LucideIcon,
-} from "lucide-react";
-
-export const ICON_BY_NAME: Record<string, LucideIcon> = {
-  close: X,
-  alert: AlertTriangle,
-  info: Info,
-  check: Check,
-  plus: Plus,
-  chevron: ChevronDown,
-  search: Search,
-  sparkles: Sparkles,
-  eraser: Eraser,
-  palette: Palette,
-  gallery: Images,
-  upload: Upload,
-  minimize: Minimize2,
-  sliders: SlidersHorizontal,
-};
-
-export type IconName = keyof typeof ICON_BY_NAME;

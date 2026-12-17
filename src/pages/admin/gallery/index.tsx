@@ -5,7 +5,7 @@ import {
   setDesignActive,
   hardDeleteDesign,
 } from "../../../api/designs";
-import type { Design } from "../../../interfaces/interface";
+import type { Design } from "../../../interfaces/design";
 import Header from "../../../components/header";
 import { Image } from "lucide-react";
 import TableList from "@/components/data-table";
@@ -190,8 +190,8 @@ export default function Index() {
             {...DesignTable}
             data={designs}
             onShowHide={handleToggleActive}
-            onEdit={(d) => navigate(`${d.id}/edit`)}
-            onDelete={(d) => setConfirmDelete(d)}
+            onEdit={(d:Design) => navigate(`${d.id}/edit`)}
+            onDelete={handleDelete}
             useDropdown={true}
             showIndex={false}
             emptyTableMessage="No designs found."

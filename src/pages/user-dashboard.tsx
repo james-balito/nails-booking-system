@@ -4,7 +4,7 @@ import { useAuth } from "../context/authContext";
 import { listUserBookings } from "../api/bookings";
 import ReviewForm from "../components/layout/form/review/review-form";
 import supabase from "../config/supabaseClient";
-import type { Booking } from "../interfaces/interface";
+import type { Booking } from "../interfaces/booking";
 
 type Tab = "upcoming" | "past";
 type MyReview = {

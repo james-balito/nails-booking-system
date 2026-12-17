@@ -2,73 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import supabase from "../../../config/supabaseClient";
 import Header from "../../../components/header";
 import { Clock } from "lucide-react";
-
-interface ScheduleRule {
-  id: string;
-  start_date: string;
-  end_date: string;
-  is_blocked: boolean;
-  custom_times: string[] | null;
-  reason: string | null;
-}
-
-type Filter = "all" | "blocked" | "custom";
-
-/* ───────────────────────────── helpers ───────────────────────────── */
-
-// "14:30" -> "2:30 PM"
-const to12Hour = (time24: string): string => {
-  const [h, m] = time24.split(":").map(Number);
-  const ampm = h >= 12 ? "PM" : "AM";
-  const h12 = h % 12 || 12;
-  return `${h12}:${m.toString().padStart(2, "0")} ${ampm}`;
-};
-
-// "2:30 PM" -> minutes since midnight (used for chronological sorting)
-const toMinutes = (time12: string): number => {
-  const match = time12.match(/(\d+):(\d+)\s*(AM|PM)/i);
-  if (!match) return 0;
-  let hours = parseInt(match[1], 10) % 12;
-  if (match[3].toUpperCase() === "PM") hours += 12;
-  return hours * 60 + parseInt(match[2], 10);
-};
-
-const sortTimes = (list: string[]) =>
-  [...list].sort((a, b) => toMinutes(a) - toMinutes(b));
-
-const parseDate = (d: string) => new Date(d + "T00:00:00");
-
-const fmt = (d: string, opts: Intl.DateTimeFormatOptions) =>
-  parseDate(d).toLocaleDateString("en-US", opts);
-
-const todayISO = () => {
-  const d = new Date();
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${mm}-${dd}`;
-};
-
-const PRESETS = {
-  morning: ["9:00 AM", "10:00 AM", "11:00 AM"],
-  afternoon: ["1:00 PM", "2:00 PM", "3:00 PM"],
-  evening: ["4:00 PM", "5:00 PM", "6:00 PM"],
-} as const;
-
-/* ───────────────────────────── shared styles ───────────────────────────── */
-
-const inputCls =
-  "w-full bg-black border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 " +
-  "transition-colors focus:outline-none focus:border-[#FF007F] focus:ring-2 focus:ring-[#FF007F]/30";
-
-const labelCls = "block text-sm font-semibold text-gray-300 mb-2";
-
-const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF007F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1A1A]";
-
-/* ───────────────────────────── component ───────────────────────────── */
+import type { Schedules } from "../../../interfaces/schedule"
+import type { Filter } from "@/types/schedule";
+import { to12Hour, sortTimes, parseDate, fmt, todayISO } from "@/utils/date";
+import { inputCls, labelCls, ring } from "@/utils/tokens";
+import { PRESETS } from "@/utils/time";
 
 export default function ScheduleRulesAdmin() {
-  const [rules, setRules] = useState<ScheduleRule[]>([]);
+  const [rules, setRules] = useState<Schedules[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -178,7 +119,7 @@ export default function ScheduleRulesAdmin() {
     }
   };
 
-  const handleEdit = (rule: ScheduleRule) => {
+  const handleEdit = (rule: Schedules) => {
     setEditingId(rule.id);
     setIsRange(rule.start_date !== rule.end_date);
     setStartDate(rule.start_date);
@@ -319,7 +260,7 @@ export default function ScheduleRulesAdmin() {
                           setEndDate("");
                         }
                       }}
-                      className={`px-4 py-2.5 rounded-lg text-sm font-semibold transition-all ${focusRing} ${
+                      className={`px-4 py-2.5 rounded-lg text-sm font-semibold transition-all ${ring} ${
                         active
                           ? "bg-[#FF007F] text-white shadow-lg shadow-[#FF007F]/20"
                           : "text-gray-400 hover:text-white"
@@ -450,7 +391,7 @@ export default function ScheduleRulesAdmin() {
                           type="button"
                           onClick={() => handleRemoveTime(t)}
                           aria-label={`Remove ${t}`}
-                          className={`w-6 h-6 grid place-items-center rounded-full hover:bg-[#FF007F] hover:text-white transition-colors ${focusRing}`}
+                          className={`w-6 h-6 grid place-items-center rounded-full hover:bg-[#FF007F] hover:text-white transition-colors ${ring}`}
                         >
                           ×
                         </button>
@@ -477,7 +418,7 @@ export default function ScheduleRulesAdmin() {
                     type="button"
                     onClick={handleAddTime}
                     disabled={!newTime}
-                    className={`px-5 py-3 rounded-xl bg-[#FF007F] text-white font-semibold hover:bg-[#ff1a8c] active:scale-[0.98] transition-all disabled:opacity-30 disabled:cursor-not-allowed ${focusRing}`}
+                    className={`px-5 py-3 rounded-xl bg-[#FF007F] text-white font-semibold hover:bg-[#ff1a8c] active:scale-[0.98] transition-all disabled:opacity-30 disabled:cursor-not-allowed ${ring}`}
                   >
                     Add
                   </button>
@@ -491,7 +432,7 @@ export default function ScheduleRulesAdmin() {
                         key={p}
                         type="button"
                         onClick={() => applyPreset(p)}
-                        className={`px-3 py-1.5 rounded-full text-xs font-semibold bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white border border-white/10 transition-all capitalize ${focusRing}`}
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white border border-white/10 transition-all capitalize ${ring}`}
                       >
                         {p}
                       </button>
@@ -538,7 +479,7 @@ export default function ScheduleRulesAdmin() {
                 <button
                   type="button"
                   onClick={resetForm}
-                  className={`sm:flex-1 py-3 rounded-xl border border-white/10 text-white font-semibold hover:bg-white/5 transition-all ${focusRing}`}
+                  className={`sm:flex-1 py-3 rounded-xl border border-white/10 text-white font-semibold hover:bg-white/5 transition-all ${ring}`}
                 >
                   Cancel
                 </button>
@@ -546,7 +487,7 @@ export default function ScheduleRulesAdmin() {
               <button
                 type="submit"
                 disabled={isSaving || !startDate}
-                className={`sm:flex-1 py-3 rounded-xl bg-[#FF007F] text-white font-bold hover:bg-[#ff1a8c] active:scale-[0.99] shadow-lg shadow-[#FF007F]/20 transition-all disabled:opacity-40 disabled:shadow-none disabled:cursor-not-allowed ${focusRing}`}
+                className={`sm:flex-1 py-3 rounded-xl bg-[#FF007F] text-white font-bold hover:bg-[#ff1a8c] active:scale-[0.99] shadow-lg shadow-[#FF007F]/20 transition-all disabled:opacity-40 disabled:shadow-none disabled:cursor-not-allowed ${ring}`}
               >
                 {isSaving
                   ? "Saving…"

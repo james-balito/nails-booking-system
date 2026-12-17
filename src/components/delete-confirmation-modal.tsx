@@ -1,6 +1,6 @@
 import { Trash2, Loader2 } from "lucide-react";
 import Modal from "../components/ui/modal";
-import { ring } from "@/utils/constant";
+import { ring } from "@/utils/tokens";
 
 interface DeleteConfirmationModalProps {
   label: string;
