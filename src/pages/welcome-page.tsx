@@ -4,7 +4,8 @@ import Footer from "../components/ui/footer";
 import LogoutModal from "../components/ui/logout-modal";
 
 import Home from "./sections/home";
-import Gallery, { type BookingIntent } from "./sections/gallery";
+import Gallery from "./sections/gallery";
+import type { BookingIntent } from "@/types/booking";
 import Services from "./sections/services";
 import Contact from "./sections/contact";
 import Testimonials from "./sections/testimonials";
