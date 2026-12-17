@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import supabase from "../../config/supabaseClient";
-import TableList from "../../components/data-table"; // 👈 Default import!
-import type { ColumnDef } from "../../interfaces/data-table"; // 👈 Import ColumnDef from where it lives
-import type { User } from "../../interfaces/user";
-import Header from "../../components/header";
+import supabase from "../../../config/supabaseClient";
+import TableList from "../../../components/data-table"; // 👈 Default import!
+import type { ColumnDef } from "../../../interfaces/data-table"; // 👈 Import ColumnDef from where it lives
+import type { User } from "../../../interfaces/user";
+import Header from "../../../components/header";
 import { Users } from "lucide-react";
 
 export default function UsersIndex() {

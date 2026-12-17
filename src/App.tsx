@@ -11,14 +11,14 @@ import Login from "./pages/auth/login";
 import SignUp from "./pages/auth/sign-up";
 import UserDashboard from "./pages/user-dashboard";
 import AdminDashboard from "./pages/admin/admin-dashboard";
-import UsersIndex from "./pages/users/index";
+import UsersIndex from "./pages/admin/users/index";
 
 // Layouts & Guards
 import UserLayout from "./components/layout/user/user-layout";
 import AdminLayout from "./components/layout/admin/admin-layout";
 import ProtectedRoute from "./route/protected-route";
 import AdminRoute from "./route/admin-route";
-import PublicOnlyRoute from "./route/public-route";
+import PublicRoute from "./route/public-route";
 
 // Admin Pages
 
@@ -38,9 +38,6 @@ import Reviews from "./pages/admin/reviews";
 
 // Error Pages
 import NotFound from "./components/error/not-found";
-
-// Test Pages
-import TestConnection from "./testpage/supabase-test-connection";
 import Unauthorized from "./components/error/unauthorized";
 
 function App() {
@@ -51,17 +48,17 @@ function App() {
       <Route
         path="/login"
         element={
-          <PublicOnlyRoute>
+          <PublicRoute>
             <Login />
-          </PublicOnlyRoute>
+          </PublicRoute>
         }
       />
       <Route
         path="/sign-up"
         element={
-          <PublicOnlyRoute>
+          <PublicRoute>
             <SignUp />
-          </PublicOnlyRoute>
+          </PublicRoute>
         }
       />
       <Route path="/auth/callback" element={<AuthCallback />} />
@@ -69,8 +66,6 @@ function App() {
       <Route path="/403" element={<Unauthorized />} />
       <Route path="*" element={<NotFound />} />
 
-      {/* Test Connection */}
-      <Route path="/test" element={<TestConnection />} />
 
       {/* USER PORTAL */}
       <Route
