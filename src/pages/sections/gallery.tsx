@@ -1,75 +1,39 @@
-import {
-  useState,
-  useEffect,
-  useRef,
-  useMemo,
-  type ReactNode,
-} from "react";
+// src/pages/sections/gallery.tsx   (or wherever this file lives)
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import gsap from "gsap";
-import NailsCard from "../../components/nails-card";
-import BookingCalendar from "../../components/booking-calendar";
-import supabase from "../../config/supabaseClient";
 
-// Components
+import NailsCard from "@/components/nails-card";
+import BookingCalendar from "@/components/booking-calendar";
+import ServiceList from "@/components/booking/service-list";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Icon } from "@/components/ui/icon";
+import { ChipGroup } from "@/components/ui/chip-group";
+import { Portal } from "@/components/ui/portal";
 import { ToastUI } from "@/components/toast";
+import FilterDesign from "@/components/filter/filter-designs";
 
-// Api
-import { listDesigns } from "../../api/designs";
-import { listServices } from "../../api/services";
+import { listDesigns } from "@/api/designs";
+import { listServices } from "@/api/services";
+import supabase from "@/config/supabaseClient";
 
-// Hook & Helpers
 import { useModalAnimation } from "@/hooks/useModalAnimation";
 import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
-import { scrollGuard } from "@/helpers/scroll-guard";
-import { Portal } from "@/helpers/portal";
-import { SearchableDropdown } from "@/helpers/searchable-dropdown";
 
-// Interfaces & Types
+import { scrollGuard } from "@/utils/scroll-guard";
+import { btnPrimary, btnGhost, ring, labelCls, fieldCls, igCls } from "@/utils/tokens";
+import { formatSlot } from "@/utils/date";
+import { mapDesign } from "@/utils/design";
+import { submitBooking } from "@/lib/booking/sublmit-booking";
+
 import type { Service } from "@/interfaces/service";
-import type { NailData, GalleryProps } from "../../interfaces/design";
+import type { NailData, GalleryProps } from "@/interfaces/design";
 import type {
   AdditionalClient,
-  ClientServiceChoice,
   BookingScreen,
   Notice,
 } from "@/types/booking";
-import {
-  btnPrimary,
-  btnGhost,
-  ring,
-  labelCls,
-  fieldCls,
-  igCls,
-} from "../../utils/tokens";
-import { cleanIg } from "../../utils/tokens";
 import type { IconName } from "@/types/icons";
-import {
-  X,
-  CircleExclamationPoint,
-  Check,
-  Plus,
-  Search,
-  Sparkles,
-} from "lucide-react";
-import FilterDesign from "@/components/filter/filter-designs";
-import { Icon, serviceIcon } from "@/components/ui/icon";
-import { ConfirmDialog } from "@/components/confirm-dialog";
-import { ChipGroup } from "@/components/ui/chip-group";
-import { formatSlot } from "@/utils/date";
-import { IG_RE } from "@/utils/ig";
-import { mapDesign } from "@/helpers/map-design";
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Hooks & helpers
-// ─────────────────────────────────────────────────────────────────────────────
-
-
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Gallery
-// ─────────────────────────────────────────────────────────────────────────────
 
 export default function Gallery({
   bookingIntent,
@@ -104,9 +68,7 @@ export default function Gallery({
   const [selectedServices, setSelectedServices] = useState<Service[]>([]);
   const [selectedDesign, setSelectedDesign] = useState<NailData | null>(null);
   const [pendingServices, setPendingServices] = useState<Service[]>([]);
-
   const [isPanelMinimized, setIsPanelMinimized] = useState(false);
-
   const [pendingCustomService, setPendingCustomService] = useState<{
     service: Service;
     stay?: boolean;
@@ -120,7 +82,7 @@ export default function Gallery({
   const [showPendingConfirm, setShowPendingConfirm] = useState(false);
   const [confirmChangeDesign, setConfirmChangeDesign] = useState(false);
 
-  // Terms & conditions
+  // Terms
   const [agreeToTerms, setAgreeToTerms] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
 
@@ -130,13 +92,149 @@ export default function Gallery({
   const [notes, setNotes] = useState("");
   const [igUsername, setIgUsername] = useState("");
   const [customImage, setCustomImage] = useState<File[] | null>(null);
-
   const [clients, setClients] = useState<AdditionalClient[]>([]);
-  const [pickingForClientId, setPickingForClientId] = useState<string | null>(
-    null,
-  );
+  const [pickingForClientId, setPickingForClientId] = useState<string | null>(null);
   const [igConfirmed, setIgConfirmed] = useState(false);
 
+  const [clientPreviews, setClientPreviews] = useState<Record<string, string[]>>({});
+  const [customPreview, setCustomPreview] = useState<string[] | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const gridRef = useRef<HTMLDivElement>(null);
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+  const notify = (n: Notice, ms = 3000) => {
+    if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    setNotice(n);
+    noticeTimer.current = setTimeout(() => setNotice(null), ms);
+  };
+
+  useEffect(
+    () => () => {
+      if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    },
+    [],
+  );
+
+  const showValidationError = (msg: string) =>
+    notify({ tone: "info", title: "Missing information", message: msg });
+
+  const clearError = (field: string) => {
+    setErrors((prev) => {
+      if (!(field in prev)) return prev;
+      const { [field]: _removed, ...rest } = prev;
+      return rest;
+    });
+  };
+
+  // Object URLs for previews
+  useEffect(() => {
+    const urls: Record<string, string[]> = {};
+    clients.forEach((c) => {
+      if (c.custom_image && c.custom_image.length > 0) {
+        urls[c.id] = c.custom_image.map((f) => URL.createObjectURL(f));
+      }
+    });
+    setClientPreviews(urls);
+    return () => Object.values(urls).flat().forEach(URL.revokeObjectURL);
+  }, [clients]);
+
+  useEffect(() => {
+    if (!customImage || customImage.length === 0) {
+      setCustomPreview(null);
+      return;
+    }
+    const urls = customImage.map((f) => URL.createObjectURL(f));
+    setCustomPreview(urls);
+    return () => urls.forEach(URL.revokeObjectURL);
+  }, [customImage]);
+
+  // ── Derived ───────────────────────────────────────────────────────────────
+  const isBookingOpen =
+    !isPanelMinimized && (bookingScreen !== null || selectedDesign !== null);
+  const hasTypedData = !!(
+    selectedDate ||
+    selectedTime ||
+    notes ||
+    (customImage && customImage.length > 0)
+  );
+  const hasDraft =
+    selectedDesign !== null || selectedServices.length > 0 || hasTypedData;
+  const hasCustomSelected = selectedServices.some((s) => s.slug === "custom");
+  const needsCustomImage = hasCustomSelected;
+
+  const { isVisible: isDetailsVisible, isShown: isDetailsShown } =
+    useModalAnimation(!!selectedNail, 220);
+  const { isVisible: isBookingVisible, isShown: isBookingShown } =
+    useModalAnimation(isBookingOpen, 300);
+
+  useLockBodyScroll(
+    isBookingVisible ||
+      isDetailsVisible ||
+      showPendingConfirm ||
+      !!pendingDesignChange ||
+      confirmChangeDesign ||
+      !!pendingCustomService ||
+      showCancelConfirm ||
+      showTerms,
+  );
+
+  const lastNail = useRef<NailData | null>(null);
+  useEffect(() => {
+    if (selectedNail) lastNail.current = selectedNail;
+  }, [selectedNail]);
+  const nail = selectedNail ?? lastNail.current;
+
+  const reveal = (i: number) => ({
+    className: `transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+      isDetailsShown ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
+    }`,
+    style: { transitionDelay: isDetailsShown ? `${140 + i * 70}ms` : "0ms" },
+  });
+
+  // ── Fetch designs + services ──────────────────────────────────────────────
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingDesigns(true);
+    setLoadingServices(true);
+    setDesignsError(null);
+    (async () => {
+      try {
+        const [designsData, servicesData] = await Promise.all([
+          listDesigns({ includeInactive: false, pageSize: 100 }),
+          listServices(),
+        ]);
+        if (cancelled) return;
+        setImages(designsData.data.map(mapDesign));
+        setServices(servicesData);
+      } catch (err: any) {
+        if (!cancelled) setDesignsError(err.message ?? "Failed to load data");
+      } finally {
+        if (!cancelled) {
+          setLoadingDesigns(false);
+          setLoadingServices(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
+
+  useEffect(() => {
+    const handleFocus = () => {
+      if (!loadingDesigns) {
+        listDesigns({ includeInactive: false, pageSize: 100 })
+          .then(({ data }) => setImages(data.map(mapDesign)))
+          .catch(() => {});
+      }
+    };
+    window.addEventListener("focus", handleFocus);
+    return () => window.removeEventListener("focus", handleFocus);
+  }, [loadingDesigns]);
+
+  // ── Booking helpers ───────────────────────────────────────────────────────
   const addClient = () => {
     setClients((prev) => {
       if (prev.length >= 2) {
@@ -171,154 +269,6 @@ export default function Gallery({
     );
   };
 
-  // Previews as arrays (up to 3 images per client)
-  const [clientPreviews, setClientPreviews] = useState<
-    Record<string, string[]>
-  >({});
-
-  useEffect(() => {
-    const urls: Record<string, string[]> = {};
-    clients.forEach((c) => {
-      if (c.custom_image && c.custom_image.length > 0) {
-        urls[c.id] = c.custom_image.map((f) => URL.createObjectURL(f));
-      }
-    });
-    setClientPreviews(urls);
-    return () => Object.values(urls).flat().forEach(URL.revokeObjectURL);
-  }, [clients]);
-
-  // Field errors
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const clearError = (field: string) => {
-    setErrors((prev) => {
-      if (!(field in prev)) return prev;
-      const { [field]: _removed, ...rest } = prev;
-      return rest;
-    });
-  };
-
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const isBookingOpen =
-    !isPanelMinimized && (bookingScreen !== null || selectedDesign !== null);
-
-  const hasTypedData = !!(
-    selectedDate ||
-    selectedTime ||
-    notes ||
-    (customImage && customImage.length > 0)
-  );
-  const hasDraft =
-    selectedDesign !== null || selectedServices.length > 0 || hasTypedData;
-  const hasCustomSelected = selectedServices.some((s) => s.slug === "custom");
-  const needsCustomImage = selectedServices.some((s) => s.slug === "custom");
-
-  // ── Two-flag modal animations ──────────────────────────────────────────────
-  const { isVisible: isDetailsVisible, isShown: isDetailsShown } =
-    useModalAnimation(!!selectedNail, 220);
-  const { isVisible: isBookingVisible, isShown: isBookingShown } =
-    useModalAnimation(isBookingOpen, 300);
-
-  useLockBodyScroll(
-    isBookingVisible ||
-      isDetailsVisible ||
-      showPendingConfirm ||
-      !!pendingDesignChange ||
-      confirmChangeDesign ||
-      !!pendingCustomService ||
-      showCancelConfirm ||
-      showTerms,
-  );
-
-  // Cache the last nail so content doesn't go blank during the exit animation
-  const lastNail = useRef<NailData | null>(null);
-  useEffect(() => {
-    if (selectedNail) lastNail.current = selectedNail;
-  }, [selectedNail]);
-
-  const nail = selectedNail ?? lastNail.current;
-
-  // Staggered fade-up for the details modal (delayed on open, instant on close)
-  const reveal = (i: number) => ({
-    className: `transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
-      isDetailsShown ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
-    }`,
-    style: { transitionDelay: isDetailsShown ? `${140 + i * 70}ms` : "0ms" },
-  });
-
-  const gridRef = useRef<HTMLDivElement>(null);
-
-  // Previews for primary client's images (array of URLs)
-  const [customPreview, setCustomPreview] = useState<string[] | null>(null);
-  useEffect(() => {
-    if (!customImage || customImage.length === 0) {
-      setCustomPreview(null);
-      return;
-    }
-    const urls = customImage.map((f) => URL.createObjectURL(f));
-    setCustomPreview(urls);
-    return () => urls.forEach(URL.revokeObjectURL);
-  }, [customImage]);
-
-  const notify = (n: Notice, ms = 3000) => {
-    if (noticeTimer.current) clearTimeout(noticeTimer.current);
-    setNotice(n);
-    noticeTimer.current = setTimeout(() => setNotice(null), ms);
-  };
-  useEffect(
-    () => () => {
-      if (noticeTimer.current) clearTimeout(noticeTimer.current);
-    },
-    [],
-  );
-
-  const showValidationError = (msg: string) =>
-    notify({ tone: "info", title: "Missing information", message: msg });
-
-  // ── Fetch services & designs ──────────────────────────────────────────────
-  useEffect(() => {
-    let cancelled = false;
-    setLoadingDesigns(true);
-    setLoadingServices(true);
-    setDesignsError(null);
-    (async () => {
-      try {
-        const [designsData, servicesData] = await Promise.all([
-          listDesigns({ includeInactive: false, pageSize: 100 }),
-          listServices(),
-        ]);
-        if (cancelled) return;
-        setImages(designsData.data.map(mapDesign));
-        setServices(servicesData);
-      } catch (err: any) {
-        if (!cancelled) setDesignsError(err.message ?? "Failed to load data");
-      } finally {
-        if (!cancelled) {
-          setLoadingDesigns(false);
-          setLoadingServices(false);
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [reloadKey]);
-
-  // Re-fetch gallery when the user switches back to the browser tab
-  useEffect(() => {
-    const handleFocus = () => {
-      if (!loadingDesigns) {
-        listDesigns({ includeInactive: false, pageSize: 100 })
-          .then(({ data }) => setImages(data.map(mapDesign)))
-          .catch(() => {});
-      }
-    };
-    window.addEventListener("focus", handleFocus);
-    return () => window.removeEventListener("focus", handleFocus);
-  }, [loadingDesigns]);
-
-  // ── Design selection helpers ──────────────────────────────────────────────
-
   const withGalleryServices = (base: Service[]) => {
     const gallery = services.find((s) => s.slug === "gallery-selection");
     if (!gallery) return base;
@@ -330,6 +280,42 @@ export default function Gallery({
       if (s && !merged.some((x) => x.id === s.id)) merged.push(s);
     });
     return merged;
+  };
+
+  const applyDesign = (design: NailData, opts?: { stay?: boolean }) => {
+    const base = (
+      pendingServices.length > 0 ? pendingServices : selectedServices
+    ).filter((s) => s.slug !== "custom");
+    setSelectedServices(withGalleryServices(base));
+    setCustomImage(null);
+    setSelectedDesign(design);
+    setPendingServices([]);
+    setIsPanelMinimized(false);
+    if (!opts?.stay) setBookingScreen("Form");
+
+    notify({
+      tone: "success",
+      title: "Nail Collection Set chosen",
+      message: `"${design.title}" added to your booking.`,
+    });
+  };
+
+  const applyCustom = (customService: Service, opts?: { stay?: boolean }) => {
+    setSelectedDesign(null);
+    setPendingServices([]);
+    setSelectedServices((prev) => {
+      const withoutGallery = prev.filter((s) => s.slug !== "gallery-selection");
+      return withoutGallery.some((s) => s.id === customService.id)
+        ? withoutGallery
+        : [...withoutGallery, customService];
+    });
+    setIsPanelMinimized(false);
+    if (!opts?.stay) setBookingScreen("Form");
+    notify({
+      tone: "success",
+      title: "Custom set chosen",
+      message: "Upload your inspiration photo on the next step.",
+    });
   };
 
   const handleBookDesign = (newDesign: NailData) => {
@@ -363,10 +349,6 @@ export default function Gallery({
     applyCustom(customService, { stay });
   };
 
-  const requestAddService = () => {
-    setBookingScreen("Selection");
-  };
-
   const requestCustom = (customService: Service, stay = false) => {
     if (hasCustomSelected) {
       if (!stay) setBookingScreen("Form");
@@ -385,44 +367,22 @@ export default function Gallery({
     setTimeout(() => onScrollToGallery?.(), 150);
   };
 
-  const applyDesign = (design: NailData, opts?: { stay?: boolean }) => {
-    const base = (
-      pendingServices.length > 0 ? pendingServices : selectedServices
-    ).filter((s) => s.slug !== "custom");
-    setSelectedServices(withGalleryServices(base));
+  const handlePickGallery = (child: Service) => {
+    const servicesToSave = [...selectedServices];
+    if (!servicesToSave.some((s) => s.id === child.id)) {
+      servicesToSave.push(child);
+    }
+    setPendingServices(servicesToSave);
+    resetBooking();
+    if (onScrollToGallery) setTimeout(() => onScrollToGallery(), 150);
+  };
+
+  const handleRemoveCustom = () => {
+    setSelectedServices((prev) => prev.filter((s) => s.slug !== "custom"));
     setCustomImage(null);
-    setSelectedDesign(design);
-    setPendingServices([]);
-    setIsPanelMinimized(false);
-    if (!opts?.stay) setBookingScreen("Form");
-
-    notify({
-      tone: "success",
-      title: "Nail Collection Set chosen",
-      message: `"${design.title}" added to your booking.`,
-    });
-  };
-  const applyCustom = (customService: Service, opts?: { stay?: boolean }) => {
-    setSelectedDesign(null);
-    setPendingServices([]);
-    setSelectedServices((prev) => {
-      const withoutGallery = prev.filter((s) => s.slug !== "gallery-selection");
-      return withoutGallery.some((s) => s.id === customService.id)
-        ? withoutGallery
-        : [...withoutGallery, customService];
-    });
-    setIsPanelMinimized(false);
-
-    if (!opts?.stay) setBookingScreen("Form");
-
-    notify({
-      tone: "success",
-      title: "Custom set chosen",
-      message: "Upload your inspiration photo on the next step.",
-    });
   };
 
-  // ── Filters ───────────────────────────────────────────────────────────────
+  // ── Filters ────────────────────────────────────────────────────────────────
   const allShapes = useMemo(
     () => Array.from(new Set(images.map((img) => img.shape))),
     [images],
@@ -468,7 +428,7 @@ export default function Gallery({
     setVisibleCount(12);
   };
 
-  // ── Booking helpers ───────────────────────────────────────────────────────
+  // ── Booking reset ─────────────────────────────────────────────────────────
   const resetBooking = () => {
     setBookingScreen(null);
     setSelectedServices([]);
@@ -478,7 +438,7 @@ export default function Gallery({
     setNotes("");
     setIgUsername("");
     setCustomImage(null);
-    setClients([]); // 👈 clear clients too
+    setClients([]);
     setShowCancelConfirm(false);
     setShowPendingConfirm(false);
     setIsPanelMinimized(false);
@@ -503,7 +463,7 @@ export default function Gallery({
     setIgConfirmed(false);
   };
 
-  // External booking intents
+  // ── External booking intents ──────────────────────────────────────────────
   useEffect(() => {
     if (!bookingIntent) return;
     if (loadingServices) return;
@@ -564,7 +524,8 @@ export default function Gallery({
         notify({
           tone: "success",
           title: "Bespoke Nails chosen",
-          message: `Choose your preference set or upload your inspiration set to complete your booking.`,
+          message:
+            "Choose your preference set or upload your inspiration set to complete your booking.",
         });
         break;
       }
@@ -616,7 +577,7 @@ export default function Gallery({
     resetBooking();
   };
 
-  // Escape closes the booking
+  // Escape handlers
   useEffect(() => {
     if (!isBookingOpen && !showCancelConfirm) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -635,7 +596,6 @@ export default function Gallery({
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
-  // Escape closes the terms modal
   useEffect(() => {
     if (!showTerms) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -645,7 +605,6 @@ export default function Gallery({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [showTerms]);
 
-  // Escape closes the details modal
   useEffect(() => {
     if (!selectedNail) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -674,7 +633,7 @@ export default function Gallery({
     );
   };
 
-  // ── Submit ────────────────────────────────────────────────────────────────
+  // ── Submit (thin wrapper — all logic in lib/booking/submitBooking.ts) ─────
   const handleConfirmBooking = async () => {
     const {
       data: { session },
@@ -695,295 +654,26 @@ export default function Gallery({
       return;
     }
 
-    const currentUserId = session.user.id;
-    const ig = cleanIg(igUsername);
-
-    const newErrors: Record<string, string> = {};
-
-    if (selectedServices.length === 0)
-      newErrors.services = "Please select at least one service.";
-    if (!selectedDate) newErrors.date = "Please select a date.";
-    if (!selectedTime) newErrors.time = "Please select a time.";
-    if (
-      selectedServices.some((s) => s.slug === "custom") &&
-      (!customImage || customImage.length === 0)
-    )
-      newErrors.customImage = "Please upload an inspiration photo.";
-    if (!ig) newErrors.igUsername = "Please enter your Instagram username.";
-    else if (!IG_RE.test(ig))
-      newErrors.igUsername =
-        "Use only letters, numbers, periods and underscores (max 30).";
-    if (!agreeToTerms)
-      newErrors.terms = "Please agree to the terms and conditions.";
-
-    if (!igConfirmed) {
-      newErrors.igConfirmed =
-        "Please confirm your Instagram account is legit and active.";
-    }
-
-    // Limit primary images
-    if (customImage && customImage.length > 3) {
-      newErrors.customImage = "You can upload up to 3 inspiration photos.";
-    }
-
-    const seen = new Set<string>();
-    if (ig) seen.add(ig.toLowerCase());
-
-    // Additional clients validation
-    clients.forEach((client, index) => {
-      const cIg = cleanIg(client.ig_username);
-      if (cIg) {
-        const key = cIg.toLowerCase();
-        if (seen.has(key)) {
-          newErrors[`client_${client.id}_ig`] =
-            `This Instagram username is already used.`;
-        } else {
-          seen.add(key);
-        }
-      }
-      if (!cIg) {
-        newErrors[`client_${client.id}_ig`] =
-          `Client ${index + 2}: Instagram username required.`;
-      } else if (!IG_RE.test(cIg)) {
-        newErrors[`client_${client.id}_ig`] =
-          `Client ${index + 2}: Invalid Instagram handle.`;
-      }
-
-      if (client.services.length === 0) {
-        newErrors[`client_${client.id}_svc`] =
-          `Client ${index + 2}: Please select at least one service.`;
-      }
-
-      if (client.services.includes("collection") && !client.design_id) {
-        newErrors[`client_${client.id}_design`] =
-          `Client ${index + 2}: Please choose a collection set.`;
-      }
-
-      if (client.services.includes("custom")) {
-        if (!client.custom_image || client.custom_image.length === 0) {
-          newErrors[`client_${client.id}_img`] =
-            `Client ${index + 2}: Inspiration photo required.`;
-        } else if (client.custom_image.length > 3) {
-          newErrors[`client_${client.id}_img`] =
-            `Client ${index + 2}: You can upload up to 3 photos.`;
-        }
-      }
-    });
-
-    if (clients.length > 2) {
-      newErrors.clients = "You can book up to 3 clients in one booking.";
-    }
-
-    setErrors(newErrors);
-
-    if (Object.keys(newErrors).length > 0) {
-      return showValidationError(Object.values(newErrors)[0]);
-    }
-
     setIsSubmitting(true);
-
     try {
-      const wantsCustomImage = selectedServices.some(
-        (s) => s.slug === "custom",
-      );
-      const uploadedImageUrls: Record<string, string[]> = {};
-
-      // Upload primary client images
-      if (wantsCustomImage && customImage && customImage.length > 0) {
-        uploadedImageUrls.primary = [];
-        for (const file of customImage) {
-          const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-          const path = `${currentUserId}/${crypto.randomUUID()}.${ext}`;
-          const { error: uploadError } = await supabase.storage
-            .from("custom-inspirations")
-            .upload(path, file, { cacheControl: "3600", upsert: false });
-          if (uploadError) throw uploadError;
-          const { data: signed, error: signErr } = await supabase.storage
-            .from("custom-inspirations")
-            .createSignedUrl(path, 60 * 60 * 24 * 30);
-          if (signErr) throw signErr;
-          uploadedImageUrls.primary.push(signed.signedUrl);
-        }
-      }
-
-      // Upload additional client images
-      for (const client of clients) {
-        if (
-          client.services.includes("custom") &&
-          client.custom_image &&
-          client.custom_image.length > 0
-        ) {
-          uploadedImageUrls[client.id] = [];
-          for (const file of client.custom_image) {
-            const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-            const path = `${currentUserId}/${crypto.randomUUID()}.${ext}`;
-            const { error: uploadError } = await supabase.storage
-              .from("custom-inspirations")
-              .upload(path, file, { cacheControl: "3600", upsert: false });
-            if (uploadError) throw uploadError;
-            const { data: signed, error: signErr } = await supabase.storage
-              .from("custom-inspirations")
-              .createSignedUrl(path, 60 * 60 * 24 * 30);
-            if (signErr) throw signErr;
-            uploadedImageUrls[client.id].push(signed.signedUrl);
-          }
-        }
-      }
-
-      const { data: booking, error: dbError } = await supabase
-        .from("bookings")
-        .insert({
-          user_id: currentUserId,
-          date: selectedDate,
-          time: selectedTime,
-          notes,
-          ig_username: ig,
-          agreed_to_terms: true,
-        })
-        .select()
-        .single();
-
-      if (dbError) {
-        console.error("bookings insert failed:", dbError);
-        throw dbError;
-      }
-
-      const hasCustomSelected = selectedServices.some(
-        (s) => s.slug === "custom",
-      );
-
-      // Build one row per image (or a single row when no images)
-      const buildRows = (
-        service: Service,
-        designId: string | null,
-        urls: string[] | undefined,
-        clientIg: string,
-        label: string,
-      ) => {
-        const finalUrls =
-          service.slug === "bespoke" &&
-          hasCustomSelected &&
-          urls &&
-          urls.length > 0
-            ? urls
-            : [null];
-        return finalUrls.map((url) => ({
-          booking_id: booking.id,
-          service_id: service.id,
-          design_id: designId,
-          custom_image_url: url,
-          ig_username: clientIg,
-          client_label: label,
-        }));
-      };
-
-      const primaryServices = selectedServices
-        .filter((s) => !s.parent_id)
-        .flatMap((service) =>
-          buildRows(
-            service,
-            service.slug === "bespoke" && selectedDesign
-              ? selectedDesign.id
-              : null,
-            service.slug === "bespoke" ? uploadedImageUrls.primary : undefined,
-            cleanIg(igUsername),
-            "Client 1",
-          ),
-        );
-
-      const galleryChild = services.find((s) => s.slug === "gallery-selection");
-      const serviceByKey = (key: ClientServiceChoice): Service | undefined => {
-        if (key === "custom") return services.find((s) => s.slug === "custom");
-        if (key === "removal")
-          return services.find((s) => s.slug === "removal");
-        return services.find((s) => s.slug === "bespoke");
-      };
-
-      const additionalServices = clients.flatMap<{
-        booking_id: string;
-        service_id: string;
-        design_id: string | null;
-        custom_image_url: string | null;
-        ig_username: string;
-        client_label: string;
-      }>((client, index) => {
-        const label = `Client ${index + 2}`;
-        const rows: Array<{
-          booking_id: string;
-          service_id: string;
-          design_id: string | null;
-          custom_image_url: string | null;
-          ig_username: string;
-          client_label: string;
-        }> = [];
-
-        for (const svcChoice of client.services) {
-          const svc = serviceByKey(svcChoice);
-          if (!svc) continue;
-
-          if (svcChoice === "collection") {
-            // bespoke + gallery-selection
-            rows.push({
-              booking_id: booking.id,
-              service_id: svc.id,
-              design_id: client.design_id,
-              custom_image_url: null,
-              ig_username: cleanIg(client.ig_username),
-              client_label: label,
-            });
-            if (galleryChild) {
-              rows.push({
-                booking_id: booking.id,
-                service_id: galleryChild.id,
-                design_id: client.design_id,
-                custom_image_url: null,
-                ig_username: cleanIg(client.ig_username),
-                client_label: label,
-              });
-            }
-          } else if (svcChoice === "custom") {
-            const urls = uploadedImageUrls[client.id] ?? [];
-            const finalUrls = urls.length > 0 ? urls : [null];
-            for (const url of finalUrls) {
-              rows.push({
-                booking_id: booking.id,
-                service_id: svc.id,
-                design_id: null,
-                custom_image_url: url,
-                ig_username: cleanIg(client.ig_username),
-                client_label: label,
-              });
-            }
-          } else if (svcChoice === "removal") {
-            rows.push({
-              booking_id: booking.id,
-              service_id: svc.id,
-              design_id: null,
-              custom_image_url: null,
-              ig_username: cleanIg(client.ig_username),
-              client_label: label,
-            });
-          }
-        }
-
-        return rows;
+      const result = await submitBooking({
+        userId: session.user.id,
+        services,
+        selectedServices,
+        selectedDesign,
+        selectedDate,
+        selectedTime,
+        notes,
+        igUsername,
+        customImage,
+        clients,
+        igConfirmed,
+        agreeToTerms,
       });
 
-      const bookingServicesData = [...primaryServices, ...additionalServices];
-
-      const { data: insertedServices, error: junctionError } = await supabase
-        .from("booking_services")
-        .insert(bookingServicesData)
-        .select();
-
-      if (junctionError) {
-        await supabase.from("bookings").delete().eq("id", booking.id);
-        throw junctionError;
-      }
-
-      if (!insertedServices || insertedServices.length === 0) {
-        await supabase.from("bookings").delete().eq("id", booking.id);
-        throw new Error("Booking was saved but no services were attached.");
+      if (!result.ok) {
+        setErrors(result.errors);
+        return showValidationError(Object.values(result.errors)[0]);
       }
 
       resetBooking();
@@ -1048,7 +738,6 @@ export default function Gallery({
     .map((s) => s.slug);
 
   let bookingHeaderTitle = "Choose a service to book";
-
   if (
     selectedTopLevelSlugs.includes("bespoke") &&
     selectedTopLevelSlugs.includes("removal")
@@ -1059,6 +748,7 @@ export default function Gallery({
   } else if (selectedTopLevelSlugs.includes("removal")) {
     bookingHeaderTitle = "Nail Removal";
   }
+
   const isFormScreen =
     bookingScreen === "Form" ||
     selectedDesign !== null ||
@@ -1069,16 +759,14 @@ export default function Gallery({
   const step = showSelectionScreen || showBespokeSelection ? 1 : 2;
   const slotText = formatSlot(selectedDate, selectedTime);
 
-  // ───────────────────────────────────────────────────────────────────────────
-  // Render
-  // ───────────────────────────────────────────────────────────────────────────
+  // ── Render ────────────────────────────────────────────────────────────────
   return (
     <div className="py-12 sm:py-16 lg:py-24 px-4 sm:px-6 lg:px-10 xl:px-16 max-w-[1600px] mx-auto relative">
       <Portal>
         <ToastUI notice={notice} />
       </Portal>
 
-      {/* FLOATING GALLERY BANNER */}
+      {/* Floating banners */}
       {pendingServices.length > 0 && (
         <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 left-1/2 -translate-x-1/2 z-[9990] w-[calc(100vw-2rem)] sm:w-auto sm:max-w-[90vw] animate-in slide-in-from-bottom-5 fade-in duration-300">
           <div className="bg-[#1A1A1A] border border-[#FF007F]/50 text-white px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl sm:rounded-full shadow-[0_0_40px_rgba(255,0,127,0.3)] flex items-center gap-3 sm:gap-4">
@@ -1105,7 +793,6 @@ export default function Gallery({
         </div>
       )}
 
-      {/* BOOKING IN PROGRESS BAR */}
       {isPanelMinimized && hasDraft && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[9990] w-[calc(100vw-2rem)] sm:w-auto sm:max-w-[90vw] animate-in slide-in-from-top-4 fade-in duration-300">
           <div className="bg-[#1A1A1A] border border-[#FF007F]/50 text-white p-2.5 sm:pl-3 sm:pr-3 rounded-2xl sm:rounded-full shadow-[0_0_40px_rgba(255,0,127,0.3)] flex items-center gap-2 sm:gap-3">
@@ -1167,7 +854,7 @@ export default function Gallery({
         </div>
       )}
 
-      {/* CONFIRMATION DIALOGS */}
+      {/* Confirm dialogs */}
       {confirmChangeDesign && (
         <ConfirmDialog
           icon="alert"
@@ -1238,13 +925,11 @@ export default function Gallery({
       {showPendingConfirm && (
         <ConfirmDialog
           tone="danger"
-          icon="X"
+          icon="close"
           title="Cancel pending booking?"
           confirmLabel="Yes, cancel"
           cancelLabel="Keep booking"
-          onCancel={() => {
-            setShowPendingConfirm(false);
-          }}
+          onCancel={() => setShowPendingConfirm(false)}
           onConfirm={() => {
             resetBooking();
             setPendingServices([]);
@@ -1261,9 +946,7 @@ export default function Gallery({
           title="Discard this booking?"
           confirmLabel="Yes, discard"
           cancelLabel="Keep booking"
-          onCancel={() => {
-            setShowCancelConfirm(false);
-          }}
+          onCancel={() => setShowCancelConfirm(false)}
           onConfirm={() => {
             resetBooking();
             setPendingServices([]);
@@ -1287,7 +970,7 @@ export default function Gallery({
         </ConfirmDialog>
       )}
 
-      {/* BOOKING SLIDE-OVER */}
+      {/* Booking slide-over */}
       {isBookingVisible && (
         <Portal>
           <div
@@ -1332,370 +1015,52 @@ export default function Gallery({
                     aria-label="Close booking"
                     className={`shrink-0 p-2 text-gray-400 hover:text-white transition-colors rounded-full hover:bg-white/5 ${ring}`}
                   >
-                    <X className={`text-white`} />
+                    <Icon name="close" className="text-white" />
                   </button>
                 </div>
                 <div className="flex gap-1.5 mt-4" aria-hidden="true">
                   <span className="h-1 flex-1 rounded-full bg-[#FF007F]" />
                   <span
-                    className={`h-1 flex-1 rounded-full transition-colors ${step === 2 ? "bg-[#FF007F]" : "bg-white/10"}`}
+                    className={`h-1 flex-1 rounded-full transition-colors ${
+                      step === 2 ? "bg-[#FF007F]" : "bg-white/10"
+                    }`}
                   />
                 </div>
               </div>
 
               {/* Scrollable content */}
               <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5">
-                {/* 1. SELECTION SCREEN */}
+                {/* 1. Selection screen */}
                 {showSelectionScreen && (
-                  <div className="flex flex-col gap-3 sm:gap-4">
-                    <p className="text-gray-400 text-sm">
-                      Select everything you'd like to book together.
-                    </p>
-
-                    {loadingServices ? (
-                      <div className="space-y-3" aria-busy="true">
-                        {[0, 1, 2].map((i) => (
-                          <div
-                            key={i}
-                            className="h-24 rounded-2xl bg-[#1A1A1A] border border-white/5 animate-pulse"
-                          />
-                        ))}
-                      </div>
-                    ) : services.length === 0 ? (
-                      <div className="text-center text-red-400 py-10 text-sm">
-                        No services are available right now.
-                      </div>
-                    ) : (
-                      services
-                        .filter(
-                          (s) =>
-                            !s.parent_id &&
-                            ["bespoke", "removal"].includes(s.slug),
-                        )
-                        .map((service) => {
-                          const isSelected = selectedServices.some(
-                            (s) => s.id === service.id,
-                          );
-                          const children = services.filter(
-                            (c) => c.parent_id === service.id,
-                          );
-                          const hasChildren = children.length > 0;
-                          const iconName = serviceIcon(service.slug);
-
-                          return (
-                            <div
-                              key={service.id}
-                              className={`rounded-2xl border transition-all ${
-                                isSelected
-                                  ? "border-[#FF007F] bg-[#FF007F]/5 shadow-[0_0_30px_rgba(255,0,127,0.12)]"
-                                  : "border-white/10 bg-[#1A1A1A] hover:border-white/20"
-                              }`}
-                            >
-                              <button
-                                type="button"
-                                onClick={() => toggleService(service)}
-                                aria-pressed={isSelected}
-                                className={`w-full flex items-center gap-4 p-4 sm:p-5 text-left rounded-2xl ${ring}`}
-                              >
-                                <span
-                                  className={`grid h-6 w-6 shrink-0 place-items-center rounded-md border transition-colors ${
-                                    isSelected
-                                      ? "bg-[#FF007F] border-[#FF007F] text-white"
-                                      : "border-gray-500"
-                                  }`}
-                                >
-                                  {isSelected && (
-                                    <Check size={14} strokeWidth={3} />
-                                  )}
-                                </span>
-                                {iconName && (
-                                  <span
-                                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
-                                      isSelected
-                                        ? "bg-[#FF007F]/20 text-[#FF007F]"
-                                        : "bg-white/5 text-gray-300"
-                                    }`}
-                                  >
-                                    <Icon name={iconName} size={20} />
-                                  </span>
-                                )}
-                                <span className="min-w-0">
-                                  <span className="block text-white font-bold text-base sm:text-lg">
-                                    {service.name}
-                                  </span>
-                                  {service.description && (
-                                    <span className="block text-xs sm:text-sm text-gray-400 mt-0.5">
-                                      {service.description}
-                                    </span>
-                                  )}
-                                </span>
-                              </button>
-
-                              {isSelected &&
-                                hasChildren &&
-                                !hasCustomSelected && (
-                                  <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-4 border-t border-white/10">
-                                    <p className="text-sm font-semibold text-white mb-3">
-                                      How would you like to choose your set?
-                                    </p>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
-                                      {children.map((child) => (
-                                        <button
-                                          key={child.id}
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            if (
-                                              child.slug === "gallery-selection"
-                                            ) {
-                                              const servicesToSave = [
-                                                ...selectedServices,
-                                              ];
-                                              if (
-                                                !servicesToSave.some(
-                                                  (s) => s.id === child.id,
-                                                )
-                                              )
-                                                servicesToSave.push(child);
-                                              setPendingServices(
-                                                servicesToSave,
-                                              );
-                                              resetBooking();
-                                              if (onScrollToGallery)
-                                                setTimeout(
-                                                  () => onScrollToGallery(),
-                                                  150,
-                                                );
-                                            } else {
-                                              requestCustom(child, true);
-                                            }
-                                          }}
-                                          className={`group flex items-center gap-3 py-3 px-3.5 rounded-xl border border-white/10 bg-black text-white text-sm font-semibold hover:border-[#FF007F]/60 hover:text-[#FF007F] transition-all text-left ${ring}`}
-                                        >
-                                          {child.slug === "custom" && (
-                                            <Icon name="palette" />
-                                          )}
-                                          {child.slug ===
-                                            "gallery-selection" && (
-                                            <Icon name="gallery" />
-                                          )}
-                                          {child.name}
-                                        </button>
-                                      ))}
-                                    </div>
-                                  </div>
-                                )}
-
-                              {isSelected &&
-                                hasChildren &&
-                                hasCustomSelected && (
-                                  <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
-                                    <p className="flex items-center gap-2 text-sm text-white">
-                                      <Check
-                                        size={16}
-                                        strokeWidth={3}
-                                        className="text-[#FF007F]"
-                                      />
-                                      Custom nail set selected
-                                    </p>
-                                    <button
-                                      onClick={() => {
-                                        setSelectedServices((prev) =>
-                                          prev.filter(
-                                            (s) => s.slug !== "custom",
-                                          ),
-                                        );
-                                        setCustomImage(null);
-                                      }}
-                                      className={`text-sm text-red-400 hover:text-red-300 rounded-md ${ring}`}
-                                    >
-                                      Remove
-                                    </button>
-                                  </div>
-                                )}
-                            </div>
-                          );
-                        })
-                    )}
-                  </div>
+                  <ServiceList
+                    services={services}
+                    selectedServices={selectedServices}
+                    matchBy="id"
+                    loading={loadingServices}
+                    hasCustomSelected={hasCustomSelected}
+                    onToggle={toggleService}
+                    onPickGallery={handlePickGallery}
+                    onPickCustom={requestCustom}
+                    onRemoveCustom={handleRemoveCustom}
+                  />
                 )}
 
-                {/* BESPOKE SELECTION SCREEN */}
+                {/* Bespoke selection screen */}
                 {showBespokeSelection && (
-                  <div className="flex flex-col gap-3 sm:gap-4">
-                    <p className="text-gray-400 text-sm">
-                      Select everything you'd like to book together.
-                    </p>
-
-                    {loadingServices ? (
-                      <div className="space-y-3" aria-busy="true">
-                        {[0, 1, 2].map((i) => (
-                          <div
-                            key={i}
-                            className="h-24 rounded-2xl bg-[#1A1A1A] border border-white/5 animate-pulse"
-                          />
-                        ))}
-                      </div>
-                    ) : services.length === 0 ? (
-                      <div className="text-center text-red-400 py-10 text-sm">
-                        No services are available right now.
-                      </div>
-                    ) : (
-                      services
-                        .filter(
-                          (s) =>
-                            !s.parent_id &&
-                            ["bespoke", "removal"].includes(s.slug),
-                        )
-                        .map((service) => {
-                          const isSelected = selectedServices.some(
-                            (s) => s.slug === service.slug,
-                          );
-                          const children = services.filter(
-                            (c) => c.parent_id === service.id,
-                          );
-                          const hasChildren = children.length > 0;
-                          const iconName = serviceIcon(service.slug);
-
-                          return (
-                            <div
-                              key={service.id}
-                              className={`rounded-2xl border transition-all ${
-                                isSelected
-                                  ? "border-[#FF007F] bg-[#FF007F]/5 shadow-[0_0_30px_rgba(255,0,127,0.12)]"
-                                  : "border-white/10 bg-[#1A1A1A] hover:border-white/20"
-                              }`}
-                            >
-                              <button
-                                type="button"
-                                onClick={() => toggleService(service)}
-                                aria-pressed={isSelected}
-                                className={`w-full flex items-center gap-4 p-4 sm:p-5 text-left rounded-2xl ${ring}`}
-                              >
-                                <span
-                                  className={`grid h-6 w-6 shrink-0 place-items-center rounded-md border transition-colors ${
-                                    isSelected
-                                      ? "bg-[#FF007F] border-[#FF007F] text-white"
-                                      : "border-gray-500"
-                                  }`}
-                                >
-                                  {isSelected && (
-                                    <Check size={14} strokeWidth={3} />
-                                  )}
-                                </span>
-                                {iconName && (
-                                  <span
-                                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
-                                      isSelected
-                                        ? "bg-[#FF007F]/20 text-[#FF007F]"
-                                        : "bg-white/5 text-gray-300"
-                                    }`}
-                                  >
-                                    <Icon name={iconName} size={20} />
-                                  </span>
-                                )}
-                                <span className="min-w-0">
-                                  <span className="block text-white font-bold text-base sm:text-lg">
-                                    {service.name}
-                                  </span>
-                                  {service.description && (
-                                    <span className="block text-xs sm:text-sm text-gray-400 mt-0.5">
-                                      {service.description}
-                                    </span>
-                                  )}
-                                </span>
-                              </button>
-
-                              {isSelected &&
-                                hasChildren &&
-                                !hasCustomSelected && (
-                                  <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-4 border-t border-white/10">
-                                    <p className="text-sm font-semibold text-white mb-3">
-                                      How would you like to choose your set?
-                                    </p>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
-                                      {children.map((child) => (
-                                        <button
-                                          key={child.id}
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            if (
-                                              child.slug === "gallery-selection"
-                                            ) {
-                                              const servicesToSave = [
-                                                ...selectedServices,
-                                              ];
-                                              if (
-                                                !servicesToSave.some(
-                                                  (s) => s.id === child.id,
-                                                )
-                                              )
-                                                servicesToSave.push(child);
-                                              setPendingServices(
-                                                servicesToSave,
-                                              );
-                                              resetBooking();
-                                              if (onScrollToGallery)
-                                                setTimeout(
-                                                  () => onScrollToGallery(),
-                                                  150,
-                                                );
-                                            } else {
-                                              requestCustom(child);
-                                            }
-                                          }}
-                                          className={`group flex items-center gap-3 py-3 px-3.5 rounded-xl border border-white/10 bg-black text-white text-sm font-semibold hover:border-[#FF007F]/60 hover:text-[#FF007F] transition-all text-left ${ring}`}
-                                        >
-                                          {child.slug === "custom" && (
-                                            <Icon name="palette" />
-                                          )}
-                                          {child.slug ===
-                                            "gallery-selection" && (
-                                            <Icon name="gallery" />
-                                          )}
-                                          {child.name}
-                                        </button>
-                                      ))}
-                                    </div>
-                                  </div>
-                                )}
-
-                              {isSelected &&
-                                hasChildren &&
-                                hasCustomSelected && (
-                                  <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
-                                    <p className="flex items-center gap-2 text-sm text-white">
-                                      <Check
-                                        size={16}
-                                        strokeWidth={3}
-                                        className="text-[#FF007F]"
-                                      />
-                                      Custom nail set selected
-                                    </p>
-                                    <button
-                                      onClick={() => {
-                                        setSelectedServices((prev) =>
-                                          prev.filter(
-                                            (s) => s.slug !== "custom",
-                                          ),
-                                        );
-                                        setCustomImage(null);
-                                      }}
-                                      className={`text-sm text-red-400 hover:text-red-300 rounded-md ${ring}`}
-                                    >
-                                      Remove
-                                    </button>
-                                  </div>
-                                )}
-                            </div>
-                          );
-                        })
-                    )}
-                  </div>
+                  <ServiceList
+                    services={services}
+                    selectedServices={selectedServices}
+                    matchBy="slug"
+                    loading={loadingServices}
+                    hasCustomSelected={hasCustomSelected}
+                    onToggle={toggleService}
+                    onPickGallery={handlePickGallery}
+                    onPickCustom={requestCustom}
+                    onRemoveCustom={handleRemoveCustom}
+                  />
                 )}
 
-                {/* 2. FORM SCREEN */}
+                {/* 2. Form screen */}
                 {showFormScreen && (
                   <>
                     <section className="rounded-2xl border border-white/10 bg-[#1A1A1A] p-4 space-y-4">
@@ -1722,10 +1087,9 @@ export default function Gallery({
                               className="w-16 h-20 object-cover rounded-xl shrink-0 border border-white/10"
                             />
                             <div className="min-w-0">
-                              <p className={`text-white font-bold truncate`}>
+                              <p className="text-white font-bold truncate">
                                 {selectedDesign.title}
                               </p>
-
                               <p className="text-xs text-gray-400 mt-0.5">
                                 From the gallery
                               </p>
@@ -1757,10 +1121,10 @@ export default function Gallery({
                       </ul>
 
                       <button
-                        onClick={requestAddService}
+                        onClick={() => setBookingScreen("Selection")}
                         className={`inline-flex items-center gap-1.5 text-sm text-[#FF007F] hover:text-white transition-colors rounded-md ${ring}`}
                       >
-                        <Plus size={14} />
+                        <Icon name="plus" size={14} />
                         Add another service
                       </button>
                     </section>
@@ -1924,7 +1288,7 @@ export default function Gallery({
                         )}
                       </div>
 
-                      {/* ── ADDITIONAL CLIENTS ─────────────────────────────────────────────── */}
+                      {/* Additional clients */}
                       <section className="space-y-3">
                         <div className="flex items-center justify-between">
                           <h3 className={labelCls}>
@@ -1939,7 +1303,7 @@ export default function Gallery({
                             disabled={clients.length >= 2}
                             className={`inline-flex items-center gap-1 text-sm text-[#FF007F] hover:text-white transition-colors ${ring}`}
                           >
-                            <Plus size={14} />
+                            <Icon name="plus" size={14} />
                             {clients.length >= 1 && <span>Add client</span>}
                             {clients.length >= 2 && (
                               <span className="ml-1 text-xs text-gray-500">
@@ -1969,7 +1333,6 @@ export default function Gallery({
                                   </button>
                                 </div>
 
-                                {/* Instagram username */}
                                 <div>
                                   <label className="block text-xs font-semibold text-gray-400 mb-1.5">
                                     Instagram username
@@ -1998,12 +1361,10 @@ export default function Gallery({
                                       {errors[`client_${client.id}_ig`]}
                                     </p>
                                   )}
-                                  <div className={`relative`}>
+                                  <div className="relative">
                                     <label
                                       className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors mt-2 ${
-                                        errors[
-                                          `client_${client.id}_igConfirmed`
-                                        ]
+                                        errors[`client_${client.id}_igConfirmed`]
                                           ? "border-red-500 bg-red-500/5"
                                           : "border-white/10 bg-[#1A1A1A] hover:border-white/20"
                                       }`}
@@ -2026,21 +1387,14 @@ export default function Gallery({
                                         Instagram account.
                                       </span>
                                     </label>
-                                    {errors[
-                                      `client_${client.id}_igConfirmed`
-                                    ] && (
+                                    {errors[`client_${client.id}_igConfirmed`] && (
                                       <p className="text-xs text-red-400 mt-1.5">
-                                        {
-                                          errors[
-                                            `client_${client.id}_igConfirmed`
-                                          ]
-                                        }
+                                        {errors[`client_${client.id}_igConfirmed`]}
                                       </p>
                                     )}
                                   </div>
                                 </div>
 
-                                {/* Service choice */}
                                 <div>
                                   <label className="block text-xs font-semibold text-gray-400 mb-1.5">
                                     Service
@@ -2048,37 +1402,20 @@ export default function Gallery({
                                   <div className="grid grid-cols-3 gap-2">
                                     {(
                                       [
-                                        {
-                                          key: "collection",
-                                          label: "Collection",
-                                          icon: "gallery",
-                                        },
-                                        {
-                                          key: "custom",
-                                          label: "Custom",
-                                          icon: "palette",
-                                        },
-                                        {
-                                          key: "removal",
-                                          label: "Removal",
-                                          icon: "eraser",
-                                        },
+                                        { key: "collection", label: "Collection", icon: "gallery" },
+                                        { key: "custom", label: "Custom", icon: "palette" },
+                                        { key: "removal", label: "Removal", icon: "eraser" },
                                       ] as const
                                     ).map((opt) => {
-                                      const active = client.services.includes(
-                                        opt.key,
-                                      );
+                                      const active = client.services.includes(opt.key);
                                       return (
                                         <button
                                           key={opt.key}
                                           type="button"
                                           onClick={() => {
                                             const next = active
-                                              ? client.services.filter(
-                                                  (s) => s !== opt.key,
-                                                )
+                                              ? client.services.filter((s) => s !== opt.key)
                                               : [...client.services, opt.key];
-
                                             updateClient(client.id, {
                                               services: next,
                                               design_id:
@@ -2097,10 +1434,7 @@ export default function Gallery({
                                               : "border-white/10 bg-black text-gray-300 hover:border-white/20"
                                           }`}
                                         >
-                                          <Icon
-                                            name={opt.icon as IconName}
-                                            size={18}
-                                          />
+                                          <Icon name={opt.icon as IconName} size={18} />
                                           {opt.label}
                                         </button>
                                       );
@@ -2108,13 +1442,11 @@ export default function Gallery({
                                   </div>
                                 </div>
 
-                                {/* Chosen collection set */}
                                 {client.services.includes("collection") && (
                                   <div>
                                     <label className="block text-xs font-semibold text-gray-400 mb-1.5">
                                       Chosen collection set
                                     </label>
-
                                     {client.design_id ? (
                                       (() => {
                                         const chosen = images.find(
@@ -2170,7 +1502,6 @@ export default function Gallery({
                                   </div>
                                 )}
 
-                                {/* Custom images (only if this booking includes a custom service) */}
                                 {client.services.includes("custom") && (
                                   <div>
                                     <label className="block text-xs font-semibold text-gray-400 mb-1.5">
@@ -2180,20 +1511,17 @@ export default function Gallery({
                                     clientPreviews[client.id].length > 0 ? (
                                       <div className="space-y-2">
                                         <div className="grid grid-cols-3 gap-2">
-                                          {clientPreviews[client.id].map(
-                                            (url, i) => (
-                                              <img
-                                                key={i}
-                                                src={url}
-                                                alt={`Client ${index + 1} image ${i + 1}`}
-                                                className="w-full h-20 object-cover rounded-lg"
-                                              />
-                                            ),
-                                          )}
+                                          {clientPreviews[client.id].map((url, i) => (
+                                            <img
+                                              key={i}
+                                              src={url}
+                                              alt={`Client ${index + 1} image ${i + 1}`}
+                                              className="w-full h-20 object-cover rounded-lg"
+                                            />
+                                          ))}
                                         </div>
                                         <p className="text-xs text-gray-400">
-                                          {client.custom_image?.length ?? 0} of
-                                          3 images
+                                          {client.custom_image?.length ?? 0} of 3 images
                                         </p>
                                         <div className="flex gap-3">
                                           <label
@@ -2329,83 +1657,73 @@ export default function Gallery({
                 )}
               </div>
 
-              {/* Footer: selection screen */}
-              {showSelectionScreen &&
-                !loadingServices &&
-                services.length > 0 && (
-                  <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#1A1A1A]">
-                    <button
-                      onClick={() => {
-                        if (selectedServices.length === 0)
-                          return showValidationError(
-                            "Please select at least one service.",
-                          );
-
-                        const bespokeNeedsChoice =
-                          selectedServices.some((s) => s.slug === "bespoke") &&
-                          !selectedDesign &&
-                          !hasCustomSelected;
-
-                        setBookingScreen(
-                          bespokeNeedsChoice ? "BespokeSelection" : "Form",
+              {/* Footers */}
+              {showSelectionScreen && !loadingServices && services.length > 0 && (
+                <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#1A1A1A]">
+                  <button
+                    onClick={() => {
+                      if (selectedServices.length === 0)
+                        return showValidationError(
+                          "Please select at least one service.",
                         );
-                      }}
-                      className={`w-full py-3.5 text-sm ${btnPrimary}`}
-                    >
-                      {(() => {
-                        const EXCLUDED_SLUGS = ["gallery-selection", "custom"];
-                        const countable = selectedServices.filter(
-                          (s) => !EXCLUDED_SLUGS.includes(s.slug),
+                      const bespokeNeedsChoice =
+                        selectedServices.some((s) => s.slug === "bespoke") &&
+                        !selectedDesign &&
+                        !hasCustomSelected;
+                      setBookingScreen(
+                        bespokeNeedsChoice ? "BespokeSelection" : "Form",
+                      );
+                    }}
+                    className={`w-full py-3.5 text-sm ${btnPrimary}`}
+                  >
+                    {(() => {
+                      const EXCLUDED_SLUGS = ["gallery-selection", "custom"];
+                      const countable = selectedServices.filter(
+                        (s) => !EXCLUDED_SLUGS.includes(s.slug),
+                      );
+                      return countable.length > 0
+                        ? `Continue with ${countable.length} selected`
+                        : "Continue";
+                    })()}
+                  </button>
+                </div>
+              )}
+
+              {showBespokeSelection && !loadingServices && services.length > 0 && (
+                <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#1A1A1A]">
+                  <button
+                    onClick={() => {
+                      if (selectedServices.length === 0) {
+                        return showValidationError(
+                          "Please select at least one service.",
                         );
-                        return countable.length > 0
-                          ? `Continue with ${countable.length} selected`
-                          : "Continue";
-                      })()}
-                    </button>
-                  </div>
-                )}
-
-              {showBespokeSelection &&
-                !loadingServices &&
-                services.length > 0 && (
-                  <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#1A1A1A]">
-                    <button
-                      onClick={() => {
-                        if (selectedServices.length === 0) {
-                          return showValidationError(
-                            "Please select at least one service.",
-                          );
-                        }
-
-                        const bespokeNeedsChoice =
-                          selectedServices.some((s) => s.slug === "bespoke") &&
-                          !selectedDesign &&
-                          !hasCustomSelected;
-
-                        if (bespokeNeedsChoice) {
-                          return showValidationError(
-                            "Please choose a gallery set or upload a custom inspiration photo.",
-                          );
-                        }
-
-                        setBookingScreen("Form");
-                      }}
-                      className={`w-full py-3.5 text-sm ${btnPrimary}`}
-                    >
-                      {(() => {
-                        const EXCLUDED_SLUGS = ["gallery-selection", "custom"];
-                        const countable = selectedServices.filter(
-                          (s) => !EXCLUDED_SLUGS.includes(s.slug),
+                      }
+                      const bespokeNeedsChoice =
+                        selectedServices.some((s) => s.slug === "bespoke") &&
+                        !selectedDesign &&
+                        !hasCustomSelected;
+                      if (bespokeNeedsChoice) {
+                        return showValidationError(
+                          "Please choose a gallery set or upload a custom inspiration photo.",
                         );
-                        return countable.length > 0
-                          ? `Continue with ${countable.length} selected`
-                          : "Continue";
-                      })()}
-                    </button>
-                  </div>
-                )}
+                      }
+                      setBookingScreen("Form");
+                    }}
+                    className={`w-full py-3.5 text-sm ${btnPrimary}`}
+                  >
+                    {(() => {
+                      const EXCLUDED_SLUGS = ["gallery-selection", "custom"];
+                      const countable = selectedServices.filter(
+                        (s) => !EXCLUDED_SLUGS.includes(s.slug),
+                      );
+                      return countable.length > 0
+                        ? `Continue with ${countable.length} selected`
+                        : "Continue";
+                    })()}
+                  </button>
+                </div>
+              )}
 
-              {/* Footer: form screen */}
               {showFormScreen && (
                 <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#1A1A1A]">
                   {slotText && (
@@ -2431,7 +1749,7 @@ export default function Gallery({
         </Portal>
       )}
 
-      {/* TERMS & CONDITIONS MODAL */}
+      {/* Terms modal */}
       {showTerms && (
         <Portal>
           <div
@@ -2455,15 +1773,13 @@ export default function Gallery({
                   aria-label="Close terms"
                   className={`p-2 text-gray-400 hover:text-white rounded-full hover:bg-white/5 ${ring}`}
                 >
-                  <X size={20} />
+                  <Icon name="close" />
                 </button>
               </div>
 
               <div className="space-y-4 text-sm text-gray-300 leading-relaxed">
                 <section>
-                  <h3 className="font-bold text-white mb-1">
-                    1. Booking requests
-                  </h3>
+                  <h3 className="font-bold text-white mb-1">1. Booking requests</h3>
                   <p>
                     Submitting this form does not guarantee an appointment. All
                     bookings are requests and must be confirmed by our team via
@@ -2478,9 +1794,7 @@ export default function Gallery({
                   </p>
                 </section>
                 <section>
-                  <h3 className="font-bold text-white mb-1">
-                    3. Cancellations
-                  </h3>
+                  <h3 className="font-bold text-white mb-1">3. Cancellations</h3>
                   <p>
                     Please notify us at least 48 hours before your appointment
                     if you need to cancel or reschedule. Late cancellations may
@@ -2495,18 +1809,14 @@ export default function Gallery({
                   </p>
                 </section>
                 <section>
-                  <h3 className="font-bold text-white mb-1">
-                    5. Custom designs
-                  </h3>
+                  <h3 className="font-bold text-white mb-1">5. Custom designs</h3>
                   <p>
                     For custom sets, please upload your reference at least 24
                     hours before your appointment so we can prepare.
                   </p>
                 </section>
                 <section>
-                  <h3 className="font-bold text-white mb-1">
-                    6. Health & safety
-                  </h3>
+                  <h3 className="font-bold text-white mb-1">6. Health & safety</h3>
                   <p>
                     Please inform us of any allergies, skin conditions, or
                     sensitivities before your appointment.
@@ -2529,7 +1839,7 @@ export default function Gallery({
         </Portal>
       )}
 
-      {/* DETAILS MODAL (animated) */}
+      {/* Details modal */}
       {isDetailsVisible && (
         <Portal>
           <div
@@ -2541,7 +1851,6 @@ export default function Gallery({
               isDetailsShown ? "" : "pointer-events-none"
             }`}
           >
-            {/* Backdrop */}
             <div
               className={`absolute inset-0 bg-black/80 backdrop-blur-sm transition-opacity motion-reduce:transition-none ${
                 isDetailsShown
@@ -2551,7 +1860,6 @@ export default function Gallery({
               onClick={() => setSelectedNail(null)}
             />
 
-            {/* Panel */}
             <div
               className={`relative w-full sm:max-w-xl md:max-w-4xl xl:max-w-5xl max-h-[92dvh] bg-[#0A0A0A] border border-white/10 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row transform-gpu will-change-transform transition-all motion-reduce:transition-none ${
                 isDetailsShown
@@ -2564,7 +1872,7 @@ export default function Gallery({
                 aria-label="Close details"
                 className={`absolute top-3 right-3 sm:top-4 sm:right-4 z-10 p-2 bg-black/60 text-gray-300 hover:text-white rounded-full backdrop-blur-md ${ring}`}
               >
-                <X />
+                <Icon name="close" />
               </button>
 
               <div className="w-full md:w-1/2 h-56 sm:h-72 md:h-auto shrink-0 bg-[#1A1A1A] overflow-hidden">
@@ -2608,9 +1916,7 @@ export default function Gallery({
                     }}
                     className={`w-full py-3.5 text-sm shadow-[0_0_20px_rgba(255,0,127,0.3)] ${btnPrimary}`}
                   >
-                    {pickingForClientId
-                      ? `Assign this to client`
-                      : "Book this look"}
+                    {pickingForClientId ? `Assign this to client` : "Book this look"}
                   </button>
                 </div>
               </div>
@@ -2619,10 +1925,10 @@ export default function Gallery({
         </Portal>
       )}
 
-      {/* PAGE HEADER */}
+      {/* Page header */}
       <header className="flex flex-col items-center text-center mb-8 sm:mb-12">
         <span className="inline-flex items-center gap-2 rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-3 py-1 text-xs sm:text-sm font-semibold text-[#FF007F]">
-          <Sparkles className={`text-[#FF007F]`} />
+          <Icon name="sparkles" className="text-[#FF007F]" />
           Nail design gallery
         </span>
         <h1 className="cormorant-garamond-header text-white font-medium text-3xl sm:text-4xl lg:text-5xl pt-4 pb-3">
@@ -2634,45 +1940,20 @@ export default function Gallery({
         </p>
       </header>
 
-      {/* FILTER BAR */}
-      <section
-        aria-label="Filter designs"
-        className="w-full bg-white/[0.02] border border-white/10 p-4 sm:p-6 rounded-2xl sm:rounded-3xl mb-8 sm:mb-12"
-      >
-        <FilterDesign
+      {/* Filter bar — all in FilterDesign now */}
+      <FilterDesign
         itemImages={filteredImages}
         selectedItemFilters={selectedFilters}
-        showFilter= {showFilters}
+        showFilter={showFilters}
+        allShapes={allShapes}
+        allColors={allColors}
+        allDesigns={allDesigns}
         onClickSelectedFilters={() => setSelectedFilters([])}
         onClickShowFilters={() => setShowFilters((v) => !v)}
         onClickToggleFilter={toggleFilter}
-        />
+      />
 
-        <div
-          className={`${showFilters ? "grid" : "hidden"} sm:grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5 mt-4 sm:mt-6`}
-        >
-          <SearchableDropdown
-            title="Shape"
-            options={allShapes}
-            selected={selectedFilters}
-            onToggle={toggleFilter}
-          />
-          <SearchableDropdown
-            title="Color"
-            options={allColors}
-            selected={selectedFilters}
-            onToggle={toggleFilter}
-          />
-          <SearchableDropdown
-            title="Design"
-            options={allDesigns}
-            selected={selectedFilters}
-            onToggle={toggleFilter}
-          />
-        </div>
-      </section>
-
-      {/* GALLERY GRID / LOADING / ERROR / EMPTY */}
+      {/* Gallery grid */}
       {loadingDesigns ? (
         <div
           className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 lg:gap-8"
@@ -2687,12 +1968,9 @@ export default function Gallery({
           ))}
         </div>
       ) : designsError ? (
-        <div
-          role="alert"
-          className="max-w-md mx-auto py-12 sm:py-16 text-center px-4"
-        >
+        <div role="alert" className="max-w-md mx-auto py-12 sm:py-16 text-center px-4">
           <div className="w-14 h-14 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center mx-auto mb-4">
-            <CircleExclamationPoint size={28} />
+            <Icon name="alert" size={28} />
           </div>
           <h3 className="text-white text-lg sm:text-xl font-bold mb-1">
             We couldn't load the designs
@@ -2708,7 +1986,7 @@ export default function Gallery({
       ) : filteredImages.length === 0 ? (
         <div className="max-w-md mx-auto text-center py-12 sm:py-20 px-4">
           <div className="w-14 h-14 rounded-full bg-[#FF007F]/10 text-[#FF007F] flex items-center justify-center mx-auto mb-4">
-            <Search size={26} />
+            <Icon name="search" size={26} />
           </div>
           <h3 className="text-white text-xl sm:text-2xl font-bold mb-1">
             No designs found
@@ -2746,7 +2024,7 @@ export default function Gallery({
         </div>
       )}
 
-      {/* LOAD MORE */}
+      {/* Load more */}
       {!loadingDesigns && filteredImages.length > 0 && (
         <div className="flex flex-col items-center gap-3 mt-8 sm:mt-10">
           <p className="text-xs sm:text-sm text-gray-500">
@@ -2790,7 +2068,7 @@ export default function Gallery({
         </div>
       )}
 
-      {/* CUSTOM DESIGN BANNER */}
+      {/* Custom design banner */}
       <section className="relative overflow-hidden mt-12 sm:mt-16 border border-white/10 bg-[#1A1A1A] rounded-2xl sm:rounded-3xl p-6 sm:p-8 lg:p-10 gloss-border shadow-dark-card">
         <div
           aria-hidden="true"
@@ -2817,7 +2095,3 @@ export default function Gallery({
     </div>
   );
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Searchable Dropdown
-// ─────────────────────────────────────────────────────────────────────────────

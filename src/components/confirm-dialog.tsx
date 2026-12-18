@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
 import type { IconName } from "@/types/icons";
-import { scrollGuard } from "@/helpers/scroll-guard";
+import { scrollGuard } from "@/utils/scroll-guard";
 import { Icon } from "./ui/icon";
 import { btnGhost, ring, btnPrimary } from "@/utils/tokens";
-import { Portal } from "@/helpers/portal";
+import { Portal } from "@/components/ui/portal";
 
 export function ConfirmDialogInner({
   tone = "brand",

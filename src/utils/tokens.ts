@@ -52,5 +52,3 @@ export const getStatusBadge = (status: string) => {
 };
 
 
-export const cleanIg = (value?: string | null) =>
-  (value ?? "").trim().replace(/^@+/, "");
