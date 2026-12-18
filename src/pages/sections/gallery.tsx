@@ -21,9 +21,9 @@ import { listServices } from "../../api/services";
 // Hook & Helpers
 import { useModalAnimation } from "@/hooks/useModalAnimation";
 import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
-import { scrollGuard } from "@/helpers/scrollGuard";
+import { scrollGuard } from "@/helpers/scroll-guard";
 import { Portal } from "@/helpers/portal";
-import { SearchableDropdown } from "@/helpers/searchableDropdown";
+import { SearchableDropdown } from "@/helpers/searchable-dropdown";
 
 // Interfaces & Types
 import type { Service } from "@/interfaces/service";
@@ -42,7 +42,6 @@ import {
   fieldCls,
   igCls,
 } from "../../utils/tokens";
-import { ICON_BY_NAME } from "../../utils/icons";
 import { cleanIg } from "../../utils/tokens";
 import type { IconName } from "@/types/icons";
 import {
@@ -54,218 +53,19 @@ import {
   Sparkles,
 } from "lucide-react";
 import FilterDesign from "@/components/filter/filter-designs";
-
-function Icon({
-  name,
-  size = 20,
-  strokeWidth = 2,
-  className = "",
-}: {
-  name: string;
-  size?: number;
-  strokeWidth?: number;
-  className?: string;
-}) {
-  const Comp = ICON_BY_NAME[name];
-  return (
-    <Comp
-      size={size}
-      strokeWidth={strokeWidth}
-      className={`shrink-0 ${className}`}
-    />
-  );
-}
-
-const serviceIcon = (slug: string): IconName | null => {
-  const s = slug.toLowerCase();
-  if (s === "bespoke") return "sparkles";
-  if (s === "removal") return "eraser";
-  return null;
-};
+import { Icon, serviceIcon } from "@/components/ui/icon";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { ChipGroup } from "@/components/ui/chip-group";
+import { formatSlot } from "@/utils/date";
+import { IG_RE } from "@/utils/ig";
+import { mapDesign } from "@/helpers/map-design";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Hooks & helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
 
-const mapDesign = (d: {
-  id: string;
-  image_url: string;
-  title: string;
-  description: string;
-  shape: string;
-  colors: string[];
-  designs: string[];
-}): NailData => ({
-  id: d.id,
-  img: d.image_url,
-  title: d.title,
-  description: d.description,
-  shape: d.shape,
-  colors: d.colors,
-  designs: d.designs,
-});
 
-const formatSlot = (date: string, time: string) => {
-  if (!date) return "";
-  const d = /^\d{4}-\d{2}-\d{2}$/.test(date)
-    ? new Date(date + "T00:00:00").toLocaleDateString("en-US", {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-      })
-    : date;
-  return time ? `${d} at ${time}` : d;
-};
-const IG_RE = /^[A-Za-z0-9._]{1,30}$/;
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Small presentational components
-// ─────────────────────────────────────────────────────────────────────────────
-
-function ConfirmDialogInner({
-  tone = "brand",
-  icon,
-  title,
-  children,
-  preview,
-  confirmLabel,
-  cancelLabel,
-  onConfirm,
-  onCancel,
-  footerAction,
-}: {
-  tone?: "brand" | "danger";
-  icon: IconName;
-  title: string;
-  children: ReactNode;
-  preview?: { img: string; label: string; name: string; faded?: boolean };
-  confirmLabel: string;
-  cancelLabel: string;
-  onConfirm: () => void;
-  onCancel: () => void;
-  footerAction?: ReactNode;
-}) {
-  const panelRef = useRef<HTMLDivElement>(null);
-  const danger = tone === "danger";
-
-  useEffect(() => {
-    panelRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCancel();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onCancel]);
-
-  return (
-    <div
-      {...scrollGuard}
-      role="alertdialog"
-      aria-modal="true"
-      aria-label={title}
-      className="fixed inset-0 z-[10001] flex items-end sm:items-center justify-center sm:p-4"
-    >
-      <div
-        className="absolute inset-0 bg-black/80 backdrop-blur-sm"
-        onClick={onCancel}
-      />
-      <div
-        ref={panelRef}
-        tabIndex={-1}
-        className="relative w-full sm:max-w-md xl:max-w-lg max-h-[92dvh] overflow-y-auto bg-[#1A1A1A] border border-white/10 rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 xl:p-8 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl text-center outline-none animate-in slide-in-from-bottom-8 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200"
-      >
-        <div
-          className={`w-14 h-14 rounded-full flex items-center justify-center mb-4 mx-auto ${
-            danger
-              ? "bg-red-500/10 text-red-500"
-              : "bg-[#FF007F]/10 text-[#FF007F]"
-          }`}
-        >
-          <Icon name={icon} size={28} />
-        </div>
-        <h3 className="text-lg sm:text-xl font-bold text-white mb-2">
-          {title}
-        </h3>
-        <p className="text-sm text-gray-400 mb-5 leading-relaxed">{children}</p>
-
-        {preview && (
-          <div className="flex items-center gap-4 bg-white/5 p-3 rounded-xl border border-white/10 mb-5 text-left">
-            <img
-              src={preview.img}
-              alt=""
-              className={`w-14 h-[4.5rem] sm:w-16 sm:h-20 object-cover rounded-lg shrink-0 ${
-                preview.faded ? "opacity-70" : ""
-              }`}
-            />
-            <div className="min-w-0">
-              <p
-                className={`text-xs font-semibold ${
-                  preview.faded ? "text-red-400" : "text-[#FF007F]"
-                }`}
-              >
-                {preview.label}
-              </p>
-              <p className="text-white font-bold text-sm sm:text-base truncate">
-                {preview.name}
-              </p>
-            </div>
-          </div>
-        )}
-
-        <div className="flex flex-col-reverse sm:flex-row gap-2 sm:gap-3">
-          <button
-            onClick={onCancel}
-            className={`flex-1 py-3 text-sm ${btnGhost}`}
-          >
-            {cancelLabel}
-          </button>
-          <button
-            onClick={onConfirm}
-            className={`flex-1 py-3 text-sm ${
-              danger
-                ? `rounded-xl bg-red-500 text-white font-bold hover:bg-red-600 active:scale-[0.98] transition-all ${ring}`
-                : btnPrimary
-            }`}
-          >
-            {confirmLabel}
-          </button>
-        </div>
-        {footerAction}
-      </div>
-    </div>
-  );
-}
-
-function ConfirmDialog(props: Parameters<typeof ConfirmDialogInner>[0]) {
-  return (
-    <Portal>
-      <ConfirmDialogInner {...props} />
-    </Portal>
-  );
-}
-
-function ChipGroup({ label, items }: { label: string; items?: string[] }) {
-  if (!items || items.length === 0) return null;
-  return (
-    <div>
-      <p className="text-sm font-semibold text-gray-400 mb-2">{label}</p>
-      <div className="flex flex-wrap gap-2">
-        {items.map((item) => (
-          <span
-            key={item}
-            className="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-xs sm:text-sm text-white"
-          >
-            {item}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Gallery

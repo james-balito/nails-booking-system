@@ -20,3 +20,15 @@ export const formatFullDate = (iso: string) =>
 export const fmt = (d: string, opts: Intl.DateTimeFormatOptions) =>
   parseDate(d).toLocaleDateString("en-US", opts);
 
+export const formatSlot = (date: string, time: string) => {
+  if (!date) return "";
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(date)
+    ? new Date(date + "T00:00:00").toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+      })
+    : date;
+  return time ? `${d} at ${time}` : d;
+};
+

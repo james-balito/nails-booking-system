@@ -29,3 +29,5 @@ export const to12Hour = (time24: string): string => {
 
 export const sortTimes = (list: string[]) =>
   [...list].sort((a, b) => toMinutes(a) - toMinutes(b));
+
+
