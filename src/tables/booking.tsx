@@ -1,6 +1,7 @@
 import type { Booking } from "../interfaces/booking";
 import type { ColumnDef } from "@/interfaces/data-table";
-import { getStatusBadge, cleanIg } from "@/utils/tokens";
+import { getStatusBadge } from "@/utils/tokens";
+import { cleanIg } from "@/utils/instagram";
 import { Eraser } from "lucide-react";
 
 export const BookingTable: {
