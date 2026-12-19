@@ -21,19 +21,23 @@ import { useModalAnimation } from "@/hooks/useModalAnimation";
 import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
 
 import { scrollGuard } from "@/utils/scroll-guard";
-import { btnPrimary, btnGhost, ring, labelCls, fieldCls, igCls } from "@/utils/tokens";
+import {
+  btnPrimary,
+  btnGhost,
+  ring,
+  labelCls,
+  fieldCls,
+  igCls,
+} from "@/utils/tokens";
 import { formatSlot } from "@/utils/date";
 import { mapDesign } from "@/utils/design";
 import { submitBooking } from "@/lib/booking/sublmit-booking";
 
 import type { Service } from "@/interfaces/service";
 import type { NailData, GalleryProps } from "@/interfaces/design";
-import type {
-  AdditionalClient,
-  BookingScreen,
-  Notice,
-} from "@/types/booking";
+import type { AdditionalClient, BookingScreen, Notice } from "@/types/booking";
 import type { IconName } from "@/types/icons";
+import TermsAndConditions from "@/components/booking/terms-&-conditions";
 
 export default function Gallery({
   bookingIntent,
@@ -93,10 +97,14 @@ export default function Gallery({
   const [igUsername, setIgUsername] = useState("");
   const [customImage, setCustomImage] = useState<File[] | null>(null);
   const [clients, setClients] = useState<AdditionalClient[]>([]);
-  const [pickingForClientId, setPickingForClientId] = useState<string | null>(null);
+  const [pickingForClientId, setPickingForClientId] = useState<string | null>(
+    null,
+  );
   const [igConfirmed, setIgConfirmed] = useState(false);
 
-  const [clientPreviews, setClientPreviews] = useState<Record<string, string[]>>({});
+  const [clientPreviews, setClientPreviews] = useState<
+    Record<string, string[]>
+  >({});
   const [customPreview, setCustomPreview] = useState<string[] | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -1364,7 +1372,9 @@ export default function Gallery({
                                   <div className="relative">
                                     <label
                                       className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors mt-2 ${
-                                        errors[`client_${client.id}_igConfirmed`]
+                                        errors[
+                                          `client_${client.id}_igConfirmed`
+                                        ]
                                           ? "border-red-500 bg-red-500/5"
                                           : "border-white/10 bg-[#1A1A1A] hover:border-white/20"
                                       }`}
@@ -1387,9 +1397,15 @@ export default function Gallery({
                                         Instagram account.
                                       </span>
                                     </label>
-                                    {errors[`client_${client.id}_igConfirmed`] && (
+                                    {errors[
+                                      `client_${client.id}_igConfirmed`
+                                    ] && (
                                       <p className="text-xs text-red-400 mt-1.5">
-                                        {errors[`client_${client.id}_igConfirmed`]}
+                                        {
+                                          errors[
+                                            `client_${client.id}_igConfirmed`
+                                          ]
+                                        }
                                       </p>
                                     )}
                                   </div>
@@ -1402,19 +1418,35 @@ export default function Gallery({
                                   <div className="grid grid-cols-3 gap-2">
                                     {(
                                       [
-                                        { key: "collection", label: "Collection", icon: "gallery" },
-                                        { key: "custom", label: "Custom", icon: "palette" },
-                                        { key: "removal", label: "Removal", icon: "eraser" },
+                                        {
+                                          key: "collection",
+                                          label: "Collection",
+                                          icon: "gallery",
+                                        },
+                                        {
+                                          key: "custom",
+                                          label: "Custom",
+                                          icon: "palette",
+                                        },
+                                        {
+                                          key: "removal",
+                                          label: "Removal",
+                                          icon: "eraser",
+                                        },
                                       ] as const
                                     ).map((opt) => {
-                                      const active = client.services.includes(opt.key);
+                                      const active = client.services.includes(
+                                        opt.key,
+                                      );
                                       return (
                                         <button
                                           key={opt.key}
                                           type="button"
                                           onClick={() => {
                                             const next = active
-                                              ? client.services.filter((s) => s !== opt.key)
+                                              ? client.services.filter(
+                                                  (s) => s !== opt.key,
+                                                )
                                               : [...client.services, opt.key];
                                             updateClient(client.id, {
                                               services: next,
@@ -1434,7 +1466,10 @@ export default function Gallery({
                                               : "border-white/10 bg-black text-gray-300 hover:border-white/20"
                                           }`}
                                         >
-                                          <Icon name={opt.icon as IconName} size={18} />
+                                          <Icon
+                                            name={opt.icon as IconName}
+                                            size={18}
+                                          />
                                           {opt.label}
                                         </button>
                                       );
@@ -1511,17 +1546,20 @@ export default function Gallery({
                                     clientPreviews[client.id].length > 0 ? (
                                       <div className="space-y-2">
                                         <div className="grid grid-cols-3 gap-2">
-                                          {clientPreviews[client.id].map((url, i) => (
-                                            <img
-                                              key={i}
-                                              src={url}
-                                              alt={`Client ${index + 1} image ${i + 1}`}
-                                              className="w-full h-20 object-cover rounded-lg"
-                                            />
-                                          ))}
+                                          {clientPreviews[client.id].map(
+                                            (url, i) => (
+                                              <img
+                                                key={i}
+                                                src={url}
+                                                alt={`Client ${index + 1} image ${i + 1}`}
+                                                className="w-full h-20 object-cover rounded-lg"
+                                              />
+                                            ),
+                                          )}
                                         </div>
                                         <p className="text-xs text-gray-400">
-                                          {client.custom_image?.length ?? 0} of 3 images
+                                          {client.custom_image?.length ?? 0} of
+                                          3 images
                                         </p>
                                         <div className="flex gap-3">
                                           <label
@@ -1658,71 +1696,75 @@ export default function Gallery({
               </div>
 
               {/* Footers */}
-              {showSelectionScreen && !loadingServices && services.length > 0 && (
-                <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#1A1A1A]">
-                  <button
-                    onClick={() => {
-                      if (selectedServices.length === 0)
-                        return showValidationError(
-                          "Please select at least one service.",
+              {showSelectionScreen &&
+                !loadingServices &&
+                services.length > 0 && (
+                  <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#1A1A1A]">
+                    <button
+                      onClick={() => {
+                        if (selectedServices.length === 0)
+                          return showValidationError(
+                            "Please select at least one service.",
+                          );
+                        const bespokeNeedsChoice =
+                          selectedServices.some((s) => s.slug === "bespoke") &&
+                          !selectedDesign &&
+                          !hasCustomSelected;
+                        setBookingScreen(
+                          bespokeNeedsChoice ? "BespokeSelection" : "Form",
                         );
-                      const bespokeNeedsChoice =
-                        selectedServices.some((s) => s.slug === "bespoke") &&
-                        !selectedDesign &&
-                        !hasCustomSelected;
-                      setBookingScreen(
-                        bespokeNeedsChoice ? "BespokeSelection" : "Form",
-                      );
-                    }}
-                    className={`w-full py-3.5 text-sm ${btnPrimary}`}
-                  >
-                    {(() => {
-                      const EXCLUDED_SLUGS = ["gallery-selection", "custom"];
-                      const countable = selectedServices.filter(
-                        (s) => !EXCLUDED_SLUGS.includes(s.slug),
-                      );
-                      return countable.length > 0
-                        ? `Continue with ${countable.length} selected`
-                        : "Continue";
-                    })()}
-                  </button>
-                </div>
-              )}
+                      }}
+                      className={`w-full py-3.5 text-sm ${btnPrimary}`}
+                    >
+                      {(() => {
+                        const EXCLUDED_SLUGS = ["gallery-selection", "custom"];
+                        const countable = selectedServices.filter(
+                          (s) => !EXCLUDED_SLUGS.includes(s.slug),
+                        );
+                        return countable.length > 0
+                          ? `Continue with ${countable.length} selected`
+                          : "Continue";
+                      })()}
+                    </button>
+                  </div>
+                )}
 
-              {showBespokeSelection && !loadingServices && services.length > 0 && (
-                <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#1A1A1A]">
-                  <button
-                    onClick={() => {
-                      if (selectedServices.length === 0) {
-                        return showValidationError(
-                          "Please select at least one service.",
+              {showBespokeSelection &&
+                !loadingServices &&
+                services.length > 0 && (
+                  <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#1A1A1A]">
+                    <button
+                      onClick={() => {
+                        if (selectedServices.length === 0) {
+                          return showValidationError(
+                            "Please select at least one service.",
+                          );
+                        }
+                        const bespokeNeedsChoice =
+                          selectedServices.some((s) => s.slug === "bespoke") &&
+                          !selectedDesign &&
+                          !hasCustomSelected;
+                        if (bespokeNeedsChoice) {
+                          return showValidationError(
+                            "Please choose a gallery set or upload a custom inspiration photo.",
+                          );
+                        }
+                        setBookingScreen("Form");
+                      }}
+                      className={`w-full py-3.5 text-sm ${btnPrimary}`}
+                    >
+                      {(() => {
+                        const EXCLUDED_SLUGS = ["gallery-selection", "custom"];
+                        const countable = selectedServices.filter(
+                          (s) => !EXCLUDED_SLUGS.includes(s.slug),
                         );
-                      }
-                      const bespokeNeedsChoice =
-                        selectedServices.some((s) => s.slug === "bespoke") &&
-                        !selectedDesign &&
-                        !hasCustomSelected;
-                      if (bespokeNeedsChoice) {
-                        return showValidationError(
-                          "Please choose a gallery set or upload a custom inspiration photo.",
-                        );
-                      }
-                      setBookingScreen("Form");
-                    }}
-                    className={`w-full py-3.5 text-sm ${btnPrimary}`}
-                  >
-                    {(() => {
-                      const EXCLUDED_SLUGS = ["gallery-selection", "custom"];
-                      const countable = selectedServices.filter(
-                        (s) => !EXCLUDED_SLUGS.includes(s.slug),
-                      );
-                      return countable.length > 0
-                        ? `Continue with ${countable.length} selected`
-                        : "Continue";
-                    })()}
-                  </button>
-                </div>
-              )}
+                        return countable.length > 0
+                          ? `Continue with ${countable.length} selected`
+                          : "Continue";
+                      })()}
+                    </button>
+                  </div>
+                )}
 
               {showFormScreen && (
                 <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#1A1A1A]">
@@ -1752,90 +1794,14 @@ export default function Gallery({
       {/* Terms modal */}
       {showTerms && (
         <Portal>
-          <div
-            {...scrollGuard}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Terms and conditions"
-            className="fixed inset-0 z-[10005] flex items-end sm:items-center justify-center sm:p-4"
-          >
-            <div
-              className="absolute inset-0 bg-black/80 backdrop-blur-sm"
-              onClick={() => setShowTerms(false)}
-            />
-            <div className="relative w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-[#1A1A1A] border border-white/10 rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl animate-in slide-in-from-bottom-8 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg sm:text-xl font-bold text-white">
-                  Terms & Conditions
-                </h2>
-                <button
-                  onClick={() => setShowTerms(false)}
-                  aria-label="Close terms"
-                  className={`p-2 text-gray-400 hover:text-white rounded-full hover:bg-white/5 ${ring}`}
-                >
-                  <Icon name="close" />
-                </button>
-              </div>
-
-              <div className="space-y-4 text-sm text-gray-300 leading-relaxed">
-                <section>
-                  <h3 className="font-bold text-white mb-1">1. Booking requests</h3>
-                  <p>
-                    Submitting this form does not guarantee an appointment. All
-                    bookings are requests and must be confirmed by our team via
-                    DM or email.
-                  </p>
-                </section>
-                <section>
-                  <h3 className="font-bold text-white mb-1">2. Deposits</h3>
-                  <p>
-                    A non-refundable deposit may be required to secure your
-                    slot. This will be communicated upon confirmation.
-                  </p>
-                </section>
-                <section>
-                  <h3 className="font-bold text-white mb-1">3. Cancellations</h3>
-                  <p>
-                    Please notify us at least 48 hours before your appointment
-                    if you need to cancel or reschedule. Late cancellations may
-                    forfeit your deposit.
-                  </p>
-                </section>
-                <section>
-                  <h3 className="font-bold text-white mb-1">4. Arrival</h3>
-                  <p>
-                    Please arrive on time. A grace period of 15 minutes applies;
-                    after that, your appointment may need to be rescheduled.
-                  </p>
-                </section>
-                <section>
-                  <h3 className="font-bold text-white mb-1">5. Custom designs</h3>
-                  <p>
-                    For custom sets, please upload your reference at least 24
-                    hours before your appointment so we can prepare.
-                  </p>
-                </section>
-                <section>
-                  <h3 className="font-bold text-white mb-1">6. Health & safety</h3>
-                  <p>
-                    Please inform us of any allergies, skin conditions, or
-                    sensitivities before your appointment.
-                  </p>
-                </section>
-              </div>
-
-              <button
-                onClick={() => {
-                  setAgreeToTerms(true);
-                  clearError("terms");
-                  setShowTerms(false);
-                }}
-                className={`mt-6 w-full py-3 text-sm ${btnPrimary}`}
-              >
-                Agree & close
-              </button>
-            </div>
-          </div>
+          <TermsAndConditions
+            onclickAgreeTerms={() => {
+              setAgreeToTerms(true);
+              clearError("terms");
+              setShowTerms(false);
+            }}
+            onclickShowTerms={() => setShowTerms(false)}
+          />
         </Portal>
       )}
 
@@ -1916,7 +1882,9 @@ export default function Gallery({
                     }}
                     className={`w-full py-3.5 text-sm shadow-[0_0_20px_rgba(255,0,127,0.3)] ${btnPrimary}`}
                   >
-                    {pickingForClientId ? `Assign this to client` : "Book this look"}
+                    {pickingForClientId
+                      ? `Assign this to client`
+                      : "Book this look"}
                   </button>
                 </div>
               </div>
@@ -1968,7 +1936,10 @@ export default function Gallery({
           ))}
         </div>
       ) : designsError ? (
-        <div role="alert" className="max-w-md mx-auto py-12 sm:py-16 text-center px-4">
+        <div
+          role="alert"
+          className="max-w-md mx-auto py-12 sm:py-16 text-center px-4"
+        >
           <div className="w-14 h-14 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center mx-auto mb-4">
             <Icon name="alert" size={28} />
           </div>
