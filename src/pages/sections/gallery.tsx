@@ -8,7 +8,6 @@ import BookingCalendar from "@/components/booking-calendar";
 import ServiceList from "@/components/booking/service-list";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Icon } from "@/components/ui/icon";
-import { ChipGroup } from "@/components/ui/chip-group";
 import { Portal } from "@/components/ui/portal";
 import { ToastUI } from "@/components/toast";
 import FilterDesign from "@/components/filter/filter-designs";
@@ -39,6 +38,8 @@ import type { AdditionalClient, BookingScreen, Notice } from "@/types/booking";
 import type { IconName } from "@/types/icons";
 import TermsAndConditions from "@/components/booking/terms-&-conditions";
 import DesignDetails from "@/components/design/design-details";
+import PageHeader from "@/components/page-header";
+import { Sparkles } from "lucide-react";
 
 export default function Gallery({
   bookingIntent,
@@ -1824,20 +1825,13 @@ export default function Gallery({
         </Portal>
       )}
 
-      {/* Page header */}
-      <header className="flex flex-col items-center text-center mb-8 sm:mb-12">
-        <span className="inline-flex items-center gap-2 rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-3 py-1 text-xs sm:text-sm font-semibold text-[#FF007F]">
-          <Icon name="sparkles" className="text-[#FF007F]" />
-          Nail design gallery
-        </span>
-        <h1 className="cormorant-garamond-header text-white font-medium text-3xl sm:text-4xl lg:text-5xl pt-4 pb-3">
-          The Glossx.Claw Collections
-        </h1>
-        <p className="leading-snug inter-subcaption text-[#F9FAFB]/60 text-sm sm:text-base max-w-xl lg:max-w-2xl">
-          Explore our latest handcrafted sets. Tap a look to see its details, or
-          book it straight away.
-        </p>
-      </header>
+      {/* Page Header */}
+      <PageHeader
+        icon={<Sparkles />}
+        header="Nail Design Gallery"
+        subHeader="The Glossx.Claw Collections"
+        description=" Explore our latest handcrafted sets. Tap a look to see its details, or book it straight away."
+      />
 
       {/* Filter bar — all in FilterDesign now */}
       <FilterDesign
