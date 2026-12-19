@@ -7,7 +7,7 @@ import type { NailData } from "@/interfaces/design";
 interface DesignDetailProps {
   nail: NailData | null;
   isDetailShown: boolean;
-  pickingForClientId: boolean;
+  pickingForClientId: string|null;
   onClose: () => void;
   onBook: () => void;
   reveal: (i: number) => { className: string; style: React.CSSProperties };
