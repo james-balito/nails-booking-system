@@ -1,4 +1,3 @@
-// src/features/booking/booking-form.tsx
 import type { NailData } from "@/interfaces/design";
 import type { IconName } from "@/types/icons";
 import { ring, labelCls, igCls, fieldCls } from "@/utils/tokens";
@@ -13,7 +12,7 @@ interface BookingFormProps {
   customPreview: string[] | null;
   clientPreviews: Record<string, string[]>;
   onScrollToGallery?: () => void;
-  notify: (n: Notice, ms?: number) => void;   
+  notify: (n: Notice, ms?: number) => void;
 }
 
 export default function BookingForm({
@@ -39,6 +38,8 @@ export default function BookingForm({
     setCustomImage,
     igUsername,
     setIgUsername,
+    igConfirmed,
+    setIgConfirmed,
     clients,
     addClient,
     removeClient,
@@ -50,11 +51,11 @@ export default function BookingForm({
     agreeToTerms,
     setAgreeToTerms,
     setShowTerms,
-    
   } = booking;
 
   return (
     <>
+      {/* ── Your booking ─────────────────────────────────────────────── */}
       <section className="rounded-2xl border border-white/10 bg-[#1A1A1A] p-4 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-sm font-semibold text-white">Your booking</h3>
@@ -113,6 +114,7 @@ export default function BookingForm({
         </button>
       </section>
 
+      {/* ── Date & time ──────────────────────────────────────────────── */}
       <section>
         <h3 className={labelCls}>Choose a date and time</h3>
         <div
@@ -140,6 +142,7 @@ export default function BookingForm({
         )}
       </section>
 
+      {/* ── Custom inspiration photos ────────────────────────────────── */}
       {needsCustomImage && (
         <section>
           <label htmlFor="inspo-upload" className={labelCls}>
@@ -222,7 +225,9 @@ export default function BookingForm({
         </section>
       )}
 
+      {/* ── Instagram + additional clients + notes + agreements ─────── */}
       <section className="space-y-4">
+        {/* Primary Instagram username */}
         <div>
           <label htmlFor="ig-username" className={labelCls}>
             Instagram username
@@ -332,38 +337,6 @@ export default function BookingForm({
                         {errors[`client_${client.id}_ig`]}
                       </p>
                     )}
-                    <div className="relative">
-                      <label
-                        className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors mt-2 ${
-                          errors[`client_${client.id}_igConfirmed`]
-                            ? "border-red-500 bg-red-500/5"
-                            : "border-white/10 bg-[#1A1A1A] hover:border-white/20"
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={client.ig_confirmed}
-                          onChange={(e) =>
-                            updateClient(client.id, {
-                              ig_confirmed: e.target.checked,
-                            })
-                          }
-                          className="mt-0.5 accent-[#FF007F] w-4 h-4 shrink-0"
-                        />
-                        <span className="text-xs sm:text-sm text-gray-300 leading-relaxed">
-                          I confirm this is a{" "}
-                          <strong className="text-white">
-                            legit and active
-                          </strong>{" "}
-                          Instagram account.
-                        </span>
-                      </label>
-                      {errors[`client_${client.id}_igConfirmed`] && (
-                        <p className="text-xs text-red-400 mt-1.5">
-                          {errors[`client_${client.id}_igConfirmed`]}
-                        </p>
-                      )}
-                    </div>
                   </div>
 
                   <div>
@@ -554,6 +527,7 @@ export default function BookingForm({
           )}
         </section>
 
+        {/* Special requests */}
         <div>
           <label htmlFor="notes" className={labelCls}>
             Special requests{" "}
@@ -569,7 +543,9 @@ export default function BookingForm({
           />
         </div>
 
-        <div className="pt-2">
+        {/* Agreements — two general checkboxes: terms + IG legit confirmation */}
+        <div className="pt-2 space-y-2">
+          {/* Terms & conditions */}
           <label
             className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
               errors.terms
@@ -605,6 +581,32 @@ export default function BookingForm({
           </label>
           {errors.terms && (
             <p className="text-xs text-red-400 mt-1.5">{errors.terms}</p>
+          )}
+
+          {/* Instagram accounts legit confirmation */}
+          <label
+            className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
+              errors.igConfirmed
+                ? "border-red-500 bg-red-500/5"
+                : "border-white/10 bg-[#1A1A1A] hover:border-white/20"
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={igConfirmed}
+              onChange={(e) => {
+                setIgConfirmed(e.target.checked);
+                if (e.target.checked) clearError("igConfirmed");
+              }}
+              className="mt-0.5 accent-[#FF007F] w-4 h-4 shrink-0"
+            />
+            <span className="text-xs sm:text-sm text-gray-300 leading-relaxed">
+              I confirm all Instagram accounts in this booking are{" "}
+              <strong className="text-white">legit and active</strong>.
+            </span>
+          </label>
+          {errors.igConfirmed && (
+            <p className="text-xs text-red-400 mt-1.5">{errors.igConfirmed}</p>
           )}
         </div>
       </section>

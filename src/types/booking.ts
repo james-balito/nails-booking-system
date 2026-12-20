@@ -17,7 +17,7 @@ export type AdditionalClient = {
   custom_image: File[] | null;
   design_id: string | null;
   services: ClientServiceChoice[];
-  ig_confirmed: boolean;
+  // ig_confirmed: boolean;
 };
 
 export type BookingScreen =

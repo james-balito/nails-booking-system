@@ -45,7 +45,7 @@ export function validateBooking(draft: BookingDraft): Record<string, string> {
     errors.terms = "Please agree to the terms and conditions.";
   if (!igConfirmed)
     errors.igConfirmed =
-      "Please confirm your Instagram account is legit and active.";
+      "Please confirm all Instagram accounts in this booking are legit and active.";
   if (customImage && customImage.length > 3)
     errors.customImage = "You can upload up to 3 inspiration photos.";
 

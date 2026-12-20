@@ -66,7 +66,8 @@ export function useBookingFlow({
     selectedDate ||
     selectedTime ||
     notes ||
-    (customImage && customImage.length > 0)
+    (customImage && customImage.length > 0) ||
+    clients.length > 0
   );
   const hasDraft =
     selectedDesign !== null || selectedServices.length > 0 || hasTypedData;
@@ -144,7 +145,6 @@ export function useBookingFlow({
           custom_image: null,
           design_id: null,
           services: ["collection"],
-          ig_confirmed: false,
         },
       ];
     });
@@ -270,8 +270,8 @@ export function useBookingFlow({
     setSelectedServices((prev) =>
       isRemoving
         ? prev.filter(
-          (s) => s.id !== service.id && !children.some((c) => c.id === s.id),
-        )
+            (s) => s.id !== service.id && !children.some((c) => c.id === s.id),
+          )
         : [...prev, service],
     );
   };
@@ -342,8 +342,14 @@ export function useBookingFlow({
   };
 
   // ── External intent (service section → gallery) ───────────────────────
+  // Called from the gallery page when another section (Services, Home, etc.)
+  // sends a booking intent. `resetBooking()` at the top clears all transient
+  // UI state — dialogs, pending services, minimized flag, etc. — so the
+  // switch below starts from a clean slate. The cases that set
+  // `selectedServices` (e.g., Custom) set the *initial* selection, not merge
+  // with anything pre-existing. If you change the reset behavior, revisit
+  // those branches.
   const applyIntent = (intent: BookingIntent) => {
-    // Clear all transient UI state first (dialogs, pending, minimized, etc.)
     resetBooking();
 
     const slug = intent.serviceSlug ?? intent.serviceName;
@@ -407,10 +413,19 @@ export function useBookingFlow({
 
       case "Custom": {
         const custom = services.find((s) => s.slug === "custom");
-        const parent = custom?.parent_id
+        if (!custom) {
+          notify({
+            tone: "error",
+            title: "Custom unavailable",
+            message: "Please try again.",
+          });
+          setScreen("Selection");
+          break;
+        }
+        const parent = custom.parent_id
           ? services.find((s) => s.id === custom.parent_id)
           : services.find((s) => s.slug === "bespoke");
-        setSelectedServices(parent && custom ? [parent, custom] : []);
+        setSelectedServices(parent ? [parent, custom] : [custom]);
         setScreen("Form");
         notify({
           tone: "success",
@@ -474,6 +489,9 @@ export function useBookingFlow({
     applyIntent,
     showValidationError,
     minimizeAndScrollToGallery,
+
+    // utilities
+    notify,
   };
 }
 

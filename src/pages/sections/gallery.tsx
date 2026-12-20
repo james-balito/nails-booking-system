@@ -1,198 +1,106 @@
-// src/pages/sections/gallery.tsx   (or wherever this file lives)
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+// src/pages/sections/gallery.tsx
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 
-import NailsCard from "@/components/nails-card";
-import ServiceList from "@/components/booking/service-list";
-import { ConfirmDialog } from "@/components/confirm-dialog";
+import ServiceList from "@/features/booking/service-list";
 import { Icon } from "@/components/ui/icon";
 import { Portal } from "@/components/ui/portal";
 import { ToastUI } from "@/components/toast";
 import FilterDesign from "@/components/filter/filter-designs";
+import PageHeader from "@/components/page-header";
 
-import { listDesigns } from "@/api/designs";
-import { listServices } from "@/api/services";
-import supabase from "@/config/supabaseClient";
+import DesignDetails from "@/features/design/design-details";
+import CustomDesignBanner from "@/features/design/custom-design-banner";
+import GalleryGrid from "@/features/design/gallery-grid";
+import LoadMore from "@/features/design/load-more";
+
+import BookingForm from "@/features/booking/booking-form";
+import TermsAndConditions from "@/features/booking/terms-&-conditions";
+import BookingPanelFooter from "@/features/booking/booking-panel-footer";
+import BookingPanelHeader from "@/features/booking/booking-panel-header";
+import FloatingBanners from "@/features/booking/floating-banner";
+import ConfirmDialogs from "@/features/booking/confirm-dialogs";
 
 import { useModalAnimation } from "@/hooks/useModalAnimation";
 import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
+import { useLocalToast } from "@/hooks/useLocalToast";
+import { useDesigns } from "@/hooks/useDesigns";
+import { useServices } from "@/hooks/useServices";
+import { useGalleryFilters } from "@/hooks/useGalleryFilters";
+import { useObjectUrls } from "@/hooks/useObjectUrls";
+import { useClientPreviews } from "@/hooks/useClientPreviews";
 
 import { scrollGuard } from "@/utils/scroll-guard";
-import {
-  btnPrimary,
-  btnGhost,
-  ring,
-} from "@/utils/tokens";
 import { formatSlot } from "@/utils/date";
-import { mapDesign } from "@/utils/design";
-import { submitBooking } from "@/lib/booking/sublmit-booking";
 
-import type { Service } from "@/interfaces/service";
+import { useBookingFlow } from "@/features/booking/hooks/useBookingFlow";
+import { useSubmitBooking } from "@/features/booking/hooks/useSubmitBooking";
+
 import type { NailData, GalleryProps } from "@/interfaces/design";
-import type { AdditionalClient, BookingScreen, Notice } from "@/types/booking";
-import TermsAndConditions from "@/components/booking/terms-&-conditions";
-import DesignDetails from "@/components/design/design-details";
-import PageHeader from "@/components/page-header";
-import { Sparkles } from "lucide-react";
-import BookingForm from "@/components/booking/booking-form";
-import CustomDesignBanner from "@/components/design/custom-design-banner";
+import type { Service } from "@/interfaces/service";
+import type { BookingFlow } from "@/features/booking/hooks/useBookingFlow";
 
 export default function Gallery({
   bookingIntent,
   onIntentHandled,
   onScrollToGallery,
 }: GalleryProps) {
-  const navigate = useNavigate();
-
-  // Gallery data
-  const [images, setImages] = useState<NailData[]>([]);
-  const [pendingDesignChange, setPendingDesignChange] =
-    useState<NailData | null>(null);
-  const [loadingDesigns, setLoadingDesigns] = useState(true);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [designsError, setDesignsError] = useState<string | null>(null);
+  // ── Data ──────────────────────────────────────────────────────────────
   const [reloadKey, setReloadKey] = useState(0);
+  const {
+    designs: images,
+    loading: loadingDesigns,
+    error: designsError,
+  } = useDesigns(reloadKey);
+  const { services, loading: loadingServices } = useServices();
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
-  // Services data
-  const [services, setServices] = useState<Service[]>([]);
-  const [loadingServices, setLoadingServices] = useState(true);
+  // ── Filters ───────────────────────────────────────────────────────────
+  const filters = useGalleryFilters(images);
 
-  // Filters
-  const [selectedFilters, setSelectedFilters] = useState<string[]>([]);
-  const [visibleCount, setVisibleCount] = useState(12);
-  const [showFilters, setShowFilters] = useState(false);
+  // ── Local UI: toast ───────────────────────────────────────────────────
+  const { notice, notify } = useLocalToast();
 
-  // Details modal
+  // ── Details modal ─────────────────────────────────────────────────────
   const [selectedNail, setSelectedNail] = useState<NailData | null>(null);
-
-  // Booking flow
-  const [bookingScreen, setBookingScreen] = useState<BookingScreen>(null);
-  const [selectedServices, setSelectedServices] = useState<Service[]>([]);
-  const [selectedDesign, setSelectedDesign] = useState<NailData | null>(null);
-  const [pendingServices, setPendingServices] = useState<Service[]>([]);
-  const [isPanelMinimized, setIsPanelMinimized] = useState(false);
-  const [pendingCustomService, setPendingCustomService] = useState<{
-    service: Service;
-    stay?: boolean;
-  } | null>(null);
-
-  // Notifications
-  const [notice, setNotice] = useState<Notice | null>(null);
-  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
-  const [showPendingConfirm, setShowPendingConfirm] = useState(false);
-  const [confirmChangeDesign, setConfirmChangeDesign] = useState(false);
-
-  // Terms
-  const [agreeToTerms, setAgreeToTerms] = useState(false);
-  const [showTerms, setShowTerms] = useState(false);
-
-  // Form fields
-  const [selectedDate, setSelectedDate] = useState("");
-  const [selectedTime, setSelectedTime] = useState("");
-  const [notes, setNotes] = useState("");
-  const [igUsername, setIgUsername] = useState("");
-  const [customImage, setCustomImage] = useState<File[] | null>(null);
-  const [clients, setClients] = useState<AdditionalClient[]>([]);
-  const [pickingForClientId, setPickingForClientId] = useState<string | null>(
-    null,
-  );
-  const [igConfirmed, setIgConfirmed] = useState(false);
-
-  const [clientPreviews, setClientPreviews] = useState<
-    Record<string, string[]>
-  >({});
-  const [customPreview, setCustomPreview] = useState<string[] | null>(null);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const gridRef = useRef<HTMLDivElement>(null);
-
-  // ── Helpers ────────────────────────────────────────────────────────────────
-  const notify = (n: Notice, ms = 3000) => {
-    if (noticeTimer.current) clearTimeout(noticeTimer.current);
-    setNotice(n);
-    noticeTimer.current = setTimeout(() => setNotice(null), ms);
-  };
-
-  useEffect(
-    () => () => {
-      if (noticeTimer.current) clearTimeout(noticeTimer.current);
-    },
-    [],
-  );
-
-  const showValidationError = (msg: string) =>
-    notify({ tone: "info", title: "Missing information", message: msg });
-
-  const clearError = (field: string) => {
-    setErrors((prev) => {
-      if (!(field in prev)) return prev;
-      const { [field]: _removed, ...rest } = prev;
-      return rest;
-    });
-  };
-
-  // Object URLs for previews
-  useEffect(() => {
-    const urls: Record<string, string[]> = {};
-    clients.forEach((c) => {
-      if (c.custom_image && c.custom_image.length > 0) {
-        urls[c.id] = c.custom_image.map((f) => URL.createObjectURL(f));
-      }
-    });
-    setClientPreviews(urls);
-    return () => Object.values(urls).flat().forEach(URL.revokeObjectURL);
-  }, [clients]);
-
-  useEffect(() => {
-    if (!customImage || customImage.length === 0) {
-      setCustomPreview(null);
-      return;
-    }
-    const urls = customImage.map((f) => URL.createObjectURL(f));
-    setCustomPreview(urls);
-    return () => urls.forEach(URL.revokeObjectURL);
-  }, [customImage]);
-
-  // ── Derived ───────────────────────────────────────────────────────────────
-  const isBookingOpen =
-    !isPanelMinimized && (bookingScreen !== null || selectedDesign !== null);
-  const hasTypedData = !!(
-    selectedDate ||
-    selectedTime ||
-    notes ||
-    (customImage && customImage.length > 0)
-  );
-  const hasDraft =
-    selectedDesign !== null || selectedServices.length > 0 || hasTypedData;
-  const hasCustomSelected = selectedServices.some((s) => s.slug === "custom");
-  const needsCustomImage = hasCustomSelected;
-
-  const { isVisible: isDetailsVisible, isShown: isDetailsShown } =
-    useModalAnimation(!!selectedNail, 220);
-  const { isVisible: isBookingVisible, isShown: isBookingShown } =
-    useModalAnimation(isBookingOpen, 300);
-
-  useLockBodyScroll(
-    isBookingVisible ||
-      isDetailsVisible ||
-      showPendingConfirm ||
-      !!pendingDesignChange ||
-      confirmChangeDesign ||
-      !!pendingCustomService ||
-      showCancelConfirm ||
-      showTerms,
-  );
-
   const lastNail = useRef<NailData | null>(null);
   useEffect(() => {
     if (selectedNail) lastNail.current = selectedNail;
   }, [selectedNail]);
   const nail = selectedNail ?? lastNail.current;
 
+  const { isVisible: isDetailsVisible, isShown: isDetailsShown } =
+    useModalAnimation(!!selectedNail, 220);
+
+  // ── Booking flow ──────────────────────────────────────────────────────
+  const booking = useBookingFlow({ services, notify, onScrollToGallery });
+  const { isVisible: isBookingVisible, isShown: isBookingShown } =
+    useModalAnimation(booking.isOpen, 300);
+
+  const handleConfirmBooking = useSubmitBooking({
+    notify,
+    resetBooking: booking.resetBooking,
+    setErrors: booking.setErrors,
+    setSubmitting: booking.setIsSubmitting,
+  });
+
+  // ── Previews (object URLs) ────────────────────────────────────────────
+  const customPreview = useObjectUrls(booking.customImage);
+  const clientPreviews = useClientPreviews(booking.clients);
+
+  // ── Body scroll lock when any modal is open ───────────────────────────
+  useLockBodyScroll(
+    isBookingVisible ||
+      isDetailsVisible ||
+      booking.showPendingConfirm ||
+      !!booking.pendingDesignChange ||
+      booking.confirmChangeDesign ||
+      !!booking.pendingCustomService ||
+      booking.showCancelConfirm ||
+      booking.showTerms,
+  );
+
+  // ── Reveal animation for details modal ────────────────────────────────
   const reveal = (i: number) => ({
     className: `transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
       isDetailsShown ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
@@ -200,417 +108,40 @@ export default function Gallery({
     style: { transitionDelay: isDetailsShown ? `${140 + i * 70}ms` : "0ms" },
   });
 
-  // ── Fetch designs + services ──────────────────────────────────────────────
+  // ── External booking intent from other sections ───────────────────────
   useEffect(() => {
-    let cancelled = false;
-    setLoadingDesigns(true);
-    setLoadingServices(true);
-    setDesignsError(null);
-    (async () => {
-      try {
-        const [designsData, servicesData] = await Promise.all([
-          listDesigns({ includeInactive: false, pageSize: 100 }),
-          listServices(),
-        ]);
-        if (cancelled) return;
-        setImages(designsData.data.map(mapDesign));
-        setServices(servicesData);
-      } catch (err: any) {
-        if (!cancelled) setDesignsError(err.message ?? "Failed to load data");
-      } finally {
-        if (!cancelled) {
-          setLoadingDesigns(false);
-          setLoadingServices(false);
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [reloadKey]);
-
-  useEffect(() => {
-    const handleFocus = () => {
-      if (!loadingDesigns) {
-        listDesigns({ includeInactive: false, pageSize: 100 })
-          .then(({ data }) => setImages(data.map(mapDesign)))
-          .catch(() => {});
-      }
-    };
-    window.addEventListener("focus", handleFocus);
-    return () => window.removeEventListener("focus", handleFocus);
-  }, [loadingDesigns]);
-
-  // ── Booking helpers ───────────────────────────────────────────────────────
-  const addClient = () => {
-    setClients((prev) => {
-      if (prev.length >= 2) {
-        notify({
-          tone: "info",
-          title: "Maximum clients reached",
-          message: "You can book up to 3 clients in one booking.",
-        });
-        return prev;
-      }
-      return [
-        ...prev,
-        {
-          id: crypto.randomUUID(),
-          ig_username: "",
-          custom_image: null,
-          design_id: null,
-          services: ["collection"],
-          ig_confirmed: false,
-        },
-      ];
-    });
-  };
-
-  const removeClient = (id: string) => {
-    setClients((prev) => prev.filter((c) => c.id !== id));
-  };
-
-  const updateClient = (id: string, patch: Partial<AdditionalClient>) => {
-    setClients((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, ...patch } : c)),
-    );
-  };
-
-  const withGalleryServices = (base: Service[]) => {
-    const gallery = services.find((s) => s.slug === "gallery-selection");
-    if (!gallery) return base;
-    const parent = gallery.parent_id
-      ? services.find((s) => s.id === gallery.parent_id)
-      : undefined;
-    const merged = [...base];
-    [parent, gallery].forEach((s) => {
-      if (s && !merged.some((x) => x.id === s.id)) merged.push(s);
-    });
-    return merged;
-  };
-
-  const applyDesign = (design: NailData, opts?: { stay?: boolean }) => {
-    const base = (
-      pendingServices.length > 0 ? pendingServices : selectedServices
-    ).filter((s) => s.slug !== "custom");
-    setSelectedServices(withGalleryServices(base));
-    setCustomImage(null);
-    setSelectedDesign(design);
-    setPendingServices([]);
-    setIsPanelMinimized(false);
-    if (!opts?.stay) setBookingScreen("Form");
-
-    notify({
-      tone: "success",
-      title: "Nail Collection Set chosen",
-      message: `"${design.title}" added to your booking.`,
-    });
-  };
-
-  const applyCustom = (customService: Service, opts?: { stay?: boolean }) => {
-    setSelectedDesign(null);
-    setPendingServices([]);
-    setSelectedServices((prev) => {
-      const withoutGallery = prev.filter((s) => s.slug !== "gallery-selection");
-      return withoutGallery.some((s) => s.id === customService.id)
-        ? withoutGallery
-        : [...withoutGallery, customService];
-    });
-    setIsPanelMinimized(false);
-    if (!opts?.stay) setBookingScreen("Form");
-    notify({
-      tone: "success",
-      title: "Custom set chosen",
-      message: "Upload your inspiration photo on the next step.",
-    });
-  };
-
-  const handleBookDesign = (newDesign: NailData) => {
-    if (pickingForClientId) {
-      updateClient(pickingForClientId, { design_id: newDesign.id });
-      setPickingForClientId(null);
-      setIsPanelMinimized(false);
-      notify({
-        tone: "success",
-        title: "Collection set chosen",
-        message: `"${newDesign.title}" assigned to the client.`,
-      });
-      return;
-    }
-    if (
-      (selectedDesign && selectedDesign.id !== newDesign.id) ||
-      (!selectedDesign && hasCustomSelected)
-    ) {
-      setPendingDesignChange(newDesign);
-      return;
-    }
-    applyDesign(newDesign);
-  };
-
-  const handleBookCustom = (stay = false) => {
-    const customService = services.find((s) => s.slug === "custom");
-    if (!customService) {
-      showValidationError("Custom service not found.");
-      return;
-    }
-    applyCustom(customService, { stay });
-  };
-
-  const requestCustom = (customService: Service, stay = false) => {
-    if (hasCustomSelected) {
-      if (!stay) setBookingScreen("Form");
-      setIsPanelMinimized(false);
-      return;
-    }
-    setPendingCustomService({ service: customService, stay });
-  };
-
-  const requestChangeDesign = () => {
-    if (selectedDesign) {
-      setConfirmChangeDesign(true);
-      return;
-    }
-    setIsPanelMinimized(true);
-    setTimeout(() => onScrollToGallery?.(), 150);
-  };
-
-  const handlePickGallery = (child: Service) => {
-    const servicesToSave = [...selectedServices];
-    if (!servicesToSave.some((s) => s.id === child.id)) {
-      servicesToSave.push(child);
-    }
-    setPendingServices(servicesToSave);
-    resetBooking();
-    if (onScrollToGallery) setTimeout(() => onScrollToGallery(), 150);
-  };
-
-  const handleRemoveCustom = () => {
-    setSelectedServices((prev) => prev.filter((s) => s.slug !== "custom"));
-    setCustomImage(null);
-  };
-
-  // ── Filters ────────────────────────────────────────────────────────────────
-  const allShapes = useMemo(
-    () => Array.from(new Set(images.map((img) => img.shape))),
-    [images],
-  );
-  const allColors = useMemo(
-    () => Array.from(new Set(images.flatMap((img) => img.colors))),
-    [images],
-  );
-  const allDesigns = useMemo(
-    () => Array.from(new Set(images.flatMap((img) => img.designs))),
-    [images],
-  );
-
-  const filteredImages = useMemo(() => {
-    if (selectedFilters.length === 0) return images;
-    return images.filter((image) =>
-      selectedFilters.every((filterValue) => {
-        if (image.shape === filterValue) return true;
-        if (image.colors.includes(filterValue)) return true;
-        if (image.designs.includes(filterValue)) return true;
-        return false;
-      }),
-    );
-  }, [selectedFilters, images]);
-
-  const visibleImages = filteredImages.slice(0, visibleCount);
-
-  const handleLoadMore = () => {
-    if (isLoadingMore) return;
-    setIsLoadingMore(true);
-    setTimeout(() => {
-      setVisibleCount((prev) => prev + 8);
-      setIsLoadingMore(false);
-    }, 2000);
-  };
-
-  const toggleFilter = (value: string) => {
-    setSelectedFilters((prev) =>
-      prev.includes(value)
-        ? prev.filter((item) => item !== value)
-        : [...prev, value],
-    );
-    setVisibleCount(12);
-  };
-
-  // ── Booking reset ─────────────────────────────────────────────────────────
-  const resetBooking = () => {
-    setBookingScreen(null);
-    setSelectedServices([]);
-    setSelectedDesign(null);
-    setSelectedDate("");
-    setSelectedTime("");
-    setNotes("");
-    setIgUsername("");
-    setCustomImage(null);
-    setClients([]);
-    setShowCancelConfirm(false);
-    setShowPendingConfirm(false);
-    setIsPanelMinimized(false);
-    setAgreeToTerms(false);
-    setShowTerms(false);
-    setErrors({});
-    setPickingForClientId(null);
-    setIgConfirmed(false);
-  };
-
-  const removeSelection = () => {
-    setBookingScreen("Selection");
-    setSelectedServices([]);
-    setSelectedDesign(null);
-    setSelectedDate("");
-    setSelectedTime("");
-    setNotes("");
-    setCustomImage(null);
-    setClients([]);
-    setErrors({});
-    setPickingForClientId(null);
-    setIgConfirmed(false);
-  };
-
-  // ── External booking intents ──────────────────────────────────────────────
-  useEffect(() => {
-    if (!bookingIntent) return;
-    if (loadingServices) return;
-
-    const slug = bookingIntent.serviceSlug ?? bookingIntent.serviceName;
-    const service = slug ? services.find((s) => s.slug === slug) : undefined;
-
-    setSelectedDesign(null);
-    setPendingServices([]);
-    setIsPanelMinimized(false);
-    setShowCancelConfirm(false);
-
-    switch (bookingIntent.target) {
-      case "Selection":
-        setSelectedServices([]);
-        setBookingScreen("Selection");
-        notify({
-          tone: "info",
-          title: "Selection selected",
-          message: "Choose a service to start your booking.",
-        });
-        break;
-      case "Removal": {
-        const removal =
-          service ?? services.find((s) => s.slug === "removal") ?? null;
-        if (!removal) {
-          notify({
-            tone: "error",
-            title: "Nail removal unavailable",
-            message: "Please try again.",
-          });
-          setBookingScreen("Selection");
-          break;
-        }
-        setSelectedServices([removal]);
-        setBookingScreen("Form");
-        notify({
-          tone: "success",
-          title: "Nail removal selected",
-          message: "Complete your booking to reserve this service.",
-        });
-        break;
-      }
-      case "BespokeSelection": {
-        const bespoke =
-          service ?? services.find((s) => s.slug === "bespoke") ?? null;
-        if (!bespoke) {
-          notify({
-            tone: "error",
-            title: "Bespoke unavailable",
-            message: "Please try again.",
-          });
-          setBookingScreen("Selection");
-          break;
-        }
-        setSelectedServices([bespoke]);
-        setBookingScreen("BespokeSelection");
-        notify({
-          tone: "success",
-          title: "Bespoke Nails chosen",
-          message:
-            "Choose your preference set or upload your inspiration set to complete your booking.",
-        });
-        break;
-      }
-      case "Custom": {
-        const custom = services.find((s) => s.slug === "custom");
-        const parent = custom?.parent_id
-          ? services.find((s) => s.id === custom.parent_id)
-          : services.find((s) => s.slug === "bespoke");
-        setSelectedServices(parent && custom ? [parent, custom] : []);
-        setBookingScreen("Form");
-        notify({
-          tone: "success",
-          title: "Custom set chosen",
-          message: "Upload your inspiration photo on the next step.",
-        });
-        break;
-      }
-      default:
-        setSelectedServices([]);
-        setBookingScreen("Selection");
-    }
-
+    if (!bookingIntent || loadingServices) return;
+    booking.applyIntent(bookingIntent);
     onIntentHandled?.();
-  }, [bookingIntent, loadingServices, services, onIntentHandled]);
+  }, [bookingIntent, loadingServices, services]);
 
-  const handleCloseAttempt = () => {
-    if (showCancelConfirm) {
-      setShowCancelConfirm(false);
-      return;
-    }
-    if (hasDraft) setShowCancelConfirm(true);
-    else resetBooking();
-  };
-
-  const handleDiscardDraft = () => {
-    if (hasDraft) setShowCancelConfirm(true);
-    else resetBooking();
-  };
-
-  const handlePendingCancel = () => {
-    if (showPendingConfirm) {
-      setShowPendingConfirm(false);
-      return;
-    }
-    if (pendingServices.length > 0) {
-      setShowPendingConfirm(true);
-      return;
-    }
-    resetBooking();
-  };
-
-  // Escape handlers
+  // ── Escape closes whichever modal is open ─────────────────────────────
   useEffect(() => {
-    if (!isBookingOpen && !showCancelConfirm) return;
+    if (!booking.isOpen && !booking.showCancelConfirm) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       if (
-        pendingDesignChange ||
-        pendingCustomService ||
-        confirmChangeDesign ||
-        showPendingConfirm ||
-        showTerms
+        booking.pendingDesignChange ||
+        booking.pendingCustomService ||
+        booking.confirmChangeDesign ||
+        booking.showPendingConfirm ||
+        booking.showTerms
       )
         return;
-      handleCloseAttempt();
+      booking.handleCloseAttempt();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
   useEffect(() => {
-    if (!showTerms) return;
+    if (!booking.showTerms) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setShowTerms(false);
+      if (e.key === "Escape") booking.setShowTerms(false);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [showTerms]);
+  }, [booking.showTerms]);
 
   useEffect(() => {
     if (!selectedNail) return;
@@ -621,363 +152,57 @@ export default function Gallery({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [selectedNail]);
 
-  const toggleService = (service: Service) => {
-    const isRemoving = selectedServices.some((s) => s.id === service.id);
-    const children = services.filter((c) => c.parent_id === service.id);
-
-    if (isRemoving) {
-      if (children.some((c) => c.slug === "gallery-selection"))
-        setSelectedDesign(null);
-      if (children.some((c) => c.slug === "custom")) setCustomImage(null);
-    }
-
-    setSelectedServices((prev) =>
-      isRemoving
-        ? prev.filter(
-            (s) => s.id !== service.id && !children.some((c) => c.id === s.id),
-          )
-        : [...prev, service],
-    );
-  };
-
-  // ── Submit (thin wrapper — all logic in lib/booking/submitBooking.ts) ─────
-  const handleConfirmBooking = async () => {
-    const {
-      data: { session },
-      error: authError,
-    } = await supabase.auth.getSession();
-
-    if (authError || !session?.user) {
-      resetBooking();
-      notify(
-        {
-          tone: "error",
-          title: "Login required",
-          message: "Please log in to book an appointment.",
-        },
-        2500,
-      );
-      setTimeout(() => navigate("/login"), 2500);
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      const result = await submitBooking({
-        userId: session.user.id,
-        services,
-        selectedServices,
-        selectedDesign,
-        selectedDate,
-        selectedTime,
-        notes,
-        igUsername,
-        customImage,
-        clients,
-        igConfirmed,
-        agreeToTerms,
-      });
-
-      if (!result.ok) {
-        setErrors(result.errors);
-        return showValidationError(Object.values(result.errors)[0]);
-      }
-
-      resetBooking();
-      notify(
-        {
-          tone: "success",
-          title: "Booking request sent",
-          message: "We'll review and confirm shortly.",
-        },
-        5000,
-      );
-    } catch (error: any) {
-      console.error("FULL ERROR OBJECT:", error);
-      notify(
-        {
-          tone: "error",
-          title: "Couldn't submit your booking",
-          message: error?.message ?? "Please try again.",
-        },
-        5000,
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  // ── GSAP card animation ───────────────────────────────────────────────────
+  // ── GSAP stagger animation on grid ────────────────────────────────────
+  const gridRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const timer = setTimeout(() => {
       if (!gridRef.current || loadingDesigns) return;
-      const cardsToAnimate = gridRef.current.querySelectorAll(
-        ".nails-card.opacity-0",
-      );
-      if (cardsToAnimate.length === 0) return;
+      const cards = gridRef.current.querySelectorAll(".nails-card.opacity-0");
+      if (!cards.length) return;
 
-      const reduceMotion = window.matchMedia?.(
+      const reduced = window.matchMedia?.(
         "(prefers-reduced-motion: reduce)",
       ).matches;
-      if (reduceMotion) {
-        gsap.set(cardsToAnimate, { y: 0, opacity: 1, scale: 1 });
-        cardsToAnimate.forEach((card) => card.classList.remove("opacity-0"));
+      if (reduced) {
+        gsap.set(cards, { y: 0, opacity: 1, scale: 1 });
+        cards.forEach((c) => c.classList.remove("opacity-0"));
         return;
       }
 
-      gsap.to(cardsToAnimate, {
+      gsap.to(cards, {
         y: 0,
         opacity: 1,
         scale: 1,
         duration: 0.6,
         ease: "power3.out",
         stagger: 0.1,
-        onComplete: () =>
-          cardsToAnimate.forEach((card) => card.classList.remove("opacity-0")),
+        onComplete: () => cards.forEach((c) => c.classList.remove("opacity-0")),
       });
     }, 50);
     return () => clearTimeout(timer);
-  }, [visibleCount, selectedFilters, loadingDesigns]);
+  }, [filters.visibleCount, filters.selectedFilters, loadingDesigns]);
 
-  // ── Derived values ────────────────────────────────────────────────────────
-  const selectedTopLevelSlugs = selectedServices
-    .filter((s) => !s.parent_id)
-    .map((s) => s.slug);
+  // ── Load more ─────────────────────────────────────────────────────────
+  const handleLoadMore = () => {
+    if (isLoadingMore) return;
+    setIsLoadingMore(true);
+    setTimeout(() => {
+      filters.loadMore();
+      setIsLoadingMore(false);
+    }, 2000);
+  };
 
-  let bookingHeaderTitle = "Choose a service to book";
-  if (
-    selectedTopLevelSlugs.includes("bespoke") &&
-    selectedTopLevelSlugs.includes("removal")
-  ) {
-    bookingHeaderTitle = "Combo booking";
-  } else if (selectedTopLevelSlugs.includes("bespoke")) {
-    bookingHeaderTitle = "Bespoke Nails";
-  } else if (selectedTopLevelSlugs.includes("removal")) {
-    bookingHeaderTitle = "Nail Removal";
-  }
-
-  const isFormScreen =
-    bookingScreen === "Form" ||
-    selectedDesign !== null ||
-    selectedServices.length > 0;
-  const showFormScreen = isFormScreen && bookingScreen === "Form";
-  const showSelectionScreen = bookingScreen === "Selection";
-  const showBespokeSelection = bookingScreen === "BespokeSelection";
-  const step = showSelectionScreen || showBespokeSelection ? 1 : 2;
-  const slotText = formatSlot(selectedDate, selectedTime);
-
-  // ── Render ────────────────────────────────────────────────────────────────
+  // ── Render ────────────────────────────────────────────────────────────
   return (
     <div className="py-12 sm:py-16 lg:py-24 px-4 sm:px-6 lg:px-10 xl:px-16 max-w-[1600px] mx-auto relative">
       <Portal>
         <ToastUI notice={notice} />
       </Portal>
 
-      {/* Floating banners */}
-      {pendingServices.length > 0 && (
-        <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 left-1/2 -translate-x-1/2 z-[9990] w-[calc(100vw-2rem)] sm:w-auto sm:max-w-[90vw] animate-in slide-in-from-bottom-5 fade-in duration-300">
-          <div className="bg-[#1A1A1A] border border-[#FF007F]/50 text-white px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl sm:rounded-full shadow-[0_0_40px_rgba(255,0,127,0.3)] flex items-center gap-3 sm:gap-4">
-            <div className="w-9 h-9 rounded-full bg-[#FF007F]/20 text-[#FF007F] flex items-center justify-center shrink-0">
-              <Icon name="gallery" size={18} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold leading-snug">
-                Pick a design for your booking
-              </p>
-              <p className="text-xs text-gray-400 leading-snug">
-                {pendingServices.map((s) => s.name).join(" + ")}. Tap "Book this
-                look" on any design.
-              </p>
-            </div>
-            <button
-              onClick={handlePendingCancel}
-              aria-label="Cancel design selection"
-              className={`shrink-0 p-2 text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-full transition-colors ${ring}`}
-            >
-              <Icon name="close" size={16} />
-            </button>
-          </div>
-        </div>
-      )}
+      <FloatingBanners booking={booking}/>
 
-      {isPanelMinimized && hasDraft && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[9990] w-[calc(100vw-2rem)] sm:w-auto sm:max-w-[90vw] animate-in slide-in-from-top-4 fade-in duration-300">
-          <div className="bg-[#1A1A1A] border border-[#FF007F]/50 text-white p-2.5 sm:pl-3 sm:pr-3 rounded-2xl sm:rounded-full shadow-[0_0_40px_rgba(255,0,127,0.3)] flex items-center gap-2 sm:gap-3">
-            {selectedDesign && (
-              <img
-                src={selectedDesign.img}
-                alt=""
-                className="w-9 h-11 sm:w-10 sm:h-12 object-cover rounded-md shrink-0"
-              />
-            )}
-            <div className="min-w-0 flex-1 sm:flex-none">
-              <p className="text-sm font-bold">Booking in progress</p>
-              <p className="text-xs text-gray-400 truncate sm:max-w-[220px] xl:max-w-xs">
-                {selectedDesign
-                  ? selectedDesign.title
-                  : selectedServices.map((s) => s.name).join(" + ") ||
-                    "Your booking"}
-              </p>
-            </div>
-            <button
-              onClick={() => setIsPanelMinimized(false)}
-              className={`shrink-0 px-4 py-2 text-xs ${btnPrimary} rounded-full`}
-            >
-              Resume
-            </button>
-            <button
-              onClick={handleDiscardDraft}
-              aria-label="Discard booking"
-              className={`shrink-0 w-9 h-9 flex items-center justify-center text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-full transition-colors ${ring}`}
-            >
-              <Icon name="close" size={16} />
-            </button>
-          </div>
-        </div>
-      )}
+      <ConfirmDialogs booking={booking} onScrollToGallery={onScrollToGallery} />
 
-      {pickingForClientId && (
-        <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 left-1/2 -translate-x-1/2 z-[9990] w-[calc(100vw-2rem)] sm:w-auto sm:max-w-[90vw] animate-in slide-in-from-bottom-5 fade-in duration-300">
-          <div className="bg-[#1A1A1A] border border-[#FF007F]/50 text-white px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl sm:rounded-full shadow-[0_0_40px_rgba(255,0,127,0.3)] flex items-center gap-3 sm:gap-4">
-            <div className="w-9 h-9 rounded-full bg-[#FF007F]/20 text-[#FF007F] flex items-center justify-center shrink-0">
-              <Icon name="gallery" size={18} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold leading-snug">
-                Pick a design for the client
-              </p>
-              <p className="text-xs text-gray-400 leading-snug">
-                Tap "Book this look" on any design.
-              </p>
-            </div>
-            <button
-              onClick={() => setPickingForClientId(null)}
-              aria-label="Cancel design selection"
-              className={`shrink-0 p-2 text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-full transition-colors ${ring}`}
-            >
-              <Icon name="close" size={16} />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Confirm dialogs */}
-      {confirmChangeDesign && (
-        <ConfirmDialog
-          icon="alert"
-          title="Change your chosen set?"
-          preview={
-            selectedDesign
-              ? {
-                  img: selectedDesign.img,
-                  label: "Currently chosen",
-                  name: selectedDesign.title,
-                  faded: true,
-                }
-              : undefined
-          }
-          confirmLabel="Yes, browse designs"
-          cancelLabel="Keep current"
-          onCancel={() => setConfirmChangeDesign(false)}
-          onConfirm={() => {
-            setConfirmChangeDesign(false);
-            setIsPanelMinimized(true);
-            setTimeout(() => onScrollToGallery?.(), 150);
-          }}
-        >
-          {selectedDesign
-            ? `You've already chosen "${selectedDesign.title}". Opening the gallery lets you pick a different set, which will replace it.`
-            : "Browse the gallery to choose a set."}
-        </ConfirmDialog>
-      )}
-
-      {pendingCustomService && (
-        <ConfirmDialog
-          icon="palette"
-          title="Book a custom nail set?"
-          preview={
-            selectedDesign
-              ? {
-                  img: selectedDesign.img,
-                  label: "Will be removed",
-                  name: selectedDesign.title,
-                  faded: true,
-                }
-              : undefined
-          }
-          confirmLabel="Yes, go custom"
-          cancelLabel="Cancel"
-          onCancel={() => setPendingCustomService(null)}
-          onConfirm={() => {
-            const next = pendingCustomService;
-            setPendingCustomService(null);
-            if (next) applyCustom(next.service, { stay: next.stay });
-          }}
-        >
-          {selectedDesign ? (
-            <>
-              Choosing a custom set will remove your selected design{" "}
-              <strong className="text-white">"{selectedDesign.title}"</strong>.
-              You'll upload your inspiration photo on the next step.
-            </>
-          ) : (
-            <>
-              You'll upload your inspiration photo or Pinterest reference on the
-              next step so we can recreate it for you.
-            </>
-          )}
-        </ConfirmDialog>
-      )}
-
-      {showPendingConfirm && (
-        <ConfirmDialog
-          tone="danger"
-          icon="close"
-          title="Cancel pending booking?"
-          confirmLabel="Yes, cancel"
-          cancelLabel="Keep booking"
-          onCancel={() => setShowPendingConfirm(false)}
-          onConfirm={() => {
-            resetBooking();
-            setPendingServices([]);
-          }}
-        >
-          No selections have been made yet.
-        </ConfirmDialog>
-      )}
-
-      {showCancelConfirm && (
-        <ConfirmDialog
-          tone="danger"
-          icon="alert"
-          title="Discard this booking?"
-          confirmLabel="Yes, discard"
-          cancelLabel="Keep booking"
-          onCancel={() => setShowCancelConfirm(false)}
-          onConfirm={() => {
-            resetBooking();
-            setPendingServices([]);
-          }}
-          footerAction={
-            !isPanelMinimized ? (
-              <button
-                onClick={() => {
-                  setShowCancelConfirm(false);
-                  setIsPanelMinimized(true);
-                }}
-                className={`mt-4 inline-flex items-center gap-1.5 text-sm text-[#FF007F] hover:text-white transition-colors rounded-md ${ring}`}
-              >
-                <Icon name="minimize" size={14} />
-                Minimize and keep browsing designs
-              </button>
-            ) : undefined
-          }
-        >
-          Your selected services, design, date, time, and notes will be lost.
-        </ConfirmDialog>
-      )}
-
-      {/* Booking slide-over */}
       {isBookingVisible && (
         <Portal>
           <div
@@ -992,389 +217,164 @@ export default function Gallery({
                   ? "opacity-100 duration-300 ease-out"
                   : "opacity-0 duration-200 ease-in"
               }`}
-              onClick={handleCloseAttempt}
+              onClick={booking.handleCloseAttempt}
             />
 
             <aside
               role="dialog"
               aria-modal="true"
-              aria-label={bookingHeaderTitle}
+              aria-label={booking.headerTitle}
               className={`relative w-full sm:max-w-md lg:max-w-lg xl:max-w-xl bg-[#0A0A0A] h-full shadow-2xl border-l border-white/10 flex flex-col transform-gpu will-change-transform transition-transform motion-reduce:transition-none ${
                 isBookingShown
                   ? "translate-x-0 duration-[320ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
                   : "translate-x-full duration-200 ease-in"
               }`}
             >
-              {/* Header */}
-              <div className="px-4 sm:px-6 pt-4 sm:pt-5 pb-4 border-b border-white/10 bg-[#1A1A1A]">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h2 className="text-lg sm:text-xl xl:text-2xl font-bold text-white playfair-display-header truncate">
-                      {bookingHeaderTitle}
-                    </h2>
-                    <p className="text-xs sm:text-sm text-gray-400 mt-0.5">
-                      Step {step} of 2:{" "}
-                      {step === 1 ? "Choose your services" : "Your details"}
-                    </p>
-                  </div>
-                  <button
-                    onClick={handleCloseAttempt}
-                    aria-label="Close booking"
-                    className={`shrink-0 p-2 text-gray-400 hover:text-white transition-colors rounded-full hover:bg-white/5 ${ring}`}
-                  >
-                    <Icon name="close" className="text-white" />
-                  </button>
-                </div>
-                <div className="flex gap-1.5 mt-4" aria-hidden="true">
-                  <span className="h-1 flex-1 rounded-full bg-[#FF007F]" />
-                  <span
-                    className={`h-1 flex-1 rounded-full transition-colors ${
-                      step === 2 ? "bg-[#FF007F]" : "bg-white/10"
-                    }`}
-                  />
-                </div>
-              </div>
+              <BookingPanelHeader
+                title={booking.headerTitle}
+                step={booking.step}
+                onClose={booking.handleCloseAttempt}
+              />
 
-              {/* Scrollable content */}
               <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5">
-                {/* 1. Selection screen */}
-                {showSelectionScreen && (
+                {booking.showSelectionScreen && (
                   <ServiceList
                     services={services}
-                    selectedServices={selectedServices}
+                    selectedServices={booking.selectedServices}
                     matchBy="id"
                     loading={loadingServices}
-                    hasCustomSelected={hasCustomSelected}
-                    onToggle={toggleService}
-                    onPickGallery={handlePickGallery}
-                    onPickCustom={requestCustom}
-                    onRemoveCustom={handleRemoveCustom}
+                    hasCustomSelected={booking.hasCustomSelected}
+                    onToggle={booking.toggleService}
+                    onPickGallery={booking.handlePickGallery}
+                    onPickCustom={booking.requestCustom}
+                    onRemoveCustom={booking.handleRemoveCustom}
                   />
                 )}
 
-                {/* Bespoke selection screen */}
-                {showBespokeSelection && (
+                {booking.showBespokeSelection && (
                   <ServiceList
                     services={services}
-                    selectedServices={selectedServices}
+                    selectedServices={booking.selectedServices}
                     matchBy="slug"
                     loading={loadingServices}
-                    hasCustomSelected={hasCustomSelected}
-                    onToggle={toggleService}
-                    onPickGallery={handlePickGallery}
-                    onPickCustom={requestCustom}
-                    onRemoveCustom={handleRemoveCustom}
+                    hasCustomSelected={booking.hasCustomSelected}
+                    onToggle={booking.toggleService}
+                    onPickGallery={booking.handlePickGallery}
+                    onPickCustom={booking.requestCustom}
+                    onRemoveCustom={booking.handleRemoveCustom}
                   />
                 )}
 
-                {/* 2. Form screen */}
-                {showFormScreen && (
+                {booking.showFormScreen && (
                   <BookingForm
-                    selectedDesign={selectedDesign}
-                    selectedServices={selectedServices}
-                    removeSelection={removeSelection}
-                    requestChangeDesign={requestChangeDesign}
-                    setBookingScreen={setBookingScreen}
-                    errors={errors}
-                    clearError={clearError}
-                    setSelectedDate={setSelectedDate}
-                    setSelectedTime={setSelectedTime}
-                    needsCustomImage={needsCustomImage}
-                    customImage={customImage}
-                    customPreview={customPreview}
-                    setCustomImage={setCustomImage}
-                    igUsername={igUsername}
-                    setIgUsername={setIgUsername}
-                    clients={clients}
-                    clientPreviews={clientPreviews}
+                    booking={booking}
                     images={images}
-                    addClient={addClient}
-                    removeClient={removeClient}
-                    updateClient={updateClient}
-                    setPickingForClientId={setPickingForClientId}
-                    setIsPanelMinimized={setIsPanelMinimized}
+                    customPreview={customPreview}
+                    clientPreviews={clientPreviews}
                     onScrollToGallery={onScrollToGallery}
-                    notes={notes}
-                    setNotes={setNotes}
-                    agreeToTerms={agreeToTerms}
-                    setAgreeToTerms={setAgreeToTerms}
-                    setShowTerms={setShowTerms}
                     notify={notify}
                   />
                 )}
               </div>
 
-              {/* Footers */}
-              {showSelectionScreen &&
-                !loadingServices &&
-                services.length > 0 && (
-                  <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#1A1A1A]">
-                    <button
-                      onClick={() => {
-                        if (selectedServices.length === 0)
-                          return showValidationError(
-                            "Please select at least one service.",
-                          );
-                        const bespokeNeedsChoice =
-                          selectedServices.some((s) => s.slug === "bespoke") &&
-                          !selectedDesign &&
-                          !hasCustomSelected;
-                        setBookingScreen(
-                          bespokeNeedsChoice ? "BespokeSelection" : "Form",
-                        );
-                      }}
-                      className={`w-full py-3.5 text-sm ${btnPrimary}`}
-                    >
-                      {(() => {
-                        const EXCLUDED_SLUGS = ["gallery-selection", "custom"];
-                        const countable = selectedServices.filter(
-                          (s) => !EXCLUDED_SLUGS.includes(s.slug),
-                        );
-                        return countable.length > 0
-                          ? `Continue with ${countable.length} selected`
-                          : "Continue";
-                      })()}
-                    </button>
-                  </div>
-                )}
-
-              {showBespokeSelection &&
-                !loadingServices &&
-                services.length > 0 && (
-                  <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#1A1A1A]">
-                    <button
-                      onClick={() => {
-                        if (selectedServices.length === 0) {
-                          return showValidationError(
-                            "Please select at least one service.",
-                          );
-                        }
-                        const bespokeNeedsChoice =
-                          selectedServices.some((s) => s.slug === "bespoke") &&
-                          !selectedDesign &&
-                          !hasCustomSelected;
-                        if (bespokeNeedsChoice) {
-                          return showValidationError(
-                            "Please choose a gallery set or upload a custom inspiration photo.",
-                          );
-                        }
-                        setBookingScreen("Form");
-                      }}
-                      className={`w-full py-3.5 text-sm ${btnPrimary}`}
-                    >
-                      {(() => {
-                        const EXCLUDED_SLUGS = ["gallery-selection", "custom"];
-                        const countable = selectedServices.filter(
-                          (s) => !EXCLUDED_SLUGS.includes(s.slug),
-                        );
-                        return countable.length > 0
-                          ? `Continue with ${countable.length} selected`
-                          : "Continue";
-                      })()}
-                    </button>
-                  </div>
-                )}
-
-              {showFormScreen && (
-                <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#1A1A1A]">
-                  {slotText && (
-                    <p className="text-sm text-white font-semibold text-center mb-3">
-                      {slotText}
-                    </p>
-                  )}
-                  <button
-                    onClick={handleConfirmBooking}
-                    disabled={isSubmitting}
-                    className={`w-full py-3.5 text-sm ${btnPrimary}`}
-                  >
-                    {isSubmitting ? "Submitting…" : "Submit booking"}
-                  </button>
-                  <p className="text-center text-xs text-gray-500 mt-3">
-                    We'll confirm your appointment and final pricing by DM or
-                    email.
-                  </p>
-                </div>
-              )}
+              <BookingPanelFooter
+                booking={booking}
+                loadingServices={loadingServices}
+                slotText={formatSlot(booking.selectedDate, booking.selectedTime)}
+                onSubmit={() =>
+                  handleConfirmBooking(buildSubmitInput(booking, services))
+                }
+              />
             </aside>
           </div>
         </Portal>
       )}
 
-      {/* Terms modal */}
-      {showTerms && (
+      {booking.showTerms && (
         <Portal>
           <TermsAndConditions
-            onclickAgreeTerms={() => {
-              setAgreeToTerms(true);
-              clearError("terms");
-              setShowTerms(false);
+            onAgree={() => {
+              booking.setAgreeToTerms(true);
+              booking.clearError("terms");
+              booking.setShowTerms(false);
             }}
-            onclickShowTerms={() => setShowTerms(false)}
+            onClose={() => booking.setShowTerms(false)}
           />
         </Portal>
       )}
 
-      {/* Details modal */}
       {isDetailsVisible && (
         <Portal>
           <DesignDetails
             nail={nail}
             isDetailShown={isDetailsShown}
-            pickingForClientId={pickingForClientId}
+            pickingForClientId={booking.pickingForClientId !== null}
             onClose={() => setSelectedNail(null)}
             onBook={() => {
               const chosen = selectedNail;
               requestAnimationFrame(() => setSelectedNail(null));
-              if (chosen) handleBookDesign(chosen);
+              if (chosen) booking.handleBookDesign(chosen);
             }}
             reveal={reveal}
           />
         </Portal>
       )}
 
-      {/* Page Header */}
       <PageHeader
-        icon={<Sparkles />}
+        icon={<Icon name="sparkles" className="text-[#FF007F]" />}
         header="Nail Design Gallery"
         subHeader="The Glossx.Claw Collections"
-        description=" Explore our latest handcrafted sets. Tap a look to see its details, or book it straight away."
+        description="Explore our latest handcrafted sets. Tap a look to see its details, or book it straight away."
       />
 
-      {/* Filter bar — all in FilterDesign now */}
       <FilterDesign
-        itemImages={filteredImages}
-        selectedItemFilters={selectedFilters}
-        showFilter={showFilters}
-        allShapes={allShapes}
-        allColors={allColors}
-        allDesigns={allDesigns}
-        onClickSelectedFilters={() => setSelectedFilters([])}
-        onClickShowFilters={() => setShowFilters((v) => !v)}
-        onClickToggleFilter={toggleFilter}
+        itemImages={filters.filteredImages}
+        selectedItemFilters={filters.selectedFilters}
+        showFilter={filters.showFilters}
+        allShapes={filters.allShapes}
+        allColors={filters.allColors}
+        allDesigns={filters.allDesigns}
+        onClickSelectedFilters={filters.clearFilters}
+        onClickShowFilters={() => filters.setShowFilters((v) => !v)}
+        onClickToggleFilter={filters.toggleFilter}
       />
 
-      {/* Gallery grid */}
-      {loadingDesigns ? (
-        <div
-          className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 lg:gap-8"
-          aria-busy="true"
-          aria-label="Loading designs"
-        >
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div
-              key={i}
-              className="aspect-[3/4] rounded-2xl bg-[#1A1A1A] border border-white/5 animate-pulse"
-            />
-          ))}
-        </div>
-      ) : designsError ? (
-        <div
-          role="alert"
-          className="max-w-md mx-auto py-12 sm:py-16 text-center px-4"
-        >
-          <div className="w-14 h-14 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center mx-auto mb-4">
-            <Icon name="alert" size={28} />
-          </div>
-          <h3 className="text-white text-lg sm:text-xl font-bold mb-1">
-            We couldn't load the designs
-          </h3>
-          <p className="text-gray-400 text-sm mb-5">{designsError}</p>
-          <button
-            onClick={() => setReloadKey((k) => k + 1)}
-            className={`px-6 py-3 text-sm ${btnPrimary}`}
-          >
-            Try again
-          </button>
-        </div>
-      ) : filteredImages.length === 0 ? (
-        <div className="max-w-md mx-auto text-center py-12 sm:py-20 px-4">
-          <div className="w-14 h-14 rounded-full bg-[#FF007F]/10 text-[#FF007F] flex items-center justify-center mx-auto mb-4">
-            <Icon name="search" size={26} />
-          </div>
-          <h3 className="text-white text-xl sm:text-2xl font-bold mb-1">
-            No designs found
-          </h3>
-          <p className="text-gray-400 text-sm sm:text-base mb-5">
-            Try removing a filter to see more looks.
-          </p>
-          {selectedFilters.length > 0 && (
-            <button
-              onClick={() => setSelectedFilters([])}
-              className={`px-6 py-3 text-sm ${btnGhost}`}
-            >
-              Clear all filters
-            </button>
-          )}
-        </div>
-      ) : (
-        <div
-          ref={gridRef}
-          className="nails-grid grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 lg:gap-8"
-        >
-          {visibleImages.map((image) => (
-            <NailsCard
-              key={image.id}
-              img={image.img}
-              title={image.title}
-              description={image.description}
-              shape={image.shape}
-              colors={image.colors}
-              designs={image.designs}
-              onClick={() => setSelectedNail(image)}
-              onBookClick={() => handleBookDesign(image)}
-            />
-          ))}
-        </div>
-      )}
+      <GalleryGrid
+        loading={loadingDesigns}
+        error={designsError}
+        images={filters.visibleImages}
+        total={filters.filteredImages.length}
+        gridRef={gridRef}
+        onRetry={() => setReloadKey((k) => k + 1)}
+        onClearFilters={filters.clearFilters}
+        onCardClick={setSelectedNail}
+        onBookClick={booking.handleBookDesign}
+      />
 
-      {/* Load more */}
-      {!loadingDesigns && filteredImages.length > 0 && (
-        <div className="flex flex-col items-center gap-3 mt-8 sm:mt-10">
-          <p className="text-xs sm:text-sm text-gray-500">
-            Showing {visibleImages.length} of {filteredImages.length} looks
-          </p>
-          {visibleCount < filteredImages.length && (
-            <button
-              onClick={handleLoadMore}
-              disabled={isLoadingMore}
-              className={`w-full sm:w-auto px-6 py-2.5 text-md rounded-full ${btnPrimary} inline-flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed`}
-            >
-              {isLoadingMore ? (
-                <>
-                  <svg
-                    className="animate-spin h-4 w-4"
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    />
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    />
-                  </svg>
-                  Loading...
-                </>
-              ) : (
-                "Load more looks"
-              )}
-            </button>
-          )}
-        </div>
-      )}
+      <LoadMore
+        visible={filters.visibleImages.length}
+        total={filters.filteredImages.length}
+        loading={isLoadingMore}
+        onLoadMore={handleLoadMore}
+      />
 
-      {/* Custom design banner */}
-    <CustomDesignBanner
-    onBook ={() => handleBookCustom(false)}
-    />
+      <CustomDesignBanner onBook={() => booking.handleBookCustom()} />
     </div>
   );
+}
+
+function buildSubmitInput(booking: BookingFlow, services: Service[]) {
+  return {
+    services,
+    selectedServices: booking.selectedServices,
+    selectedDesign: booking.selectedDesign,
+    selectedDate: booking.selectedDate,
+    selectedTime: booking.selectedTime,
+    notes: booking.notes,
+    igUsername: booking.igUsername,
+    customImage: booking.customImage,
+    clients: booking.clients,
+    igConfirmed: booking.igConfirmed,
+    agreeToTerms: booking.agreeToTerms,
+  };
 }

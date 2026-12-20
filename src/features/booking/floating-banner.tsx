@@ -1,7 +1,7 @@
 // src/features/booking/FloatingBanners.tsx
 import { Icon } from "@/components/ui/icon";
 import { ring, btnPrimary } from "@/utils/tokens";
-import Booking
+import type { BookingFlow } from "./hooks/useBookingFlow";
 
 interface FloatingBannersProps {
   booking: BookingFlow;
