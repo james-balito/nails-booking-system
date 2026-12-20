@@ -1,4 +1,4 @@
-// src/components/booking/ServiceList.tsx
+
 import { Check } from "lucide-react";
 import { Icon } from "@/components/ui/icon";
 import { ring } from "@/utils/tokens";

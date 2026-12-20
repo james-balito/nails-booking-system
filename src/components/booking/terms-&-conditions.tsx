@@ -3,11 +3,14 @@ import { ring, btnPrimary } from "@/utils/tokens";
 import { X } from "lucide-react";
 
 interface TermsAndConditionsProps {
-    onclickShowTerms: () => void;
-     onclickAgreeTerms: () => void;
+  onclickShowTerms: () => void;
+  onclickAgreeTerms: () => void;
 }
 
-export default function TermsAndConditions({onclickAgreeTerms, onclickShowTerms}: TermsAndConditionsProps) {
+export default function TermsAndConditions({
+  onclickAgreeTerms,
+  onclickShowTerms,
+}: TermsAndConditionsProps) {
   return (
     <div
       {...scrollGuard}
@@ -30,7 +33,7 @@ export default function TermsAndConditions({onclickAgreeTerms, onclickShowTerms}
             aria-label="Close terms"
             className={`p-2 text-gray-400 hover:text-white rounded-full hover:bg-white/5 ${ring}`}
           >
-            <X/>
+            <X />
           </button>
         </div>
 
