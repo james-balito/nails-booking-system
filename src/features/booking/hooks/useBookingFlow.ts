@@ -145,6 +145,7 @@ export function useBookingFlow({
           custom_image: null,
           design_id: null,
           services: ["collection"],
+          ig_confirmed: false
         },
       ];
     });
