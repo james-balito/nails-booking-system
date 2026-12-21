@@ -13,12 +13,9 @@ export async function listAllBookings() {
       ig_username,
       user:user_profiles!bookings_user_profile_fkey ( id, full_name ),
       booking_services (
-        id,
-        custom_image_url,
-        ig_username,
-        client_label,
-        service:services ( name ),
-        design:designs ( title, image_url )
+        *,
+        service:services(*),
+        design:designs(*)
       )
     `)
     .order("created_at", { ascending: false });

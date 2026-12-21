@@ -1,3 +1,4 @@
+// src/tables/booking.tsx
 import type { Booking } from "../interfaces/booking";
 import type { ColumnDef } from "@/interfaces/data-table";
 import { getStatusBadge } from "@/utils/tokens";
@@ -27,35 +28,44 @@ export const BookingTable: {
       key: "ig_username",
       label: "Instagram Username/s",
       render: (_value, booking) => {
-        // Collect: primary IG + each client's IG from booking_services
-        const igs = new Set<string>();
+        // Group IG by client_label — same grouping as the services column
+        const groups = new Map<string, string>();
 
         const primary = cleanIg(booking.ig_username);
-        if (primary) igs.add(primary);
+        if (primary) groups.set("Client 1", primary);
 
         booking.booking_services?.forEach((s: any) => {
           const cIg = cleanIg(s.ig_username);
-          if (cIg) igs.add(cIg);
+          if (cIg) {
+            const label = s.client_label ?? "Client 1";
+            if (!groups.has(label)) groups.set(label, cIg);
+          }
         });
 
-        if (igs.size === 0) {
+        if (groups.size === 0) {
           return (
             <p className="text-white/70 italic truncate">No Instagram Name</p>
           );
         }
 
+        const sortedLabels = Array.from(groups.keys()).sort();
+
         return (
-          <div className="flex flex-col gap-0.5">
-            {Array.from(igs).map((ig) => (
-              <a
-                key={ig}
-                href={`https://www.instagram.com/${ig}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block text-white hover:text-white/70 underline italic truncate"
-              >
-                @{ig}
-              </a>
+          <div className="flex flex-col gap-1.5">
+            {sortedLabels.map((label) => (
+              <div key={label}>
+                <p className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">
+                  {label}
+                </p>
+                <a
+                  href={`https://www.instagram.com/${groups.get(label)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block text-white hover:text-white/70 underline italic truncate text-sm"
+                >
+                  @{groups.get(label)}
+                </a>
+              </div>
             ))}
           </div>
         );
@@ -78,51 +88,127 @@ export const BookingTable: {
     {
       key: "booking_services",
       label: "Chosen Service/s",
-      render: (services) => (
-        <div className="flex flex-wrap gap-2">
-          {services
-            ?.filter((item: any) => item.service?.name !== "Bespoke Nails")
-            .map((item: any, i: number) => (
-              <div
-                key={i}
-                className="flex items-center gap-2 bg-white/5 p-1.5 pr-3 rounded-md border border-white/5"
-              >
-                {item.design?.image_url ? (
-                  <img
-                    src={item.design.image_url}
-                    alt="Design"
-                    className="w-8 h-10 object-cover rounded"
-                  />
-                ) : item.custom_image_url ? (
-                  <img
-                    src={item.custom_image_url}
-                    alt="Custom"
-                    className="w-8 h-10 object-cover rounded"
-                  />
-                ) : (
-                  <div className="w-8 h-10 rounded bg-black/50 border border-white/10 flex items-center justify-center text-gray-500">
-                    {item.service?.name === "Nails Removal" && (
-                      <Eraser className={`text-white/70`} />
-                    )}
-                  </div>
-                )}
-                <div>
-                  <p className="text-xs font-bold text-white">
-                    {item.service?.name}
-                  </p>
-                  {item.design && (
-                    <p className="text-[10px] text-gray-400">
-                      {item.design.title}
+      render: (services) => {
+        if (!services || services.length === 0) {
+          return <p className="text-xs text-gray-500 italic">No services</p>;
+        }
+
+        // Group all rows by client_label — "Client 1", "Client 2", "Client 3"
+        const groups = new Map<string, any[]>();
+        services.forEach((item: any) => {
+          const label = item.client_label ?? "Client 1";
+          if (!groups.has(label)) groups.set(label, []);
+          groups.get(label)!.push(item);
+        });
+
+        const sortedLabels = Array.from(groups.keys()).sort();
+
+        return (
+          <div className="flex flex-col gap-3">
+            {sortedLabels.map((label) => {
+              const rows = groups.get(label)!;
+
+              // ── The actual chosen set / custom / removal chips ────────
+              // "Bespoke Nails" parent rows are ignored entirely.
+              // Show only: design (gallery-selection), custom image, or removal.
+
+              const designRows = rows.filter((r: any) => r.design);
+              const customRows = rows.filter(
+                (r: any) => !r.design && r.custom_image_url,
+              );
+              const removalRows = rows.filter(
+                (r: any) =>
+                  r.service?.name === "Nails Removal" &&
+                  !r.design &&
+                  !r.custom_image_url,
+              );
+
+              const hasAny =
+                designRows.length + customRows.length + removalRows.length > 0;
+
+              if (!hasAny) {
+                return (
+                  <div key={label}>
+                    <p className="text-[10px] uppercase tracking-wider text-gray-500 font-bold mb-1.5">
+                      {label}
                     </p>
-                  )}
-                  {item.custom_image_url && (
-                    <p className="text-[10px] text-[#FF007F]">Custom</p>
-                  )}
+                    <p className="text-xs text-gray-500 italic">No service</p>
+                  </div>
+                );
+              }
+
+              return (
+                <div key={label}>
+                  <p className="text-[10px] uppercase tracking-wider text-gray-500 font-bold mb-1.5">
+                    {label}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {/* Chosen collection set (design) */}
+                    {designRows.map((item: any, i: number) => (
+                      <div
+                        key={`design-${i}`}
+                        className="flex items-center gap-2 bg-white/5 p-1.5 pr-3 rounded-md border border-white/5"
+                      >
+                        <img
+                          src={item.design.image_url}
+                          alt={item.design.title}
+                          className="w-8 h-10 object-cover rounded"
+                        />
+                        <div>
+                          <p className="text-xs font-bold text-white">
+                            {item.design.title}
+                          </p>
+                          <p className="text-[10px] text-gray-400">
+                            Collection set
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+
+                    {/* Custom nails (uploaded image) */}
+                    {customRows.map((item: any, i: number) => (
+                      <div
+                        key={`custom-${i}`}
+                        className="flex items-center gap-2 bg-white/5 p-1.5 pr-3 rounded-md border border-white/5"
+                      >
+                        <img
+                          src={item.custom_image_url}
+                          alt="Custom"
+                          className="w-8 h-10 object-cover rounded"
+                        />
+                        <div>
+                          <p className="text-xs font-bold text-white">
+                            Custom Nails
+                          </p>
+                          <p className="text-[10px] text-[#FF007F]">Custom</p>
+                        </div>
+                      </div>
+                    ))}
+
+                    {/* Nails removal — second chip when combined with set/custom */}
+                    {removalRows.map((item: any, i: number) => (
+                      <div
+                        key={`removal-${i}`}
+                        className="flex items-center gap-2 bg-white/5 p-1.5 pr-3 rounded-md border border-white/5"
+                      >
+                        <div className="w-8 h-10 rounded bg-black/50 border border-white/10 flex items-center justify-center">
+                          <Eraser className="text-white/70" size={16} />
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold text-white">
+                            {item.service?.name ?? "Nails Removal"}
+                          </p>
+                          <p className="text-[10px] text-gray-400">Removal</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))}
-        </div>
-      ),
+              );
+            })}
+          </div>
+        );
+      },
     },
     {
       key: "status",

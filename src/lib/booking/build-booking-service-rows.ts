@@ -43,9 +43,9 @@ export function buildBookingServiceRows({
   ): BookingServiceRow[] => {
     const finalUrls =
       service.slug === "bespoke" &&
-      hasCustomSelected &&
-      urls &&
-      urls.length > 0
+        hasCustomSelected &&
+        urls &&
+        urls.length > 0
         ? urls
         : [null];
     return finalUrls.map((url) => ({
@@ -58,22 +58,34 @@ export function buildBookingServiceRows({
     }));
   };
 
+  const galleryChild = services.find((s) => s.slug === "gallery-selection");
+
   const primaryServices = selectedServices
     .filter((s) => !s.parent_id)
-    .flatMap((service) =>
-      buildRows(
+    .flatMap((service) => {
+      const rows = buildRows(
         service,
-        service.slug === "bespoke" && selectedDesign
-          ? selectedDesign.id
-          : null,
+        service.slug === "bespoke" && selectedDesign ? selectedDesign.id : null,
         service.slug === "bespoke" ? uploadedImageUrls.primary : undefined,
         cleanIg(igUsername),
         "Client 1",
-      ),
-    );
+      );
 
-  const galleryChild = services.find((s) => s.slug === "gallery-selection");
+      // For primary client's bespoke + design — add the gallery-selection child row
+      // (same as additional clients get)
+      if (service.slug === "bespoke" && selectedDesign && galleryChild) {
+        rows.push({
+          booking_id: bookingId,
+          service_id: galleryChild.id,
+          design_id: selectedDesign.id,
+          custom_image_url: null,
+          ig_username: cleanIg(igUsername),
+          client_label: "Client 1",
+        });
+      }
 
+      return rows;
+    });
   const serviceByKey = (key: ClientServiceChoice): Service | undefined => {
     if (key === "custom") return services.find((s) => s.slug === "custom");
     if (key === "removal") return services.find((s) => s.slug === "removal");
