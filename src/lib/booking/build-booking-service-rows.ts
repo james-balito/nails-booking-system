@@ -1,4 +1,3 @@
-// src/lib/booking/build-booking-rows.ts
 import type { Service } from "@/interfaces/service";
 import type { NailData } from "@/interfaces/design";
 import type { AdditionalClient, ClientServiceChoice } from "@/types/booking";
@@ -34,16 +33,11 @@ export function buildBookingServiceRows({
 }: BuildRowsInput): BookingServiceRow[] {
   const hasCustomSelected = selectedServices.some((s) => s.slug === "custom");
 
-  // Lookups shared by primary + additional clients
-  const galleryChild = services.find((s) => s.slug === "gallery-selection");
-
   const serviceByKey = (key: ClientServiceChoice): Service | undefined => {
     if (key === "custom") return services.find((s) => s.slug === "custom");
     if (key === "removal") return services.find((s) => s.slug === "removal");
     return services.find((s) => s.slug === "bespoke");
   };
-
-  // ── Helpers ─────────────────────────────────────────────────────────────
 
   const row = (
     serviceId: string,
@@ -81,7 +75,6 @@ export function buildBookingServiceRows({
   };
 
   // ── Primary client ──────────────────────────────────────────────────────
-
   const primaryIg = cleanIg(igUsername);
 
   const primaryServices = selectedServices
@@ -94,40 +87,24 @@ export function buildBookingServiceRows({
       const urls =
         service.slug === "bespoke" ? uploadedImageUrls.primary : undefined;
 
-      const rows = buildRows(service, designId, urls, primaryIg, "Client 1");
-
-      // Primary client's bespoke + design → also insert the
-      // gallery-selection child row (same as additional clients get).
-      if (service.slug === "bespoke" && selectedDesign && galleryChild) {
-        rows.push(
-          row(galleryChild.id, selectedDesign.id, null, primaryIg, "Client 1"),
-        );
-      }
-
-      return rows;
+      // Just the bespoke row — no gallery-selection child row
+      return buildRows(service, designId, urls, primaryIg, "Client 1");
     });
 
-  // ── Additional clients ─────────────────────────────────────────────────
-
+  // ── Additional clients ──────────────────────────────────────────────────
   const additionalServices = clients.flatMap<BookingServiceRow>(
     (client, index) => {
       const label = `Client ${index + 2}`;
       const clientIg = cleanIg(client.ig_username);
       const rows: BookingServiceRow[] = [];
 
-      // Dedupe — `client.services` may contain duplicate keys if the
-      // toggle was clicked twice before a re-render, or state drifted.
       for (const svcChoice of new Set(client.services)) {
         const svc = serviceByKey(svcChoice);
         if (!svc) continue;
 
         if (svcChoice === "collection") {
+          // Just the bespoke row — no gallery-selection child row
           rows.push(row(svc.id, client.design_id, null, clientIg, label));
-          if (galleryChild) {
-            rows.push(
-              row(galleryChild.id, client.design_id, null, clientIg, label),
-            );
-          }
         } else if (svcChoice === "custom") {
           const urls = uploadedImageUrls[client.id] ?? [];
           const finalUrls = urls.length > 0 ? urls : [null];
