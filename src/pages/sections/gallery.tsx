@@ -199,7 +199,7 @@ export default function Gallery({
         <ToastUI notice={notice} />
       </Portal>
 
-      <FloatingBanners booking={booking}/>
+      <FloatingBanners booking={booking} />
 
       <ConfirmDialogs booking={booking} onScrollToGallery={onScrollToGallery} />
 
@@ -280,10 +280,14 @@ export default function Gallery({
               <BookingPanelFooter
                 booking={booking}
                 loadingServices={loadingServices}
-                slotText={formatSlot(booking.selectedDate, booking.selectedTime)}
-                onSubmit={() =>
-                  handleConfirmBooking(buildSubmitInput(booking, services))
-                }
+                slotText={formatSlot(
+                  booking.selectedDate,
+                  booking.selectedTime,
+                )}
+                onSubmit={() => {
+                  if (booking.isSubmitting) return;
+                  handleConfirmBooking(buildSubmitInput(booking, services));
+                }}
               />
             </aside>
           </div>

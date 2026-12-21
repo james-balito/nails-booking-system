@@ -1,4 +1,3 @@
-// src/features/booking/hooks/useBookingFlow.ts
 import { useState } from "react";
 import type { Service } from "@/interfaces/service";
 import type { NailData } from "@/interfaces/design";

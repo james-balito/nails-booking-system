@@ -1,4 +1,3 @@
-// src/tables/booking.tsx
 import type { Booking } from "../interfaces/booking";
 import type { ColumnDef } from "@/interfaces/data-table";
 import { getStatusBadge } from "@/utils/tokens";
@@ -28,7 +27,6 @@ export const BookingTable: {
       key: "ig_username",
       label: "Instagram Username/s",
       render: (_value, booking) => {
-        // Group IG by client_label — same grouping as the services column
         const groups = new Map<string, string>();
 
         const primary = cleanIg(booking.ig_username);
@@ -93,7 +91,6 @@ export const BookingTable: {
           return <p className="text-xs text-gray-500 italic">No services</p>;
         }
 
-        // Group all rows by client_label — "Client 1", "Client 2", "Client 3"
         const groups = new Map<string, any[]>();
         services.forEach((item: any) => {
           const label = item.client_label ?? "Client 1";
@@ -108,11 +105,14 @@ export const BookingTable: {
             {sortedLabels.map((label) => {
               const rows = groups.get(label)!;
 
-              // ── The actual chosen set / custom / removal chips ────────
-              // "Bespoke Nails" parent rows are ignored entirely.
-              // Show only: design (gallery-selection), custom image, or removal.
+              // Design rows — dedupe by design_id
+              const designRows = rows
+                .filter((r: any) => r.design)
+                .filter(
+                  (r: any, i: number, arr: any[]) =>
+                    arr.findIndex((x) => x.design_id === r.design_id) === i,
+                );
 
-              const designRows = rows.filter((r: any) => r.design);
               const customRows = rows.filter(
                 (r: any) => !r.design && r.custom_image_url,
               );
@@ -143,7 +143,6 @@ export const BookingTable: {
                     {label}
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    {/* Chosen collection set (design) */}
                     {designRows.map((item: any, i: number) => (
                       <div
                         key={`design-${i}`}
@@ -165,7 +164,6 @@ export const BookingTable: {
                       </div>
                     ))}
 
-                    {/* Custom nails (uploaded image) */}
                     {customRows.map((item: any, i: number) => (
                       <div
                         key={`custom-${i}`}
@@ -185,7 +183,6 @@ export const BookingTable: {
                       </div>
                     ))}
 
-                    {/* Nails removal — second chip when combined with set/custom */}
                     {removalRows.map((item: any, i: number) => (
                       <div
                         key={`removal-${i}`}
