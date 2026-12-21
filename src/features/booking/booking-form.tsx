@@ -346,20 +346,35 @@ export default function BookingForm({
                     <div className="grid grid-cols-3 gap-2">
                       {(
                         [
-                          { key: "collection", label: "Collection", icon: "gallery" },
+                          {
+                            key: "collection",
+                            label: "Collection",
+                            icon: "gallery",
+                          },
                           { key: "custom", label: "Custom", icon: "palette" },
                           { key: "removal", label: "Removal", icon: "eraser" },
                         ] as const
                       ).map((opt) => {
                         const active = client.services.includes(opt.key);
+
+                        // If the OPPOSITE is active, this button is inactive
+                        const inactive =
+                          !active &&
+                          ((opt.key === "collection" &&
+                            client.services.includes("custom")) ||
+                            (opt.key === "custom" &&
+                              client.services.includes("collection")));
+
                         return (
                           <button
                             key={opt.key}
                             type="button"
+                            disabled={inactive}
                             onClick={() => {
                               const next = active
                                 ? client.services.filter((s) => s !== opt.key)
                                 : [...client.services, opt.key];
+
                               updateClient(client.id, {
                                 services: next,
                                 design_id:
@@ -375,7 +390,9 @@ export default function BookingForm({
                             className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-3 text-xs font-semibold transition-all ${
                               active
                                 ? "border-[#FF007F] bg-[#FF007F]/10 text-[#FF007F]"
-                                : "border-white/10 bg-black text-gray-300 hover:border-white/20"
+                                : inactive
+                                  ? "border-white/5 bg-black text-gray-600 opacity-40 cursor-not-allowed"
+                                  : "border-white/10 bg-black text-gray-300 hover:border-white/20"
                             }`}
                           >
                             <Icon name={opt.icon as IconName} size={18} />
@@ -432,7 +449,11 @@ export default function BookingForm({
                           }}
                           className={`flex items-center gap-2 rounded-xl border border-dashed border-white/20 hover:border-[#FF007F]/60 px-4 py-3 text-sm text-gray-300 w-full ${ring}`}
                         >
-                          <Icon name="gallery" size={18} className="text-[#FF007F]" />
+                          <Icon
+                            name="gallery"
+                            size={18}
+                            className="text-[#FF007F]"
+                          />
                           Choose from gallery
                         </button>
                       )}
@@ -485,7 +506,11 @@ export default function BookingForm({
                           htmlFor={`client-upload-${client.id}`}
                           className="flex items-center gap-3 rounded-xl border border-dashed border-white/20 hover:border-[#FF007F]/60 px-4 py-3 cursor-pointer transition-colors"
                         >
-                          <Icon name="upload" size={18} className="text-[#FF007F]" />
+                          <Icon
+                            name="upload"
+                            size={18}
+                            className="text-[#FF007F]"
+                          />
                           <span className="text-sm text-gray-300">
                             Upload inspiration photos
                           </span>
