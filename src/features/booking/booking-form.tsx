@@ -1,3 +1,5 @@
+// src/features/booking/booking-form.tsx
+import { useRef } from "react";
 import type { NailData } from "@/interfaces/design";
 import type { IconName } from "@/types/icons";
 import { ring, labelCls, igCls, fieldCls } from "@/utils/tokens";
@@ -13,6 +15,13 @@ interface BookingFormProps {
   clientPreviews: Record<string, string[]>;
   onScrollToGallery?: () => void;
   notify: (n: Notice, ms?: number) => void;
+}
+
+/** Find the booking panel's scrollable container */
+function getScrollContainer(): HTMLElement | null {
+  return document.querySelector(
+    ".flex-1.overflow-y-auto.overscroll-contain",
+  ) as HTMLElement | null;
 }
 
 export default function BookingForm({
@@ -53,10 +62,26 @@ export default function BookingForm({
     setShowTerms,
   } = booking;
 
+  // Saved scroll position — captured when the user clicks an upload label,
+  // restored after the file picker closes. Prevents the browser's
+  // "scroll focused input into view" behavior from jumping the panel.
+  const savedScrollRef = useRef(0);
+
+  const captureScroll = () => {
+    savedScrollRef.current = getScrollContainer()?.scrollTop ?? 0;
+  };
+
+  const restoreScroll = () => {
+    requestAnimationFrame(() => {
+      const el = getScrollContainer();
+      if (el) el.scrollTop = savedScrollRef.current;
+    });
+  };
+
   return (
     <>
       {/* ── Your booking ─────────────────────────────────────────────── */}
-      <section className="rounded-2xl border border-white/10 bg-[#1A1A1A] p-4 space-y-4">
+      <section className="rounded-2xl border border-white/10 bg-[#1A1A1A] p-3 sm:p-4 space-y-3 sm:space-y-4">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-sm font-semibold text-white">Your booking</h3>
           <button
@@ -69,14 +94,14 @@ export default function BookingForm({
 
         {selectedDesign &&
           selectedServices.some((s) => s.slug === "gallery-selection") && (
-            <div className="flex gap-4 items-center">
+            <div className="flex gap-3 sm:gap-4 items-center">
               <img
                 src={selectedDesign.img}
                 alt={selectedDesign.title}
-                className="w-16 h-20 object-cover rounded-xl shrink-0 border border-white/10"
+                className="w-14 h-[4.5rem] sm:w-16 sm:h-20 object-cover rounded-xl shrink-0 border border-white/10"
               />
               <div className="min-w-0">
-                <p className="text-white font-bold truncate">
+                <p className="text-white font-bold truncate text-sm sm:text-base">
                   {selectedDesign.title}
                 </p>
                 <p className="text-xs text-gray-400 mt-0.5">From the gallery</p>
@@ -142,65 +167,73 @@ export default function BookingForm({
         )}
       </section>
 
-      {/* ── Custom inspiration photos ────────────────────────────────── */}
+      {/* ── Custom inspiration photos (PRIMARY) ──────────────────────── */}
       {needsCustomImage && (
-        <section>
+        <section className="animate-in slide-in-from-top-2 fade-in duration-200">
           <label htmlFor="inspo-upload" className={labelCls}>
             Inspiration photo{" "}
             <span className="text-[#FF007F] font-normal">(required)</span>
           </label>
-          {customPreview && customPreview.length > 0 ? (
-            <div className="space-y-2">
-              <div className="grid grid-cols-3 gap-2">
-                {customPreview.map((url, i) => (
-                  <img
-                    key={i}
-                    src={url}
-                    alt={`Inspiration ${i + 1}`}
-                    className="w-full h-24 object-cover rounded-xl"
-                  />
-                ))}
+
+          <div className="h-[10rem] sm:h-[11rem] flex flex-col">
+            {customPreview && customPreview.length > 0 ? (
+              <div className="flex-1 overflow-y-auto space-y-2">
+                <div className="grid grid-cols-3 gap-2">
+                  {customPreview.map((url, i) => (
+                    <img
+                      key={i}
+                      src={url}
+                      alt={`Inspiration ${i + 1}`}
+                      className="w-full h-20 sm:h-24 object-cover rounded-xl"
+                    />
+                  ))}
+                </div>
+                <p className="text-xs text-gray-400">
+                  {customImage?.length ?? 0} of 3 images
+                </p>
+                <div className="flex gap-4">
+                  <label
+                    htmlFor="inspo-upload"
+                    onClick={captureScroll}
+                    className="text-sm text-[#FF007F] hover:text-white cursor-pointer transition-colors"
+                  >
+                    Replace
+                  </label>
+                  <button
+                    onClick={() => setCustomImage(null)}
+                    className={`text-sm text-red-400 hover:text-red-300 rounded-md ${ring}`}
+                  >
+                    Remove all
+                  </button>
+                </div>
               </div>
-              <p className="text-xs text-gray-400">
-                {customImage?.length ?? 0} of 3 images
-              </p>
-              <div className="flex gap-4">
-                <label
-                  htmlFor="inspo-upload"
-                  className="text-sm text-[#FF007F] hover:text-white cursor-pointer transition-colors"
-                >
-                  Replace
-                </label>
-                <button
-                  onClick={() => setCustomImage(null)}
-                  className={`text-sm text-red-400 hover:text-red-300 rounded-md ${ring}`}
-                >
-                  Remove all
-                </button>
-              </div>
-            </div>
-          ) : (
-            <label
-              htmlFor="inspo-upload"
-              className={`flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed bg-black/40 px-4 py-8 text-center cursor-pointer transition-colors ${
-                errors.customImage
-                  ? "border-red-500 hover:border-red-400"
-                  : "border-white/20 hover:border-[#FF007F]/60 hover:bg-[#FF007F]/5"
-              }`}
-            >
-              <span className="grid h-11 w-11 place-items-center rounded-full bg-[#FF007F]/10 text-[#FF007F]">
-                <Icon name="upload" />
-              </span>
-              <span className="text-sm font-semibold text-white">
-                Upload a photo
-              </span>
-              <span className="text-xs text-gray-500">
-                A screenshot or Pinterest pin works great
-              </span>
-            </label>
-          )}
+            ) : (
+              <label
+                htmlFor="inspo-upload"
+                onClick={captureScroll}
+                className={`flex-1 flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed bg-black/40 px-4 text-center cursor-pointer transition-colors ${
+                  errors.customImage
+                    ? "border-red-500 hover:border-red-400"
+                    : "border-white/20 hover:border-[#FF007F]/60 hover:bg-[#FF007F]/5"
+                }`}
+              >
+                <span className="grid h-11 w-11 place-items-center rounded-full bg-[#FF007F]/10 text-[#FF007F]">
+                  <Icon name="upload" />
+                </span>
+                <span className="text-sm font-semibold text-white">
+                  Upload a photo
+                </span>
+                <span className="text-xs text-gray-500">
+                  A screenshot or Pinterest pin works great
+                </span>
+              </label>
+            )}
+          </div>
+
           {errors.customImage && (
-            <p className="text-xs text-red-400 mt-1.5">{errors.customImage}</p>
+            <p className="text-xs text-red-400 mt-1.5 min-h-[1.25rem]">
+              {errors.customImage || ""}
+            </p>
           )}
           <input
             id="inspo-upload"
@@ -219,14 +252,15 @@ export default function BookingForm({
               }
               setCustomImage(files.length > 0 ? files : null);
               clearError("customImage");
+              restoreScroll();
             }}
-            className="sr-only"
+            className="hidden"
           />
         </section>
       )}
 
       {/* ── Instagram + additional clients + notes + agreements ─────── */}
-      <section className="space-y-4">
+      <section className="space-y-3 sm:space-y-4">
         {/* Primary Instagram username */}
         <div>
           <label htmlFor="ig-username" className={labelCls}>
@@ -268,8 +302,8 @@ export default function BookingForm({
 
         {/* Additional clients */}
         <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className={labelCls}>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className={`${labelCls} mb-0`}>
               Booking for someone else?{" "}
               <span className="text-gray-600 font-normal">(optional)</span>
             </h3>
@@ -277,12 +311,15 @@ export default function BookingForm({
               type="button"
               onClick={addClient}
               disabled={clients.length >= 2}
-              className={`inline-flex items-center gap-1 text-sm text-[#FF007F] hover:text-white transition-colors ${ring}`}
+              className={`inline-flex items-center gap-1 text-sm text-[#FF007F] hover:text-white transition-colors shrink-0 ${ring}`}
             >
               <Icon name="plus" size={14} />
-              {clients.length >= 1 && <span>Add client</span>}
+              {clients.length >= 1 && (
+                <span className="hidden sm:inline">Add client</span>
+              )}
+              {clients.length >= 1 && <span className="sm:hidden">Add</span>}
               {clients.length >= 2 && (
-                <span className="ml-1 text-xs text-gray-500">
+                <span className="ml-1 text-xs text-gray-500 hidden sm:inline">
                   (max 3 total)
                 </span>
               )}
@@ -294,7 +331,7 @@ export default function BookingForm({
               {clients.map((client, index) => (
                 <div
                   key={client.id}
-                  className="rounded-xl border border-white/10 bg-[#1A1A1A] p-4 space-y-3"
+                  className="rounded-xl border border-white/10 bg-[#1A1A1A] p-3 sm:p-4 space-y-3"
                 >
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-semibold text-white">
@@ -344,7 +381,7 @@ export default function BookingForm({
                     <label className="block text-xs font-semibold text-gray-400 mb-1.5">
                       Service
                     </label>
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                       {(
                         [
                           {
@@ -389,7 +426,7 @@ export default function BookingForm({
                                     : null,
                               });
                             }}
-                            className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-3 text-xs font-semibold transition-all ${
+                            className={`flex flex-col items-center gap-1 rounded-xl border px-1.5 sm:px-2 py-2.5 sm:py-3 text-[11px] sm:text-xs font-semibold transition-all ${
                               active
                                 ? "border-[#FF007F] bg-[#FF007F]/10 text-[#FF007F]"
                                 : inactive
@@ -406,7 +443,7 @@ export default function BookingForm({
                   </div>
 
                   {client.services.includes("collection") && (
-                    <div>
+                    <div className="animate-in slide-in-from-top-2 fade-in duration-200">
                       <label className="block text-xs font-semibold text-gray-400 mb-1.5">
                         Chosen collection set
                       </label>
@@ -463,64 +500,70 @@ export default function BookingForm({
                   )}
 
                   {client.services.includes("custom") && (
-                    <div>
+                    <div className="animate-in slide-in-from-top-2 fade-in duration-200">
                       <label className="block text-xs font-semibold text-gray-400 mb-1.5">
                         Inspiration photos
                       </label>
-                      {clientPreviews[client.id] &&
-                      clientPreviews[client.id].length > 0 ? (
-                        <div className="space-y-2">
-                          <div className="grid grid-cols-3 gap-2">
-                            {clientPreviews[client.id].map((url, i) => (
-                              <img
-                                key={i}
-                                src={url}
-                                alt={`Client ${index + 1} image ${i + 1}`}
-                                className="w-full h-20 object-cover rounded-lg"
-                              />
-                            ))}
+
+                      <div className="h-[10rem] sm:h-[11rem] flex flex-col">
+                        {clientPreviews[client.id] &&
+                        clientPreviews[client.id].length > 0 ? (
+                          <div className="flex-1 overflow-y-auto space-y-2">
+                            <div className="grid grid-cols-3 gap-2">
+                              {clientPreviews[client.id].map((url, i) => (
+                                <img
+                                  key={i}
+                                  src={url}
+                                  alt={`Client ${index + 1} image ${i + 1}`}
+                                  className="w-full h-20 object-cover rounded-lg"
+                                />
+                              ))}
+                            </div>
+                            <p className="text-xs text-gray-400">
+                              {client.custom_image?.length ?? 0} of 3 images
+                            </p>
+                            <div className="flex gap-3">
+                              <label
+                                htmlFor={`client-upload-${client.id}`}
+                                onClick={captureScroll}
+                                className="text-xs text-[#FF007F] hover:text-white cursor-pointer"
+                              >
+                                Replace
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateClient(client.id, {
+                                    custom_image: null,
+                                  })
+                                }
+                                className="text-xs text-red-400 hover:text-red-300"
+                              >
+                                Remove all
+                              </button>
+                            </div>
                           </div>
-                          <p className="text-xs text-gray-400">
-                            {client.custom_image?.length ?? 0} of 3 images
-                          </p>
-                          <div className="flex gap-3">
-                            <label
-                              htmlFor={`client-upload-${client.id}`}
-                              className="text-xs text-[#FF007F] hover:text-white cursor-pointer"
-                            >
-                              Replace
-                            </label>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateClient(client.id, {
-                                  custom_image: null,
-                                })
-                              }
-                              className="text-xs text-red-400 hover:text-red-300"
-                            >
-                              Remove all
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <label
-                          htmlFor={`client-upload-${client.id}`}
-                          className="flex items-center gap-3 rounded-xl border border-dashed border-white/20 hover:border-[#FF007F]/60 px-4 py-3 cursor-pointer transition-colors"
-                        >
-                          <Icon
-                            name="upload"
-                            size={18}
-                            className="text-[#FF007F]"
-                          />
-                          <span className="text-sm text-gray-300">
-                            Upload inspiration photos
-                          </span>
-                        </label>
-                      )}
+                        ) : (
+                          <label
+                            htmlFor={`client-upload-${client.id}`}
+                            onClick={captureScroll}
+                            className="flex-1 flex items-center gap-3 rounded-xl border border-dashed border-white/20 hover:border-[#FF007F]/60 px-4 py-3 cursor-pointer transition-colors"
+                          >
+                            <Icon
+                              name="upload"
+                              size={18}
+                              className="text-[#FF007F]"
+                            />
+                            <span className="text-sm text-gray-300">
+                              Upload inspiration photos
+                            </span>
+                          </label>
+                        )}
+                      </div>
+
                       {errors[`client_${client.id}_img`] && (
-                        <p className="text-xs text-red-400 mt-1.5">
-                          {errors[`client_${client.id}_img`]}
+                        <p className="text-xs text-red-400 mt-1.5 min-h-[1.25rem]">
+                          {errors[`client_${client.id}_img`] || ""}
                         </p>
                       )}
                       <input
@@ -543,8 +586,9 @@ export default function BookingForm({
                           updateClient(client.id, {
                             custom_image: files.length > 0 ? files : null,
                           });
+                          restoreScroll();
                         }}
-                        className="sr-only"
+                        className="hidden"
                       />
                     </div>
                   )}
