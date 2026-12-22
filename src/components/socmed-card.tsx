@@ -28,17 +28,17 @@ export default function SocMedCard({
   return (
     <div
       // 👇 Added "socmed-card" class and opacity-0
-      className="socmed-card bg-gray-400/10 p-6 sm:p-8 lg:p-10 rounded-2xl border border-white/20 transition-all duration-200 cursor-pointer flex flex-col h-full group opacity-0 hover:shadow-[0_0_40px_-8px_rgba(255,0,127,0.35)]"
+      className="socmed-card bg-gray-400/10 p-6 sm:p-8 lg:p-10 rounded-2xl border border-white/20 transition-all duration-200 cursor-pointer flex flex-col h-full group opacity-0"
       onMouseEnter={(e) => (e.currentTarget.style.borderColor = borderColor)}
       onMouseLeave={(e) => (e.currentTarget.style.borderColor = "rgba(255,255,255,0.2)")}
     >
       <div className="flex justify-between items-start mb-2">
         <span
-          className="rounded-3xl p-3 flex items-center justify-center shrink-0"
+          className={`rounded-3xl p-3 flex items-center justify-center shrink-0`}
           style={{
             backgroundColor: `${colorButton}20`,
             color: colorButton,
-            boxShadow: `0 0 20px 10px ${borderColor}35`,
+            border: `1px solid ${colorButton}40`,
           }}
         >
           {contactIcon}
@@ -53,7 +53,7 @@ export default function SocMedCard({
           {label}
         </span>
       </div>
-      <h3 className="text-xl sm:text-2xl playfair-display-header font-semibold text-white leading-tight py-2">
+      <h3 className="text-xl sm:text-2xl inter-subcaption font-semibold text-white leading-tight py-2">
         {name}
       </h3>
       {username && (
