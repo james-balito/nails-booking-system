@@ -3,6 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 
 import ServiceList from "@/features/booking/service-list";
+import BookingSuccessPage, {
+  type BookingSuccessDetails,
+} from "@/features/booking/booking-success-page";
 import { Icon } from "@/components/ui/icon";
 import { Portal } from "@/components/ui/portal";
 import { ToastUI } from "@/components/toast";
@@ -61,6 +64,10 @@ export default function Gallery({
   // ── Local UI: toast ───────────────────────────────────────────────────
   const { notice, notify } = useLocalToast();
 
+  // ── Success page state ────────────────────────────────────────────────
+  const [successDetails, setSuccessDetails] =
+    useState<BookingSuccessDetails | null>(null);
+
   // ── Details modal ─────────────────────────────────────────────────────
   const [selectedNail, setSelectedNail] = useState<NailData | null>(null);
   const lastNail = useRef<NailData | null>(null);
@@ -82,13 +89,14 @@ export default function Gallery({
     resetBooking: booking.resetBooking,
     setErrors: booking.setErrors,
     setSubmitting: booking.setIsSubmitting,
+    onSuccess: (details) => setSuccessDetails(details),
   });
 
   // ── Previews (object URLs) ────────────────────────────────────────────
   const customPreview = useObjectUrls(booking.customImage);
   const clientPreviews = useClientPreviews(booking.clients);
 
-  // ── Body scroll lock when any modal is open ───────────────────────────
+  // ── Body scroll lock ──────────────────────────────────────────────────
   useLockBodyScroll(
     isBookingVisible ||
       isDetailsVisible ||
@@ -97,10 +105,11 @@ export default function Gallery({
       booking.confirmChangeDesign ||
       !!booking.pendingCustomService ||
       booking.showCancelConfirm ||
-      booking.showTerms,
+      booking.showTerms ||
+      successDetails !== null,       // ← lock scroll while success modal open
   );
 
-  // ── Reveal animation for details modal ────────────────────────────────
+  // ── Reveal animation ──────────────────────────────────────────────────
   const reveal = (i: number) => ({
     className: `transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
       isDetailsShown ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
@@ -108,7 +117,7 @@ export default function Gallery({
     style: { transitionDelay: isDetailsShown ? `${140 + i * 70}ms` : "0ms" },
   });
 
-  // ── External booking intent from other sections ───────────────────────
+  // ── External booking intent ───────────────────────────────────────────
   useEffect(() => {
     if (!bookingIntent || loadingServices) return;
     booking.applyIntent(bookingIntent);
@@ -152,7 +161,7 @@ export default function Gallery({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [selectedNail]);
 
-  // ── GSAP stagger animation on grid ────────────────────────────────────
+  // ── GSAP stagger ──────────────────────────────────────────────────────
   const gridRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -192,7 +201,9 @@ export default function Gallery({
     }, 2000);
   };
 
-  // ── Render ────────────────────────────────────────────────────────────
+  // ────────────────────────────────────────────────────────────────────────
+  // Render
+  // ────────────────────────────────────────────────────────────────────────
   return (
     <div className="py-12 sm:py-16 lg:py-24 px-4 sm:px-6 lg:px-10 xl:px-16 max-w-[1600px] mx-auto relative">
       <Portal>
@@ -280,14 +291,10 @@ export default function Gallery({
               <BookingPanelFooter
                 booking={booking}
                 loadingServices={loadingServices}
-                slotText={formatSlot(
-                  booking.selectedDate,
-                  booking.selectedTime,
-                )}
-                onSubmit={() => {
-                  if (booking.isSubmitting) return;
-                  handleConfirmBooking(buildSubmitInput(booking, services));
-                }}
+                slotText={formatSlot(booking.selectedDate, booking.selectedTime)}
+                onSubmit={() =>
+                  handleConfirmBooking(buildSubmitInput(booking, services))
+                }
               />
             </aside>
           </div>
@@ -323,6 +330,13 @@ export default function Gallery({
           />
         </Portal>
       )}
+
+      {/* 👇 NEW — Booking success page */}
+      <BookingSuccessPage
+        open={successDetails !== null}
+        details={successDetails}
+        onClose={() => setSuccessDetails(null)}
+      />
 
       <PageHeader
         icon={<Icon name="sparkles" className="text-[#FF007F]" />}

@@ -3,32 +3,36 @@ import { useNavigate } from "react-router-dom";
 import supabase from "@/config/supabaseClient";
 import { submitBooking } from "@/lib/booking/submit-booking";
 import type { Notice } from "@/types/booking";
+import type { Service } from "@/interfaces/service";
+
+export interface BookingSuccessDetails {
+  date: string;
+  time: string;
+  services: Service[];
+  clientCount: number;
+  igUsername: string;
+}
 
 export function useSubmitBooking({
   notify,
   resetBooking,
   setErrors,
   setSubmitting,
+  onSuccess,
 }: {
   notify: (n: Notice, ms?: number) => void;
   resetBooking: () => void;
   setErrors: (e: Record<string, string>) => void;
   setSubmitting: (v: boolean) => void;
+  onSuccess?: (details: BookingSuccessDetails) => void;
 }) {
   const navigate = useNavigate();
-
-  // Synchronous guard — a ref, not state. A second click reads
-  // submittingRef.current = true immediately (same frame), even before
-  // React re-renders. This closes the double-submit race.
   const submittingRef = useRef(false);
 
   return async function handleConfirmBooking(booking: any) {
-    // Guard — if a submit is already in flight, ignore this click.
+    // Guard — block double-click
     if (submittingRef.current) return;
     submittingRef.current = true;
-
-    // Set React state for the disabled button + "Submitting…" label.
-    // This is async — takes effect after the next render.
     setSubmitting(true);
 
     try {
@@ -63,15 +67,18 @@ export function useSubmitBooking({
         });
       }
 
+      // ── Build success details BEFORE resetBooking clears state ──
+      const details: BookingSuccessDetails = {
+        date: booking.selectedDate,
+        time: booking.selectedTime,
+        services: booking.selectedServices ?? [],
+        clientCount: 1 + (booking.clients?.length ?? 0),
+        igUsername: booking.igUsername,
+      };
+
+      // Capture state, then reset
       resetBooking();
-      notify(
-        {
-          tone: "success",
-          title: "Booking request sent",
-          message: "We'll review and confirm shortly.",
-        },
-        5000,
-      );
+      onSuccess?.(details);
     } catch (error: any) {
       console.error("Booking submit error:", error);
       notify(
