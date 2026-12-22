@@ -5,7 +5,7 @@ import { BreadcrumbProvider, useBreadcrumbLabels } from "../../../context/breadc
 import LogoutModal from "../../ui/logout-modal";
 import logo from "../../../assets/nobglogo.png";
 import {
-  CalendarDays, CalendarPlus, ChevronLeft, LayoutDashboard, LogOut, Menu, X,
+  CalendarDays, ChevronLeft, LayoutDashboard, LogOut, Menu, X,
 } from "lucide-react";
 
 const navGroups = [
