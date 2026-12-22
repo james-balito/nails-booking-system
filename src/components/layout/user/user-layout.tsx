@@ -11,13 +11,12 @@ import {
 const navGroups = [
   {
     label: "Overview",
-    items: [{ name: "My Dashboard", href: "/dashboard", icon: <LayoutDashboard /> }],
+    items: [{ name: "Dashboard", href: "/dashboard", icon: <LayoutDashboard /> }],
   },
   {
     label: "Appointments",
     items: [
-      { name: "Book a Set", href: "/book", icon: <CalendarPlus /> },
-      { name: "My Bookings", href: "/my-bookings", icon: <CalendarDays /> },
+      { name: "My Bookings", href: "/bookings", icon: <CalendarDays /> },
     ],
   },
 ];
