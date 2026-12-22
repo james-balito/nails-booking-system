@@ -11,10 +11,6 @@ export default function Footer() {
           &copy; {new Date().getFullYear()} GlossX Claw. All rights reserved.
         </span>
 
-        <span className = "text-xs">
-          Created by James Balito - Full Stack Web Developer
-        </span>
-
         <div className="flex items-center gap-4">
           <button
             onClick={() => setModalType("privacy")}
