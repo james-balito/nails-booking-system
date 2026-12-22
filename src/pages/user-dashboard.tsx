@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  CalendarPlus, CircleCheck, CircleX, Hourglass,
+  RefreshCw, Sparkles, Star,
+} from "lucide-react";
 import { useAuth } from "../context/authContext";
 import { listUserBookings } from "../api/bookings";
 import ReviewForm from "../components/layout/form/review/review-form";
 import supabase from "../config/supabaseClient";
 import type { Booking } from "../interfaces/booking";
 
-type Tab = "upcoming" | "past";
 type MyReview = {
   booking_id: string;
   rating: number;
@@ -14,39 +17,62 @@ type MyReview = {
   image_url: string | null;
 };
 
-const BADGE: Record<string, string> = {
-  pending: "bg-yellow-500/10 text-yellow-300",
-  confirmed: "bg-emerald-500/10 text-emerald-300",
-  completed: "bg-blue-500/10 text-blue-300",
-  cancelled: "bg-red-500/10 text-red-300",
+const ring =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF007F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111111]";
+
+const STATUS: Record<string, { badge: string; Icon: typeof Star }> = {
+  pending: { badge: "bg-yellow-500/10 text-yellow-300 border-yellow-500/20", Icon: Hourglass },
+  confirmed: { badge: "bg-emerald-500/10 text-emerald-300 border-emerald-500/20", Icon: CircleCheck },
+  completed: { badge: "bg-blue-500/10 text-blue-300 border-blue-500/20", Icon: Sparkles },
+  cancelled: { badge: "bg-red-500/10 text-red-300 border-red-500/20", Icon: CircleX },
 };
 
-const btn =
-  "rounded-xl px-5 py-2.5 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF007F] disabled:opacity-50";
-const pink = `${btn} bg-[#FF007F] text-white hover:bg-[#ff1a8c]`;
+const soft = `rounded-lg bg-white/5 px-3 py-2 text-sm font-semibold text-white hover:bg-white/10 ${ring}`;
+const shortDate = (iso: string) => formatDate(iso, { weekday: "short", month: "short", day: "numeric" });
+const serviceNames = (b: Booking) =>
+  b.booking_services.map((s) => s.service?.name).filter(Boolean).join(" + ") || "No services";
 
-const pad = (n: number) => String(n).padStart(2, "0");
-const todayISO = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
+function StatCard({ label, value, hint, accent, onClick }: {
+  label: string; value: number; hint: string; accent?: boolean; onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`rounded-2xl border p-4 text-left transition-all hover:border-[#FF007F]/60 sm:p-5 ${ring} ${
+        accent ? "border-[#FF007F]/30 bg-[#FF007F]/10" : "border-white/10 bg-[#1A1A1A]"
+      }`}
+    >
+      <p className="text-sm font-semibold text-gray-400">{label}</p>
+      <p className={`mt-1 text-2xl font-bold sm:text-3xl ${accent && value > 0 ? "text-[#FF007F]" : "text-white"}`}>{value}</p>
+      <p className="mt-1 text-xs text-gray-500">{hint}</p>
+    </button>
+  );
+}
 
-const toMinutes = (time: string) => {
-  const m = time?.match(/(\d+):(\d+)\s*(AM|PM)/i);
-  if (!m) return 0;
-  const h = (Number(m[1]) % 12) + (m[3].toUpperCase() === "PM" ? 12 : 0);
-  return h * 60 + Number(m[2]);
-};
+function Panel({ id, title, count, children }: {
+  id?: string; title: string; count?: number; children: React.ReactNode;
+}) {
+  return (
+    <section id={id} className="scroll-mt-24 rounded-2xl border border-white/10 bg-[#1A1A1A]">
+      <h2 className="flex items-center gap-2 border-b border-white/5 px-4 py-4 text-lg font-bold text-white sm:px-5">
+        {title}
+        {!!count && <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-semibold text-gray-300">{count}</span>}
+      </h2>
+      <div className="p-2 sm:p-3">{children}</div>
+    </section>
+  );
+}
 
-function BookingCard({
-  booking,
-  userId,
-  review,
-  onCancel,
-  onReviewed,
-  featured,
-}: {
-  featured: boolean;
+function EmptyState({ title, text }: { title: string; text: string }) {
+  return (
+    <div className="px-4 py-10 text-center">
+      <p className="font-semibold text-white">{title}</p>
+      <p className="mt-1 text-sm text-gray-500">{text}</p>
+    </div>
+  );
+}
+
+function BookingRow({ booking, userId, review, onCancel, onReviewed }: {
   booking: Booking;
   userId: string;
   review?: MyReview;
@@ -56,136 +82,131 @@ function BookingCard({
   const [showForm, setShowForm] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const { status } = booking;
-  const canCancel =
-    booking.date >= todayISO() &&
-    (status === "pending" || status === "confirmed");
-  const d = new Date(`${booking.date}T00:00:00`);
-  const fmt = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-US", o);
+  const { status, date, time } = booking;
+  const { badge, Icon } = STATUS[status] ?? { badge: "bg-white/5 text-gray-300 border-white/10", Icon: Hourglass };
+  const canCancel = date >= todayISO() && (status === "pending" || status === "confirmed");
+  const images = booking.booking_services
+    .map((s) => ({ id: s.id, src: s.design?.image_url || s.custom_image_url, title: s.design?.title ?? "Your design" }))
+    .filter((i) => i.src);
 
   return (
-    <article
-      className={`space-y-4 rounded-3xl border p-5 sm:p-6 ${
-        featured
-          ? "border-[#FF007F]/50 bg-gradient-to-br from-[#FF007F]/15 to-[#1A1A1A]"
-          : "border-white/10 bg-[#1A1A1A]"
-      }`}
-    >
-      {featured && <p className="text-sm font-bold text-[#FF007F]">Your next appointment</p>}
-      <header className="flex items-start gap-4">
-        <div className="w-16 shrink-0 rounded-2xl bg-[#FF007F] py-2 text-center text-white">
-          <p className="text-xs font-semibold">{fmt({ month: "short" })}</p>
-          <p className="text-2xl font-bold leading-tight">{d.getDate()}</p>
+    <li className="space-y-3 rounded-xl border border-white/5 bg-white/[0.02] p-3 sm:p-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="flex gap-1">
+          {images.map((i) => (
+            <a key={i.id} href={i.src!} target="_blank" rel="noreferrer" className={`rounded-lg ${ring}`}>
+              <img src={i.src!} alt={`View ${i.title}`} className="h-12 w-12 rounded-lg object-cover" />
+            </a>
+          ))}
         </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-lg font-bold text-white">{booking.time}</p>
-          <p className="text-sm text-gray-400">{fmt({ weekday: "long", year: "numeric" })}</p>
+        <div className="min-w-0 grow basis-44">
+          <p className="text-sm font-semibold text-white">
+            {shortDate(date)}, {formatDate(date, { year: "numeric" })} at {time}
+          </p>
+          <p className="break-words text-xs text-gray-400">{serviceNames(booking)}</p>
         </div>
-        <span
-          className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${BADGE[status] ?? "bg-white/5 text-gray-300"}`}
-        >
+        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${badge}`}>
+          <Icon aria-hidden="true" className="h-3.5 w-3.5" />
           {status}
         </span>
-      </header>
+        {canCancel && !confirming && (
+          <button
+            onClick={() => setConfirming(true)}
+            className={`rounded-lg bg-red-500/10 px-4 py-2 text-sm font-semibold text-red-400 hover:bg-red-500/20 ${ring}`}
+          >
+            Cancel
+          </button>
+        )}
+        {status === "completed" && !review && (
+          <button
+            onClick={() => setShowForm(!showForm)}
+            aria-expanded={showForm}
+            className={`rounded-lg bg-[#FF007F] px-4 py-2 text-sm font-bold text-white hover:bg-[#ff1a8c] ${ring}`}
+          >
+            {showForm ? "Close" : "Leave a review"}
+          </button>
+        )}
+      </div>
 
-      <ul className="grid gap-2 sm:grid-cols-2">
-        {booking.booking_services.map((item) => {
-          const src = item.design?.image_url || item.custom_image_url;
-          return (
-            <li key={item.id} className="flex items-center gap-3 rounded-2xl bg-black/40 p-3">
-              {src && (
-                <a href={src} target="_blank" rel="noreferrer">
-                  <img src={src} alt="View design" className="h-14 w-12 rounded-lg object-cover" />
-                </a>
-              )}
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-white">
-                  {item.service?.name ?? "Service"}
-                </p>
-                {item.design && (
-                  <p className="text-xs text-gray-400">{item.design.title}</p>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+      {booking.notes && <p className="break-words text-xs text-gray-400">Note: {booking.notes}</p>}
 
-      {booking.notes && (
-        <p className="break-words border-l-2 border-[#FF007F] pl-3 text-sm text-gray-300">{booking.notes}</p>
-      )}
-
-      {canCancel && (
-        <div className="flex flex-wrap gap-2">
-          {confirming ? (
-            <>
-              <button
-                disabled={busy}
-                onClick={async () => {
-                  setBusy(true);
-                  await onCancel(booking.id);
-                  setBusy(false);
-                }}
-                className={`${btn} bg-red-500 text-white`}
-              >
-                {busy ? "Cancelling…" : "Yes, cancel"}
-              </button>
-              <button onClick={() => setConfirming(false)} className={`${btn} bg-white/5 text-white`}>
-                Keep it
-              </button>
-            </>
-          ) : (
-            <button onClick={() => setConfirming(true)} className={`${btn} bg-red-500/10 text-red-400`}>
-              Cancel appointment
-            </button>
-          )}
+      {confirming && canCancel && (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <span className="text-sm text-gray-300">Cancel this appointment?</span>
+          <button disabled={busy} onClick={() => setConfirming(false)} className={soft}>Keep</button>
+          <button
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              await onCancel(booking.id);
+              setBusy(false);
+              setConfirming(false);
+            }}
+            className={`rounded-lg bg-red-500 px-3 py-2 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-50 ${ring}`}
+          >
+            {busy ? "Cancelling…" : "Yes, cancel"}
+          </button>
         </div>
       )}
 
-      {/* Each completed booking shows its review, or the button to write one */}
-      {status === "completed" && (
-        <div className="border-t border-white/10 pt-4">
-          {review ? (
-            <div className="space-y-2 text-sm text-gray-300">
-              <p className="text-[#FF007F]" aria-label={`${review.rating} out of 5 stars`}>
-                {"★".repeat(review.rating)}
-              </p>
-              <p className="break-words">{review.comment}</p>
-              {review.image_url && (
-                <img src={review.image_url} alt="Your review" className="h-20 w-20 rounded-lg object-cover" />
-              )}
+      {review && (
+        <div className="flex items-start gap-3 border-t border-white/5 pt-3 text-sm text-gray-300">
+          {review.image_url && <img src={review.image_url} alt="Your review" className="h-14 w-14 rounded-lg object-cover" />}
+          <div className="min-w-0">
+            <div role="img" aria-label={`${review.rating} out of 5 stars`} className="mb-1 flex text-[#FF007F]">
+              {Array.from({ length: review.rating }, (_, i) => <Star key={i} className="h-4 w-4 fill-current" />)}
             </div>
-          ) : (
-            <>
-              <button onClick={() => setShowForm(!showForm)} className={pink}>
-                {showForm ? "Close" : "Leave a review"}
-              </button>
-              {showForm && (
-                <div className="mt-4">
-                  <ReviewForm
-                    userId={userId}
-                    bookingId={booking.id}
-                    serviceId={booking.booking_services[0]?.service_id ?? ""}
-                    onSuccess={onReviewed}
-                  />
-                </div>
-              )}
-            </>
-          )}
+            <p className="break-words">{review.comment}</p>
+          </div>
         </div>
       )}
-    </article>
+
+      {showForm && !review && (
+        <ReviewForm
+          userId={userId}
+          bookingId={booking.id}
+          serviceId={booking.booking_services[0]?.service_id ?? ""}
+          onSuccess={onReviewed}
+        />
+      )}
+    </li>
   );
 }
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const todayISO = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+const toDate = (iso: string) => new Date(`${iso}T00:00:00`);
+const formatDate = (iso: string, o: Intl.DateTimeFormatOptions) =>
+  toDate(iso).toLocaleDateString("en-US", o);
+
+const countdown = (iso: string) => {
+  const days = Math.round(
+    (toDate(iso).getTime() - toDate(todayISO()).getTime()) / 86_400_000,
+  );
+  if (days === 0) return "It's today";
+  if (days === 1) return "See you tomorrow";
+  return `${days} days to go`;
+};
+
+const toMinutes = (time: string) => {
+  const m = time?.match(/(\d+):(\d+)\s*(AM|PM)/i);
+  if (!m) return 0;
+  const h = (Number(m[1]) % 12) + (m[3].toUpperCase() === "PM" ? 12 : 0);
+  return h * 60 + Number(m[2]);
+};
 
 export default function UserDashboard() {
   const { user } = useAuth();
   const userId = user?.id;
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [reviews, setReviews] = useState<Record<string, MyReview>>({});
-  const [tab, setTab] = useState<Tab>("upcoming");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [cancelError, setCancelError] = useState("");
 
   const loadReviews = useCallback(async () => {
     if (!userId) return;
@@ -199,6 +220,7 @@ export default function UserDashboard() {
 
   const load = useCallback(async () => {
     if (!userId) return setLoading(false);
+    setLoading(true);
     setError("");
     try {
       const [data] = await Promise.all([listUserBookings(userId), loadReviews()]);
@@ -217,12 +239,13 @@ export default function UserDashboard() {
 
   const cancelBooking = async (id: string) => {
     if (!userId) return;
+    setCancelError("");
     const { error } = await supabase
       .from("bookings")
       .update({ status: "cancelled" })
       .eq("id", id)
       .eq("user_id", userId);
-    if (error) return alert(`Couldn't cancel: ${error.message}`);
+    if (error) return setCancelError(`Couldn't cancel: ${error.message}`);
     setBookings((prev) =>
       prev.map((b) => (b.id === id ? { ...b, status: "cancelled" } : b)),
     );
@@ -233,92 +256,99 @@ export default function UserDashboard() {
     b.date >= today && b.status !== "cancelled" && b.status !== "completed";
   const order = (a: Booking, b: Booking) =>
     a.date.localeCompare(b.date) || toMinutes(a.time) - toMinutes(b.time);
-  const groups: Record<Tab, Booking[]> = {
+  const groups = {
     upcoming: bookings.filter(isUpcoming).sort(order),
     past: bookings.filter((b) => !isUpcoming(b)).sort((a, b) => order(b, a)),
   };
 
-  if (loading) {
-    return (
-      <div aria-busy="true" aria-label="Loading bookings" className="mx-auto max-w-3xl space-y-4 px-4 py-8">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="h-36 animate-pulse rounded-3xl bg-[#1A1A1A]" />
-        ))}
-      </div>
-    );
-  }
+  const next = groups.upcoming[0];
+  const completed = bookings.filter((b) => b.status === "completed");
+  const toReview = completed.filter((b) => !reviews[b.id]).length;
+  const initialLoading = loading && bookings.length === 0;
+  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 
-  if (error) {
-    return (
-      <div role="alert" className="p-8 text-center">
-        <p className="mb-4 text-red-300">{error}</p>
-        <button onClick={load} className={pink}>Try again</button>
-      </div>
-    );
-  }
-
-  const stats = [
-    ["Upcoming", groups.upcoming.length],
-    ["Completed", bookings.filter((b) => b.status === "completed").length],
-    ["All visits", bookings.length],
-  ];
-
-  return (
-    <div className="space-y-6 px-4 py-8">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="font-serif text-3xl font-bold text-white">
-            Welcome back, {user?.user_metadata?.full_name?.split(" ")[0] || "there"}
-          </h1>
-          <p className="mt-1 text-sm text-gray-400">Your appointments and reviews.</p>
-        </div>
-        <Link to="/" className={`${pink} rounded-full text-center shadow-lg shadow-[#FF007F]/30`}>
-          Book a new set
-        </Link>
-      </header>
-
-      <dl className="grid grid-cols-3 divide-x divide-white/10 rounded-3xl border border-white/10 bg-[#1A1A1A] py-4 text-center">
-        {stats.map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-xs text-gray-400">{label}</dt>
-            <dd className="text-2xl font-bold text-white">{value}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <div className="grid grid-cols-2 gap-1 rounded-full border border-white/10 bg-[#1A1A1A] p-1">
-        {(["upcoming", "past"] as Tab[]).map((key) => (
-          <button
-            key={key}
-            onClick={() => setTab(key)}
-            aria-pressed={tab === key}
-            className={`${btn} rounded-full capitalize ${tab === key ? "bg-[#FF007F] text-white" : "text-gray-400 hover:text-white"}`}
-          >
-            {key} ({groups[key].length})
-          </button>
-        ))}
-      </div>
-
-      {groups[tab].length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-white/15 px-6 py-14 text-center">
-          <p className="font-semibold text-white">No {tab} appointments</p>
-          <Link to="/" className="mt-2 inline-block text-sm font-semibold text-[#FF007F] hover:underline">
-            Browse designs
-          </Link>
-        </div>
-      ) : (
-        groups[tab].map((b, i) => (
-          <BookingCard
+  const list = (items: Booking[], title: string, text: string) =>
+    initialLoading ? (
+      <div aria-busy="true" className="h-20 animate-pulse rounded-xl bg-white/5" />
+    ) : items.length === 0 ? (
+      <EmptyState title={title} text={text} />
+    ) : (
+      <ul className="space-y-2">
+        {items.map((b) => (
+          <BookingRow
             key={b.id}
-            featured={tab === "upcoming" && i === 0}
             booking={b}
             userId={userId ?? ""}
             review={reviews[b.id]}
             onCancel={cancelBooking}
             onReviewed={loadReviews}
           />
-        ))
+        ))}
+      </ul>
+    );
+
+  return (
+    <div className="w-full min-w-0 space-y-6 sm:space-y-8">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-white sm:text-3xl xl:text-4xl">
+            Welcome back, {user?.user_metadata?.full_name?.split(" ")[0] || "there"}
+          </h1>
+          <p className="mt-1 text-sm text-gray-400 sm:text-base">Your next fresh set starts here.</p>
+        </div>
+        <div className="flex gap-2">
+          <button
+            onClick={load}
+            disabled={loading}
+            aria-label="Refresh"
+            className={`inline-flex items-center rounded-xl border border-white/10 px-3 py-2.5 text-white hover:bg-white/5 disabled:opacity-50 ${ring}`}
+          >
+            <RefreshCw aria-hidden="true" className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+          </button>
+          <Link to="/" className={`inline-flex items-center gap-2 rounded-xl bg-[#FF007F] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#ff1a8c] ${ring}`}>
+            <CalendarPlus aria-hidden="true" className="h-4 w-4" />
+            Book a new set
+          </Link>
+        </div>
+      </header>
+
+      {(error || cancelError) && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+          <span>{error || cancelError}</span>
+          {error && <button onClick={load} className="font-semibold text-white underline">Retry</button>}
+        </div>
       )}
+
+      <section aria-label="Summary" className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3 sm:gap-4">
+        <StatCard label="Upcoming" value={groups.upcoming.length} hint="Appointments" accent onClick={() => jump("upcoming")} />
+        <StatCard label="Completed" value={completed.length} hint={toReview ? `${toReview} to review` : "Visits"} onClick={() => jump("past")} />
+        <StatCard label="All bookings" value={bookings.length} hint="Includes cancelled" onClick={() => jump("past")} />
+      </section>
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
+        <div className="min-w-0 space-y-6">
+          <Panel id="upcoming" title="Upcoming appointments" count={groups.upcoming.length}>
+            {list(groups.upcoming, "Nothing booked yet", "Pick a design and save your spot.")}
+          </Panel>
+          <Panel id="past" title="Past bookings" count={groups.past.length}>
+            {list(groups.past, "No history yet", "Your visits will show up here.")}
+          </Panel>
+        </div>
+
+        <aside className="min-w-0 xl:sticky xl:top-24">
+          <Panel title="Next appointment">
+            {next ? (
+              <div className="px-4 py-6 text-center">
+                <p className="text-3xl font-bold text-[#FF007F]">{countdown(next.date)}</p>
+                <p className="mt-2 font-semibold text-white">{shortDate(next.date)} at {next.time}</p>
+                <p className="mt-1 text-sm text-gray-400">{serviceNames(next)}</p>
+              </div>
+            ) : (
+              <EmptyState title="No date set" text="Your next visit will appear here." />
+            )}
+          </Panel>
+        </aside>
+      </div>
     </div>
   );
 }
