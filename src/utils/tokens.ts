@@ -51,4 +51,7 @@ export const getStatusBadge = (status: string) => {
   }
 };
 
+export const soft = `rounded-lg bg-white/5 px-3 py-2 text-sm font-semibold text-white hover:bg-white/10 ${ring}`;
+
+
 
