@@ -31,3 +31,5 @@ export const sortTimes = (list: string[]) =>
   [...list].sort((a, b) => toMinutes(a) - toMinutes(b));
 
 
+export const pad = (n: number) => String(n).padStart(2, "0");
+
