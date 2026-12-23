@@ -32,3 +32,23 @@ export const formatSlot = (date: string, time: string) => {
   return time ? `${d} at ${time}` : d;
 };
 
+export const todayISO = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+export const shortDate = (iso: string) => formatDate(iso, { weekday: "short", month: "short", day: "numeric" });
+
+export const toDate = (iso: string) => new Date(`${iso}T00:00:00`);
+export const formatDate = (iso: string, o: Intl.DateTimeFormatOptions) =>
+  toDate(iso).toLocaleDateString("en-PH", o);
+
+
+export const countdown = (iso: string) => {
+  const days = Math.round(
+    (toDate(iso).getTime() - toDate(todayISO()).getTime()) / 86_400_000,
+  );
+  if (days === 0) return "It's today";
+  if (days === 1) return "See you tomorrow";
+  return `${days} days to go`;
+};
