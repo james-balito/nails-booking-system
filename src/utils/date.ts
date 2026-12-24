@@ -24,10 +24,10 @@ export const formatSlot = (date: string, time: string) => {
   if (!date) return "";
   const d = /^\d{4}-\d{2}-\d{2}$/.test(date)
     ? new Date(date + "T00:00:00").toLocaleDateString("en-US", {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-      })
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    })
     : date;
   return time ? `${d} at ${time}` : d;
 };
@@ -52,3 +52,19 @@ export const countdown = (iso: string) => {
   if (days === 1) return "See you tomorrow";
   return `${days} days to go`;
 };
+
+export const relLabel = (diff: number) =>
+  diff === 0
+    ? "Today"
+    : diff === 1
+      ? "Tomorrow"
+      : diff === -1
+        ? "Yesterday"
+        : diff > 1
+          ? `In ${diff} days`
+          : `${-diff} days ago`;
+
+export const dayDiff = (iso: string, today: string) =>
+  Math.round(
+    (parseDate(iso).getTime() - parseDate(today).getTime()) / 86400000,
+  );
