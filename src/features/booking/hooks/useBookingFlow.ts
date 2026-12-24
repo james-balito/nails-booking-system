@@ -5,8 +5,8 @@ import type {
   AdditionalClient,
   BookingIntent,
   BookingScreen,
-  Notice,
 } from "@/types/booking";
+import type { Notice } from "@/types/toast";
 
 // ── Input options ────────────────────────────────────────────────────────
 export interface BookingFlowOptions {

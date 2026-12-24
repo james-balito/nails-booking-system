@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import supabase from "@/config/supabaseClient";
 import { submitBooking } from "@/lib/booking/submit-booking";
-import type { Notice } from "@/types/booking";
+import type { Notice } from "@/types/toast";
 import type { Service } from "@/interfaces/service";
 
 export interface BookingSuccessDetails {
