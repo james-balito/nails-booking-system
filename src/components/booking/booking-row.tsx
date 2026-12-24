@@ -3,7 +3,7 @@ import type { Review } from "@/types/review";
 import { useState } from "react";
 import ReviewForm from "../layout/form/review/review-form";
 import { formatDate, todayISO, shortDate } from "@/utils/date";
-import { STATUS } from "@/utils/booking";
+import { STATUSWOUTLABEL } from "@/utils/booking";
 import { ring, soft } from "@/utils/tokens";
 import { Star, Hourglass } from "lucide-react";
 import { serviceNames } from "@/utils/booking";
@@ -19,7 +19,7 @@ export default function BookingRow({ booking, userId, review, onCancel, onReview
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const { status, date, time } = booking;
-  const { badge, Icon } = STATUS[status] ?? { badge: "bg-white/5 text-gray-300 border-white/10", Icon: Hourglass };
+  const { badge, Icon } = STATUSWOUTLABEL[status] ?? { badge: "bg-white/5 text-gray-300 border-white/10", Icon: Hourglass };
   const canCancel = date >= todayISO() && (status === "pending" || status === "confirmed");
   const images = booking.booking_services
     .map((s) => ({ id: s.id, src: s.design?.image_url || s.custom_image_url, title: s.design?.title ?? "Your design" }))
