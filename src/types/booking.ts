@@ -28,11 +28,6 @@ export type BookingScreen =
   | "Form"
   | null;
 
-export type Notice = {
-  tone: "error" | "info" | "success";
-  title: string;
-  message: string;
-};
 
 // ── Global Booking Types ──────────────────────────────────────────────────
 export type BookingStatus = "pending" | "confirmed" | "completed" | "cancelled";
@@ -43,3 +38,5 @@ export type BookingWithIg = Booking & { ig_username?: string | null };
 export type ToastVariant = "success" | "error" | "info" | "warning";
 export type Filter = "all" | BookingStatus;
 export type Sort = "date" | "created";
+
+
