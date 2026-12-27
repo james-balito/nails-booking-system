@@ -40,23 +40,7 @@ export default function Services({ onBookClick }: ServiceProps) {
     <div className="bg-[#1A1A1A] px-6 sm:px-10 xl:px-24 2xl:px-40 py-16 xl:py-24 border-y-1 border-white/20">
       <div className="flex flex-col items-center">
         <span className="px-2 text-[#FF007F] flex items-center uppercase font-bold text-sm lg:text-lg">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="lucide lucide-sparkles preview-icon mr-2"
-          >
-            <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
-            <path d="M20 2v4" />
-            <path d="M22 4h-4" />
-            <circle cx="4" cy="20" r="2" />
-          </svg>
+          <Sparkles className={`w-5 h-5`} /> &nbsp;
           Services
         </span>
         <h1 className="cormorant-garamond-header text-white font-medium text-2xl md:text-3xl lg:text-5xl py-4">
@@ -89,13 +73,13 @@ export default function Services({ onBookClick }: ServiceProps) {
                 key={service.id}
                 icon={<IconComponent size={24} strokeWidth={2} />}
                 title={service.name}
-                slug = {service.slug}
+                slug={service.slug}
                 description={service.service_description}
-                tagline={tagline} 
+                tagline={tagline}
                 onBookClick={onBookClick}
               />
             );
-        })}
+          })}
         </div>
       )}
     </div>
