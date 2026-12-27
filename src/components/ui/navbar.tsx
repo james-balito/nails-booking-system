@@ -48,7 +48,7 @@ export default function Navbar({ onLogoutClick, onBookClick }: NavbarProps) {
     },
 
     {
-      name: "Contact",
+      name: "Socials",
       href: "#contact",
       icon: Share2,
     },
