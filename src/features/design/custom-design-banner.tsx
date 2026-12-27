@@ -16,7 +16,7 @@ export default function CustomDesignBanner({
       />
       <div className="relative flex flex-col lg:flex-row items-center justify-between gap-6">
         <div className="space-y-2 text-center lg:text-left max-w-2xl">
-          <h3 className="text-xl sm:text-2xl xl:text-3xl font-serif font-bold text-white">
+          <h3 className="text-xl sm:text-2xl xl:text-3xl font-bold text-white">
             Have a Pinterest board or photo reference?
           </h3>
           <p className="text-sm sm:text-base text-gray-400">
