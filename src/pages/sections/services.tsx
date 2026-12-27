@@ -37,7 +37,7 @@ export default function Services({ onBookClick }: ServiceProps) {
   );
 
   return (
-    <div className="bg-[#1A1A1A] px-6 sm:px-10 xl:px-24 2xl:px-40 py-16 xl:py-24 border-y-2 border-white/10">
+    <div className="bg-[#1A1A1A] px-6 sm:px-10 xl:px-24 2xl:px-40 py-16 xl:py-24 border-y-1 border-white/20">
       <div className="flex flex-col items-center">
         <span className="px-2 text-[#FF007F] flex items-center uppercase font-bold text-sm lg:text-lg">
           <svg
