@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type React from "react";
+import { ChevronRight } from "lucide-react";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -60,9 +61,7 @@ export default function ServiceCard({
       <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#FF007F]/20 text-[#FF007F] flex items-center justify-center mb-4 sm:mb-5 shrink-0">
         {icon}
       </div>
-      <h3 className="text-xl sm:text-2xl font-serif font-bold text-white mb-2">
-        {title}
-      </h3>
+      <h3 className="text-xl sm:text-2xl font-bold text-white mb-2">{title}</h3>
       <p className="text-sm text-gray-400/80 leading-relaxed font-medium">
         {description}
       </p>
@@ -78,20 +77,7 @@ export default function ServiceCard({
           className="flex items-center text-base sm:text-lg text-[#FF007F] font-bold pt-4 cursor-pointer group hover:text-white transition-colors duration-200"
         >
           Book
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="ml-1 mt-1 transition-transform duration-300 group-hover:translate-x-1"
-          >
-            <path d="m9 18 6-6-6-6" />
-          </svg>
+          <ChevronRight className="w-5 h-5 ml-1 mt-1 transition-transform duration-300 group-hover:translate-x-1" />
         </button>
       </div>
     </div>
