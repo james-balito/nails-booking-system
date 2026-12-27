@@ -14,6 +14,7 @@ import {
   Upload,
   Minimize2,
   SlidersHorizontal,
+  Image,
   type LucideIcon,
 } from "lucide-react";
 
@@ -34,5 +35,6 @@ export const ICON_BY_NAME: Record<string, LucideIcon> = {
   upload: Upload,
   minimize: Minimize2,
   sliders: SlidersHorizontal,
+  image: Image,
 };
 
