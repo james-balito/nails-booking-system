@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ArrowRight } from "lucide-react";
 
 interface NailsCardProps {
   title: string;
@@ -115,7 +116,7 @@ export default function NailsCard({
 
       {/* Details */}
       <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
-        <h3 className="cormorant-garamond-header text-xl font-semibold leading-tight text-white transition-colors duration-200 group-hover:text-[#FF007F] sm:text-2xl">
+        <h3 className="text-xl font-inter font-semibold leading-tight text-white transition-colors duration-200 group-hover:text-[#FF007F] sm:text-2xl">
           {onClick ? (
             // The ::after covers the whole card, so the entire card is one
             // real, keyboard-focusable button, without nesting buttons.
@@ -194,25 +195,12 @@ export default function NailsCard({
               type="button"
               onClick={onBookClick}
               // z-10 keeps it clickable above the card-wide title button
-              className="group/btn relative z-10 ml-auto inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#FF007F] px-4 py-2 text-xs font-bold text-white transition-all duration-300 hover:bg-[#ff1a8c] hover:shadow-[0_0_20px_rgba(255,0,127,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 active:scale-95 sm:px-5 sm:text-sm"
+              className="group/btn relative z-10 ml-auto inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#FF007F] px-4 py-2 text-xs font-bold text-white transition-all duration-300 hover:bg-[#ff1a8c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 active:scale-95 sm:px-5 sm:text-sm"
             >
               Book look
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                className="transition-transform duration-300 group-hover/btn:translate-x-0.5"
-              >
-                <path d="M5 12h14" />
-                <path d="m12 5 7 7-7 7" />
-              </svg>
+              <ArrowRight
+                className={`w-5 h-5 transition-transform duration-300 group-hover/btn:translate-x-0.5`}
+              />
             </button>
           )}
         </div>
