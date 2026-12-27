@@ -71,14 +71,14 @@ export default function WelcomePage() {
         />
       </section>
 
+       <section id="services">
+        <Services onBookClick={handleServiceBookClick} />
+      </section>
+
       <section
         id="testimonials"
       >
         <Testimonials onBookClick={() => openBooking("Selection")} />
-      </section>
-
-      <section id="services">
-        <Services onBookClick={handleServiceBookClick} />
       </section>
 
       <section id="contact">
