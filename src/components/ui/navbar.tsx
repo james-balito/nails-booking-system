@@ -2,11 +2,26 @@ import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/authContext";
 import nobglogo from "../../assets/nobglogo.png";
+import {
+  Image,
+  MessageCircleHeart,
+  Share2,
+  Sparkles,
+  Menu,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 
 interface NavbarProps {
   onLogoutClick: () => void;
   onBookClick: () => void;
 }
+
+type NavLink = {
+  name: string;
+  href: string;
+  icon: LucideIcon;
+};
 
 export default function Navbar({ onLogoutClick, onBookClick }: NavbarProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -16,26 +31,26 @@ export default function Navbar({ onLogoutClick, onBookClick }: NavbarProps) {
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
   // Split links for the bottom bar (2 left, 2 right)
-  const leftLinks = [
-    { name: "Gallery", href: "#gallery", icon: "M2 6h20v12H2z M2 6l10 7 10-7" },
+  const leftLinks: NavLink[] = [
+    { name: "Gallery", href: "#gallery", icon: Image },
     {
       name: "Services",
       href: "#services",
-      icon: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
+      icon: Sparkles,
     },
   ];
 
-  const rightLinks = [
+  const rightLinks: NavLink[] = [
     {
       name: "Reviews",
       href: "#testimonials",
-      icon: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
+      icon: MessageCircleHeart,
     },
 
     {
       name: "Contact",
       href: "#contact",
-      icon: "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z",
+      icon: Share2,
     },
   ];
 
@@ -185,39 +200,22 @@ export default function Navbar({ onLogoutClick, onBookClick }: NavbarProps) {
               Login
             </Link>
           )}
-          <button onClick={() => setIsOpen(!isOpen)} className="text-white p-1">
-            {isOpen ? (
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M18 6 6 18" />
-                <path d="m6 6 12 12" />
-              </svg>
-            ) : (
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M4 5h16" />
-                <path d="M4 12h16" />
-                <path d="M4 19h16" />
-              </svg>
-            )}
+          <button
+            onClick={() => setIsOpen(!isOpen)}
+            className="relative flex items-center justify-center w-8 h-8 text-white p-1"
+            aria-label="Toggle Menu"
+          >
+            <X
+              className={`absolute transition-opacity duration-300 ease-in-out ${
+                isOpen ? "opacity-100" : "opacity-0 pointer-events-none"
+              }`}
+            />
+
+            <Menu
+              className={`absolute transition-opacity duration-300 ease-in-out ${
+                isOpen ? "opacity-0 pointer-events-none" : "opacity-100"
+              }`}
+            />
           </button>
         </div>
       </nav>
@@ -228,30 +226,21 @@ export default function Navbar({ onLogoutClick, onBookClick }: NavbarProps) {
         <div className="relative w-full bg-[#0A0A0A]/95 backdrop-blur-md border-t border-white/10 flex justify-between items-center px-4 py-3">
           {/* Left Links */}
           <div className="flex flex-1 justify-around items-center">
-            {leftLinks.map((link) => (
-              <a
-                key={link.name}
-                href={link.href}
-                className="flex flex-col items-center gap-1 poppins-caption text-[#F9FAFB]/50 hover:text-[#FF007F] transition-colors"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="22"
-                  height="22"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+            {leftLinks.map((link) => {
+              const Icon = link.icon;
+              return (
+                <a
+                  key={link.name}
+                  href={link.href}
+                  className="flex flex-col items-center gap-1 poppins-caption text-[#F9FAFB]/50 hover:text-[#FF007F] transition-colors"
                 >
-                  <path d={link.icon} />
-                </svg>
-                <span className="text-[10px] font-semibold uppercase tracking-wider">
-                  {link.name}
-                </span>
-              </a>
-            ))}
+                  <Icon size={22} strokeWidth={2} />
+                  <span className="text-[10px] font-semibold uppercase tracking-wider">
+                    {link.name}
+                  </span>
+                </a>
+              );
+            })}
           </div>
 
           {/* Middle Space (For the floating button) */}
@@ -259,30 +248,21 @@ export default function Navbar({ onLogoutClick, onBookClick }: NavbarProps) {
 
           {/* Right Links */}
           <div className="flex flex-1 justify-around items-center">
-            {rightLinks.map((link) => (
-              <a
-                key={link.name}
-                href={link.href}
-                className="flex flex-col items-center gap-1 text-[#F9FAFB]/50 hover:text-[#FF007F] transition-colors"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="22"
-                  height="22"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+            {rightLinks.map((link) => {
+              const Icon = link.icon;
+              return (
+                <a
+                  key={link.name}
+                  href={link.href}
+                  className="flex flex-col items-center gap-1 poppins-caption text-[#F9FAFB]/50 hover:text-[#FF007F] transition-colors"
                 >
-                  <path d={link.icon} />
-                </svg>
-                <span className="text-[10px] font-semibold uppercase tracking-wider">
-                  {link.name}
-                </span>
-              </a>
-            ))}
+                  <Icon size={22} strokeWidth={2} />
+                  <span className="text-[10px] font-semibold uppercase tracking-wider">
+                    {link.name}
+                  </span>
+                </a>
+              );
+            })}
           </div>
 
           {/* 👇 FLOATING BOOK BUTTON (Centered and pushed up) */}
