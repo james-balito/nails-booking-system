@@ -80,7 +80,7 @@ export default function TestimonialsSection({
   const staggerEnabled = count === 6;
 
   return (
-    <section className={`${reviews.length === 0 && "flex justify-center items-start"} ${reviews.length > 6 && "min-h-screen flex justify-center items-start"} border-t-1 border-white/20 py-12 sm:py-16 bg-[#0A0A0A] relative overflow-hidden`}>
+    <section className={`${reviews.length === 0 && "flex justify-center items-start"} ${reviews.length > 6 && "min-h-screen flex justify-center items-start"} border-t-1 border-white/10 py-12 sm:py-16 bg-[#0A0A0A] relative overflow-hidden border-b-1`}>
       {/* Subtle background glow — sized to the section, not fixed height */}
       <div
         aria-hidden="true"
