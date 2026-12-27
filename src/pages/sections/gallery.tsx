@@ -339,7 +339,7 @@ export default function Gallery({
       />
 
       <PageHeader
-        icon={<Icon name="sparkles" className="text-[#FF007F]" />}
+        icon={<Icon name="image" className="text-[#FF007F]" />}
         header="Nail Design Gallery"
         subHeader="The Glossx.Claw Collections"
         description="Explore our latest handcrafted sets. Tap a look to see its details, or book it straight away."
