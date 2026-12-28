@@ -1,26 +1,7 @@
-import type { Service } from "@/interfaces/service";
-import type { NailData } from "@/interfaces/design";
-import type { AdditionalClient, ClientServiceChoice } from "@/types/booking";
-import { cleanIg } from "@/utils/instagram";
+import type { Service, BuildRowsInput, BookingServiceRow } from "@/interfaces";
+import type { ClientServiceChoice } from "@/types";
+import { cleanIg } from "@/utils";
 
-export interface BuildRowsInput {
-  bookingId: string;
-  services: Service[];
-  selectedServices: Service[];
-  selectedDesign: NailData | null;
-  igUsername: string;
-  clients: AdditionalClient[];
-  uploadedImageUrls: Record<string, string[]>;
-}
-
-export interface BookingServiceRow {
-  booking_id: string;
-  service_id: string;
-  design_id: string | null;
-  custom_image_url: string | null;
-  ig_username: string;
-  client_label: string;
-}
 
 export function buildBookingServiceRows({
   bookingId,
