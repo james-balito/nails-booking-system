@@ -1,50 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon } from "@/components/ui/icon";
 import { Portal } from "@/components/ui/portal";
-import { scrollGuard } from "@/utils/scroll-guard";
-import { btnPrimary, btnGhost, ring } from "@/utils/tokens";
-import { formatSlot } from "@/utils/date";
-import type { Service } from "@/interfaces/service";
+import { btnPrimary, btnGhost, ring, formatSlot, scrollGuard} from "@/utils";
+import type { BookingSuccessPageProps } from "@/interfaces";
+import { useSuccessAnimation } from "@/hooks/useSuccessAnimation";
 
-export interface BookingSuccessDetails {
-  date: string;
-  time: string;
-  services: Service[];
-  clientCount: number;
-  igUsername: string;
-}
-
-interface BookingSuccessPageProps {
-  open: boolean;
-  details: BookingSuccessDetails | null;
-  onClose: () => void;
-}
-
+// Exit animation duration in milliseconds
 const EXIT_MS = 450;
-
-function useSuccessAnimation(open: boolean) {
-  const [isVisible, setIsVisible] = useState(open);
-  const [isShown, setIsShown] = useState(false);
-
-  useEffect(() => {
-    if (open) {
-      const delay = setTimeout(() => {
-        setIsVisible(true);
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => setIsShown(true));
-        });
-      }, 380);
-      return () => clearTimeout(delay);
-    }
-    // Closing — start the exit animation, unmount after EXIT_MS
-    setIsShown(false);
-    const t = setTimeout(() => setIsVisible(false), EXIT_MS);
-    return () => clearTimeout(t);
-  }, [open]);
-
-  return { isVisible, isShown };
-}
 
 export default function BookingSuccessPage({
   open,
@@ -52,7 +15,7 @@ export default function BookingSuccessPage({
   onClose,
 }: BookingSuccessPageProps) {
   const navigate = useNavigate();
-  const { isVisible, isShown } = useSuccessAnimation(open);
+  const { isVisible, isShown } = useSuccessAnimation(open, { EXIT_MS });
   const panelRef = useRef<HTMLDivElement>(null);
 
   // Escape closes
@@ -70,11 +33,7 @@ export default function BookingSuccessPage({
   const slotText = formatSlot(details.date, details.time);
 
   const serviceNames = Array.from(
-    new Set(
-      details.services
-        .filter((s) => !s.parent_id)
-        .map((s) => s.name),
-    ),
+    new Set(details.services.filter((s) => !s.parent_id).map((s) => s.name)),
   );
 
   // Content reveal — staggered on OPEN, no stagger on CLOSE
