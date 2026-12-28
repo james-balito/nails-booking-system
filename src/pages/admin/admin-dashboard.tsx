@@ -7,7 +7,7 @@ import StatCard from "@/components/stat-card";
 import Panel from "@/components/panel";
 import EmptyState from "@/components/empty-state";
 import { StatusBadge } from "@/components/status-badge";
-import { RequestRow } from "@/components/booking/admin/request-row";
+import { RequestRow } from "@/features/booking/admin/request-row";
 import { useAdminBookings } from "@/hooks/useAdminBookings";
 import { useUserCount } from "@/hooks/useUserCount";
 import { useLocalToast } from "@/hooks/useLocalToast";
@@ -15,16 +15,14 @@ import {
   pendingRequests,
   todaysSchedule,
   upcomingWeekCount,
-} from "@/utils/admin-selectors";
-import {
   serviceNames,
   BOOKINGS_PATH,
   USERS_PATH,
   QUEUE_SIZE,
-} from "@/utils/booking";
-import { ring } from "@/utils/tokens";
-import { localISO } from "@/utils/date";
-import type { BookingStatus } from "@/types/booking";
+  ring,
+  localISO,
+} from "@/utils";
+import type { BookingStatus } from "@/types";
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
