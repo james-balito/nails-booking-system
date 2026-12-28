@@ -1,5 +1,5 @@
 import { Icon } from "@/components/ui/icon";
-import { ring } from "@/utils/tokens";
+import { ring } from "@/utils";
 
 interface BookingPanelHeaderProps {
   title: string;

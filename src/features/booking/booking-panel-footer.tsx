@@ -1,4 +1,4 @@
-import { btnPrimary } from "@/utils/tokens";
+import { btnPrimary } from "@/utils";
 import type { BookingFlow } from "./hooks/useBookingFlow";
 
 interface BookingPanelFooterProps {

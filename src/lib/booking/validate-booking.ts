@@ -1,19 +1,5 @@
-import type { Service } from "@/interfaces/service";
-import type { NailData } from "@/interfaces/design";
-import type { AdditionalClient } from "@/types/booking";
-import { cleanIg, IG_RE } from "@/utils/instagram";
-
-export interface BookingDraft {
-  selectedServices: Service[];
-  selectedDesign: NailData | null;
-  selectedDate: string;
-  selectedTime: string;
-  igUsername: string;
-  customImage: File[] | null;
-  clients: AdditionalClient[];
-  igConfirmed: boolean;
-  agreeToTerms: boolean;
-}
+import type { BookingDraft } from "@/interfaces";
+import { cleanIg, IG_RE } from "@/utils";
 
 export function validateBooking(draft: BookingDraft): Record<string, string> {
   const {

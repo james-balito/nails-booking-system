@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { NailData } from "@/interfaces/design";
+import type { NailData } from "@/interfaces";
 
 export function useGalleryFilters(images: NailData[]) {
   const [selectedFilters, setSelectedFilters] = useState<string[]>([]);

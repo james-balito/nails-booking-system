@@ -1,5 +1,5 @@
 import type { BookingFlow } from "./hooks/useBookingFlow";
-import PillBanner from "./pill-banner";
+import PillBanner from "../../components/pill-banner";
 
 interface FloatingBannersProps {
   booking: BookingFlow;

@@ -1,8 +1,7 @@
-import { scrollGuard } from "@/utils/scroll-guard";
 import { ChipGroup } from "../../components/ui/chip-group";
 import { X } from "lucide-react";
-import { btnPrimary, ring } from "@/utils/tokens";
-import type { NailData } from "@/interfaces/design";
+import { btnPrimary, ring, scrollGuard } from "@/utils";
+import type { NailData } from "@/interfaces";
 
 interface DesignDetailProps {
   nail: NailData | null;

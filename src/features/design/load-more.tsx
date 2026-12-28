@@ -1,4 +1,4 @@
-import { btnPrimary } from "@/utils/tokens";
+import { btnPrimary } from "@/utils";
 
 interface LoadMoreProps {
   visible: number;

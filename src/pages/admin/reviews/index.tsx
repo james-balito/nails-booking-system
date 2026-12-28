@@ -1,8 +1,7 @@
-// src/pages/admin/reviews/index.tsx
 import { useEffect, useState } from "react";
 import { Star, Loader2, X, UserStar } from "lucide-react";
 import { listReviews, deleteReview, updateReview } from "../../../api/reviews";
-import type { ReviewWithProfile } from "../../../interfaces/review";
+import type { ReviewWithProfile } from "@/interfaces";
 import Header from "@/components/header";
 import TableList from "@/components/data-table";
 

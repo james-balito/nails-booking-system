@@ -1,5 +1,5 @@
-export const pad = (n: number) => String(n).padStart(2, "0");
-
+import { pad } from "@/utils";
+ 
 export const localISO = (d = new Date()) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 

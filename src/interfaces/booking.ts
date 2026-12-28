@@ -1,3 +1,6 @@
+import type { NailData, Service } from "@/interfaces"
+import type { AdditionalClient } from "@/types";
+
 export interface Booking {
   id: string;
   date: string;
@@ -21,6 +24,51 @@ export interface Time {
   id: string;
   time: string;
   is_active: boolean;
+}
+
+export interface BookingDraft {
+  selectedServices: Service[];
+  selectedDesign: NailData | null;
+  selectedDate: string;
+  selectedTime: string;
+  igUsername: string;
+  customImage: File[] | null;
+  clients: AdditionalClient[];
+  igConfirmed: boolean;
+  agreeToTerms: boolean;
+}
+
+export interface BookingSuccessDetails {
+  date: string;
+  time: string;
+  services: Service[];
+  clientCount: number;
+  igUsername: string;
+}
+
+export interface BookingSuccessPageProps {
+  open: boolean;
+  details: BookingSuccessDetails | null;
+  onClose: () => void;
+}
+
+export interface BuildRowsInput {
+  bookingId: string;
+  services: Service[];
+  selectedServices: Service[];
+  selectedDesign: NailData | null;
+  igUsername: string;
+  clients: AdditionalClient[];
+  uploadedImageUrls: Record<string, string[]>;
+}
+
+export interface BookingServiceRow {
+  booking_id: string;
+  service_id: string;
+  design_id: string | null;
+  custom_image_url: string | null;
+  ig_username: string;
+  client_label: string;
 }
 
 

@@ -1,8 +1,8 @@
 import type { RefObject } from "react";
 import NailsCard from "@/components/nails-card";
 import { Icon } from "@/components/ui/icon";
-import { btnPrimary, btnGhost } from "@/utils/tokens";
-import type { NailData } from "@/interfaces/design";
+import { btnPrimary, btnGhost } from "@/utils";
+import type { NailData } from "@/interfaces";
 
 interface GalleryGridProps {
   loading: boolean;

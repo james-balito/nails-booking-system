@@ -1,5 +1,5 @@
 import { ICON_BY_NAME } from "@/utils/icons";
-import type { IconName } from "@/types/icons";
+import type { IconName } from "@/types";
 
 export function Icon({
   name,

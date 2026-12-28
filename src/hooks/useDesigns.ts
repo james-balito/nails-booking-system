@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { listDesigns } from "@/api/designs";
-import { mapDesign } from "@/utils/design";
-import type { NailData } from "@/interfaces/design";
+import { mapDesign } from "@/utils";
+import type { NailData } from "@/interfaces";
 
 export function useDesigns(reloadKey: number) {
   const [designs, setDesigns] = useState<NailData[]>([]);

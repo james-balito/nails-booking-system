@@ -1,7 +1,7 @@
 import supabase from "@/config/supabaseClient";
-import type { Service } from "@/interfaces/service";
-import { cleanIg } from "@/utils/instagram";
-import { validateBooking, type BookingDraft } from "./validate-booking";
+import type { Service, BookingDraft } from "@/interfaces";
+import { cleanIg } from "@/utils";
+import { validateBooking } from "./validate-booking";
 import { uploadInspirationImages } from "./upload-inspiration-image";
 import { buildBookingServiceRows } from "./build-booking-service-rows";
 

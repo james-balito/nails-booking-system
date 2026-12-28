@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { AdditionalClient } from "@/types/booking";
+import type { AdditionalClient } from "@/types";
 
 export function useClientPreviews(
   clients: AdditionalClient[],

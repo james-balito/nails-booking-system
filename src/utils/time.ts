@@ -4,13 +4,6 @@ export const PRESETS = {
   evening: ["4:00 PM", "5:00 PM", "6:00 PM"],
 } as const;
 
-export const todayISO = () => {
-  const d = new Date();
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${mm}-${dd}`;
-};
-
 export const toMinutes = (time: string) => {
   const m = time?.match(/(\d+):(\d+)\s*(AM|PM)/i);
   if (!m) return 0;

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import supabase from "@/config/supabaseClient";
 import { listAllBookings } from "@/api/bookings";
-import type { Booking } from "@/interfaces/booking";
-import type { BookingStatus } from "@/types/booking";
+import type { Booking } from "@/interfaces";
+import type { BookingStatus } from "@/types";
 
 export function useAdminBookings() {
   const [bookings, setBookings] = useState<Booking[]>([]);

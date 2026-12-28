@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import supabase from "../../../config/supabaseClient";
-import TableList from "../../../components/data-table"; // 👈 Default import!
-import type { ColumnDef } from "../../../interfaces/data-table"; // 👈 Import ColumnDef from where it lives
-import type { User } from "../../../interfaces/user";
+import TableList from "../../../components/data-table"; 
+import type { ColumnDef, User } from "@/interfaces";
 import Header from "../../../components/header";
 import { Users } from "lucide-react";
 

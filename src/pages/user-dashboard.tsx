@@ -4,16 +4,14 @@ import { CalendarPlus, RefreshCw } from "lucide-react";
 import { useAuth } from "../context/authContext";
 import { listUserBookings } from "../api/bookings";
 import supabase from "../config/supabaseClient";
-import type { Booking } from "../interfaces/booking";
-import type { Review } from "@/types/review";
-import { ring } from "@/utils/tokens";
+import type { Booking } from "@/interfaces";
+import type { Review } from "@/types";
+import { ring, todayISO, toMinutes } from "@/utils";
 import StatCard from "@/components/stat-card";
 import Panel from "@/components/panel";
-import { todayISO } from "@/utils/date";
-import { toMinutes } from "@/utils/time";
 import DashboardHeader from "@/components/dashboard-header";
-import BookingList from "@/components/booking/booking-list";
-import NextAppointment from "@/components/booking/next-appointment";
+import BookingList from "@/features/booking/booking-list";
+import NextAppointment from "@/features/booking/next-appointment";
 import ErrorBanner from "@/components/error-banner";
 
 export default function UserDashboard() {

@@ -1,1 +1,1 @@
-export type Filter = "all" | "blocked" | "custom";
+export type FilterSchedule = "all" | "blocked" | "custom";

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Notice } from "@/types/toast";
+import type { Notice } from "@/types";
 
 export function useLocalToast() {
   const [notice, setNotice] = useState<Notice | null>(null);

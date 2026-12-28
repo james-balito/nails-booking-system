@@ -5,7 +5,7 @@ import {
   setDesignActive,
   hardDeleteDesign,
 } from "../../../api/designs";
-import type { Design } from "../../../interfaces/design";
+import type { Design } from "@/interfaces";
 import Header from "../../../components/header";
 import { Image } from "lucide-react";
 import TableList from "@/components/data-table";

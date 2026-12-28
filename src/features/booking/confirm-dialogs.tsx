@@ -1,6 +1,6 @@
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Icon } from "@/components/ui/icon";
-import { ring } from "@/utils/tokens";
+import { ring } from "@/utils";
 import type { BookingFlow } from "./hooks/useBookingFlow";
 
 interface ConfirmDialogsProps {

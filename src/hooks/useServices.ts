@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { listServices } from "@/api/services";
-import type { Service } from "@/interfaces/service";
+import type { Service } from "@/interfaces";
 
 export function useServices() {
   const [services, setServices] = useState<Service[]>([]);

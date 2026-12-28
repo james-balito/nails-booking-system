@@ -3,9 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 
 import ServiceList from "@/features/booking/service-list";
-import BookingSuccessPage, {
-  type BookingSuccessDetails,
-} from "@/features/booking/booking-success-page";
+import BookingSuccessPage from "@/features/booking/booking-success-page";
 import { Icon } from "@/components/ui/icon";
 import { Portal } from "@/components/ui/portal";
 import { ToastUI } from "@/components/toast";
@@ -18,7 +16,7 @@ import GalleryGrid from "@/features/design/gallery-grid";
 import LoadMore from "@/features/design/load-more";
 
 import BookingForm from "@/features/booking/booking-form";
-import TermsAndConditions from "@/features/booking/terms-&-conditions";
+import TermsAndConditions from "@/features/booking/terms-and-conditions";
 import BookingPanelFooter from "@/features/booking/booking-panel-footer";
 import BookingPanelHeader from "@/features/booking/booking-panel-header";
 import FloatingBanners from "@/features/booking/floating-banner";
@@ -33,14 +31,12 @@ import { useGalleryFilters } from "@/hooks/useGalleryFilters";
 import { useObjectUrls } from "@/hooks/useObjectUrls";
 import { useClientPreviews } from "@/hooks/useClientPreviews";
 
-import { scrollGuard } from "@/utils/scroll-guard";
-import { formatSlot } from "@/utils/date";
+import { scrollGuard, formatSlot } from "@/utils";
 
 import { useBookingFlow } from "@/features/booking/hooks/useBookingFlow";
 import { useSubmitBooking } from "@/features/booking/hooks/useSubmitBooking";
 
-import type { NailData, GalleryProps } from "@/interfaces/design";
-import type { Service } from "@/interfaces/service";
+import type { NailData, GalleryProps, Service, BookingSuccessDetails } from "@/interfaces";
 import type { BookingFlow } from "@/features/booking/hooks/useBookingFlow";
 
 export default function Gallery({

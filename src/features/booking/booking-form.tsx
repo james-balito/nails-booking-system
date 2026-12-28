@@ -1,12 +1,12 @@
 // src/features/booking/booking-form.tsx
 import { useRef } from "react";
-import type { NailData } from "@/interfaces/design";
-import type { IconName } from "@/types/icons";
+import type { NailData } from "@/interfaces";
+import type { IconName } from "@/types";
 import { ring, labelCls, igCls, fieldCls } from "@/utils/tokens";
 import { Icon } from "@/components/ui/icon";
 import BookingCalendar from "@/components/booking-calendar";
 import type { BookingFlow } from "./hooks/useBookingFlow";
-import type { Notice } from "@/types/toast";
+import type { Notice } from "@/types";
 
 interface BookingFormProps {
   booking: BookingFlow;

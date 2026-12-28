@@ -1,5 +1,5 @@
 import supabase from "@/config/supabaseClient";
-import type { AdditionalClient } from "@/types/booking";
+import type { AdditionalClient } from "@/types";
 
 export interface UploadInput {
   userId: string;
