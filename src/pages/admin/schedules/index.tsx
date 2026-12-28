@@ -2,12 +2,19 @@ import { useEffect, useMemo, useState } from "react";
 import supabase from "../../../config/supabaseClient";
 import Header from "../../../components/header";
 import { Clock } from "lucide-react";
-import type { Schedules } from "../../../interfaces/schedule"
-import type { Filter } from "@/types/schedule";
-import { parseDate, fmt } from "@/utils/date";
-import { to12Hour, sortTimes, todayISO } from "@/utils/time";
-import { inputCls, labelCls, ring } from "@/utils/tokens";
-import { PRESETS } from "@/utils/time";
+import type { Schedules } from "@/interfaces";
+import type { FilterSchedule } from "@/types";
+import {
+  parseDate,
+  fmt,
+  to12Hour,
+  sortTimes,
+  todayISO,
+  PRESETS,
+  inputCls,
+  labelCls,
+  ring,
+} from "@/utils";
 
 export default function ScheduleRulesAdmin() {
   const [rules, setRules] = useState<Schedules[]>([]);
@@ -27,7 +34,7 @@ export default function ScheduleRulesAdmin() {
   const [formError, setFormError] = useState<string | null>(null);
 
   // List state
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<FilterSchedule>("all");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const fetchRules = async () => {
@@ -520,7 +527,7 @@ export default function ScheduleRulesAdmin() {
                   ["all", "All"],
                   ["blocked", "Closed"],
                   ["custom", "Custom times"],
-                ] as [Filter, string][]
+                ] as [FilterSchedule, string][]
               ).map(([key, label]) => (
                 <button
                   key={key}
