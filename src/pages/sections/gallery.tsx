@@ -1,6 +1,7 @@
 // src/pages/sections/gallery.tsx
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import ServiceList from "@/features/booking/service-list";
 import BookingSuccessPage from "@/features/booking/booking-success-page";
@@ -38,6 +39,8 @@ import { useSubmitBooking } from "@/features/booking/hooks/useSubmitBooking";
 
 import type { NailData, GalleryProps, Service, BookingSuccessDetails } from "@/interfaces";
 import type { BookingFlow } from "@/features/booking/hooks/useBookingFlow";
+
+gsap.registerPlugin(ScrollTrigger);
 
 export default function Gallery({
   bookingIntent,
@@ -157,34 +160,54 @@ export default function Gallery({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [selectedNail]);
 
-  // ── GSAP stagger ──────────────────────────────────────────────────────
+  // ── Reveal each card as it enters the viewport ─────────────────────────
   const gridRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (!gridRef.current || loadingDesigns) return;
-      const cards = gridRef.current.querySelectorAll(".nails-card.opacity-0");
-      if (!cards.length) return;
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid || loadingDesigns) return;
 
-      const reduced = window.matchMedia?.(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
-      if (reduced) {
-        gsap.set(cards, { y: 0, opacity: 1, scale: 1 });
-        cards.forEach((c) => c.classList.remove("opacity-0"));
-        return;
-      }
+    const cards = grid.querySelectorAll<HTMLElement>(".nails-card.opacity-0");
+    if (cards.length === 0) return;
 
-      gsap.to(cards, {
-        y: 0,
-        opacity: 1,
-        scale: 1,
-        duration: 0.6,
-        ease: "power3.out",
-        stagger: 0.1,
-        onComplete: () => cards.forEach((c) => c.classList.remove("opacity-0")),
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      cards.forEach((card) => card.classList.remove("opacity-0"));
+      return;
+    }
+
+    const allCards = Array.from(grid.querySelectorAll<HTMLElement>(".nails-card"));
+    const gridColumns = Math.max(
+      1,
+      getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean)
+        .length,
+    );
+
+    const context = gsap.context(() => {
+      cards.forEach((card) => {
+        const index = allCards.indexOf(card);
+        gsap.fromTo(
+          card,
+          { autoAlpha: 0, y: 36, scale: 0.97 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.65,
+            delay: (index % gridColumns) * 0.12,
+            ease: "power3.out",
+            clearProps: "transform",
+            onComplete: () => card.classList.remove("opacity-0"),
+            scrollTrigger: {
+              trigger: card,
+              start: "top 94%",
+              once: true,
+            },
+          },
+        );
       });
-    }, 50);
-    return () => clearTimeout(timer);
+    }, grid);
+
+    ScrollTrigger.refresh();
+    return () => context.revert();
   }, [filters.visibleCount, filters.selectedFilters, loadingDesigns]);
 
   // ── Load more ─────────────────────────────────────────────────────────
