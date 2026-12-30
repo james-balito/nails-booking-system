@@ -16,7 +16,7 @@ export interface Design {
   updated_at: string;
 }
 
-// Gallery Interface props
+// Gallery Interface Props
 export interface GalleryProps {
   bookingIntent?: BookingIntent | null;
   onIntentHandled?: () => void;
