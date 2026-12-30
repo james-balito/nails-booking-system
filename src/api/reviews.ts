@@ -62,7 +62,7 @@ export async function createReview(
     const file = input.imageFile;
 
     if (file) {
-        if (file.size > MAX_INPUT_BYTES) throw new Error("Image is too large (max 15 MB).");
+        if (file.size > MAX_INPUT_BYTES) throw new Error("Image is too large (max 10 MB).");
         if (!ALLOWED_MIMES.includes(file.type)) throw new Error("Unsupported image type.");
 
         const { blob } = await convertToWebp(file);
