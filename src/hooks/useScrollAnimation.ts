@@ -10,12 +10,12 @@ export function useScrollAnimation() {
     const rafId = requestAnimationFrame(() => {
       // Target the parent grid containers
       const grids = gsap.utils.toArray<HTMLElement>(
-        ".services-grid, .socmed-grid, .nails-grid"
+        ".services-grid, .socmed-grid"
       );
 
       grids.forEach((grid) => {
         // Find the cards inside this specific grid
-        const cards = grid.querySelectorAll(".service-card, .socmed-card, .nails-card");
+        const cards = grid.querySelectorAll(".service-card, .socmed-card");
 
         if (cards.length === 0) return;
 
