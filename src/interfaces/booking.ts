@@ -19,6 +19,24 @@ export interface Booking {
   }[];
 }
 
+export interface UserBooking {
+  id: string;
+  date: string;
+  time: string;
+  status: string;
+  notes: string;
+  created_at: string;
+  booking_services: {
+    id: string;
+    service_id: string | null;
+    custom_image_url: string | null;
+    ig_username: string | null;
+    client_label: string | null;
+    service: { name: string } | null;
+    design: { title: string; image_url: string } | null;
+  }[];
+}
+
 
 export interface Time {
   id: string;

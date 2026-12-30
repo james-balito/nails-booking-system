@@ -238,7 +238,7 @@ export default function BookingForm({
           <input
             id="inspo-upload"
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             multiple
             onChange={(e) => {
               const files = e.target.files ? Array.from(e.target.files) : [];
@@ -569,7 +569,7 @@ export default function BookingForm({
                       <input
                         id={`client-upload-${client.id}`}
                         type="file"
-                        accept="image/*"
+                        accept="image/jpeg,image/png,image/webp"
                         multiple
                         onChange={(e) => {
                           const files = e.target.files

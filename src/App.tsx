@@ -10,6 +10,7 @@ import AuthCallback from "@/pages/auth/callback";
 import Login from "@/pages/auth/login";
 import SignUp from "@/pages/auth/sign-up";
 import UserDashboard from "@/pages/user-dashboard";
+import UserBookingsPage from "@/pages/user/booking";
 import AdminDashboard from "@/pages/admin/admin-dashboard";
 import UsersIndex from "@/pages/admin/users/index";
 
@@ -77,6 +78,16 @@ function App() {
         }
       >
         <Route index element={<UserDashboard />} />
+      </Route>
+      <Route
+        path="/bookings"
+        element={
+          <ProtectedRoute>
+            <UserLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<UserBookingsPage />} />
       </Route>
 
       {/* ── ADMIN PORTAL ──────────────────────────────────── */}

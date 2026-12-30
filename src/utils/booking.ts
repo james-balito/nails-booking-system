@@ -1,5 +1,4 @@
 import { Star, Hourglass, CircleCheck, Sparkles, CircleX } from "lucide-react";
-import type { Booking } from "@/interfaces/booking";
 import type { BookingStatus } from "@/types/booking";
 
 export const STATUSWOUTLABEL: Record<string, { badge: string; Icon: typeof Star }> = {
@@ -17,7 +16,9 @@ export const STATUSWITHLABEL: Record<BookingStatus, { label: string; badge: stri
   cancelled: { label: "Cancelled", badge: "bg-red-500/10 text-red-300 border-red-500/20", dot: "bg-red-400" },
 };
 
-export const serviceNames = (b: Booking) =>
+export const serviceNames = (b: {
+  booking_services: { service: { name: string } | null }[];
+}) =>
   b.booking_services.map((s) => s.service?.name).filter(Boolean).join(" + ") || "No services";
 
 

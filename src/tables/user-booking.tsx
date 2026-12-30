@@ -1,0 +1,103 @@
+import { Hourglass } from "lucide-react";
+import type { UserBooking } from "@/interfaces/booking";
+import type { ColumnDef } from "@/interfaces/data-table";
+import { STATUSWOUTLABEL, serviceNames } from "@/utils/booking";
+import { formatDate, shortDate } from "@/utils/date";
+
+export const UserBookingTable: { columns: ColumnDef<UserBooking>[] } = {
+  columns: [
+    {
+      key: "date",
+      label: "Appointment",
+      render: (date, booking) => (
+        <div>
+          <p className="font-semibold text-white">
+            {shortDate(date as string)},{" "}
+            {formatDate(date as string, { year: "numeric" })}
+          </p>
+          <p className="mt-0.5 text-xs text-gray-400">{booking.time}</p>
+        </div>
+      ),
+    },
+    {
+      key: "booking_services",
+      label: "Services",
+      render: (_, booking) => (
+        <p className="min-w-32 text-gray-300">{serviceNames(booking)}</p>
+      ),
+    },
+    {
+      key: "booking_services",
+      label: "Design / inspiration",
+      render: (_, booking) => {
+        const images = booking.booking_services
+          .map((item) => ({
+            id: item.id,
+            src: item.design?.image_url ?? item.custom_image_url,
+            title: item.design?.title ?? "Custom inspiration",
+          }))
+          .filter((item) => item.src);
+
+        if (images.length === 0) {
+          return <span className="text-gray-500">No image</span>;
+        }
+
+        return (
+          <div className="flex gap-2">
+            {images.map((image) => (
+              <a
+                key={image.id}
+                href={image.src ?? undefined}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`Open ${image.title}`}
+                className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF007F]"
+              >
+                <img
+                  src={image.src ?? ""}
+                  alt={image.title}
+                  className="h-10 w-10 rounded-lg object-cover"
+                  loading="lazy"
+                />
+              </a>
+            ))}
+          </div>
+        );
+      },
+    },
+    {
+      key: "status",
+      label: "Status",
+      render: (status) => {
+        const meta =
+          STATUSWOUTLABEL[status as string] ?? {
+            badge: "border-white/10 bg-white/5 text-gray-300",
+            Icon: Hourglass,
+          };
+        const Icon = meta.Icon;
+
+        return (
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${meta.badge}`}
+          >
+            <Icon aria-hidden="true" className="h-3.5 w-3.5" />
+            {status as string}
+          </span>
+        );
+      },
+    },
+    {
+      key: "created_at",
+      label: "Booked on",
+      render: (createdAt) => (
+        <span className="whitespace-nowrap text-gray-400">
+          {new Date(createdAt as string).toLocaleDateString("en-PH", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          })}
+        </span>
+      ),
+    },
+  ],
+};

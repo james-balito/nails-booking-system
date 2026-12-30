@@ -1,4 +1,5 @@
 import supabase from "../config/supabaseClient";
+import type { UserBooking } from "@/interfaces/booking";
 
 export async function listAllBookings() {
   const { data, error } = await supabase
@@ -24,7 +25,7 @@ export async function listAllBookings() {
   return data;
 }
 
-export async function listUserBookings(userId: string) {
+export async function listUserBookings(userId: string): Promise<UserBooking[]> {
   const { data, error } = await supabase
     .from("bookings")
     .select(`
@@ -48,7 +49,7 @@ export async function listUserBookings(userId: string) {
     .order("date", { ascending: false });
 
   if (error) throw error;
-  return data;
+  return (data ?? []) as unknown as UserBooking[];
 }
 
 export async function updateBookingStatus(id: string, status: string) {
