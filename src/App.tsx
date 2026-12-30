@@ -5,13 +5,13 @@ import { lazy, Suspense } from "react";
 import "./App.css";
 
 // Pages
-import WelcomePage from "./pages/welcome-page";
-import AuthCallback from "./pages/auth/callback";
-import Login from "./pages/auth/login";
-import SignUp from "./pages/auth/sign-up";
-import UserDashboard from "./pages/user-dashboard";
-import AdminDashboard from "./pages/admin/admin-dashboard";
-import UsersIndex from "./pages/admin/users/index";
+import WelcomePage from "@/pages/welcome-page";
+import AuthCallback from "@/pages/auth/callback";
+import Login from "@/pages/auth/login";
+import SignUp from "@/pages/auth/sign-up";
+import UserDashboard from "@/pages/user-dashboard";
+import AdminDashboard from "@/pages/admin/admin-dashboard";
+import UsersIndex from "@/pages/admin/users/index";
 
 // Layouts & Guards
 import UserLayout from "./components/layout/user/user-layout";
@@ -23,22 +23,22 @@ import PublicRoute from "./route/public-route";
 // Admin Pages
 
 // Gallery
-const GalleryAdmin = lazy(() => import("./pages/admin/gallery"));
-import GalleryEdit from "./pages/admin/gallery/edit";
-import GalleryCreate from "./pages/admin/gallery/create";
+const GalleryAdmin = lazy(() => import("@/pages/admin/gallery"));
+import GalleryEdit from "@/pages/admin/gallery/edit";
+import GalleryCreate from "@/pages/admin/gallery/create";
 
 // Bookings
-import Bookings from "../src/pages/admin/bookings";
+import Bookings from "@/pages/admin/bookings";
 
 // Schedules
-import Schedules from "./pages/admin/schedules";
+import Schedules from "@/pages/admin/schedules";
 
 // Reviews
-import Reviews from "./pages/admin/reviews";
+import Reviews from "@/pages/admin/reviews";
 
 // Error Pages
-import NotFound from "./components/error/not-found";
-import Unauthorized from "./components/error/unauthorized";
+import NotFound from "@/components/error/not-found";
+import Unauthorized from "@/components/error/unauthorized";
 
 function App() {
   return (
