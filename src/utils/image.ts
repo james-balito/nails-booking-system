@@ -11,50 +11,88 @@ export async function convertToWebp(
 ): Promise<{ blob: Blob; width: number; height: number }> {
   const { maxDim = 1600, quality = 0.82 } = opts;
 
-  // Load into an ImageBitmap (faster + less memory than <img>)
-  const bitmap = await createImageBitmap(file);
+  let bitmap: ImageBitmap | null = null;
+  let objectUrl: string | null = null;
+  let imageElement: HTMLImageElement | null = null;
 
-  // Scale so the longest side is <= maxDim
-  const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
-  const width = Math.round(bitmap.width * scale);
-  const height = Math.round(bitmap.height * scale);
+  try {
+    // ImageBitmap is the fastest decode path and avoids loading the image twice.
+    try {
+      bitmap = await createImageBitmap(file);
+    } catch {
+      // HTMLImageElement is a compatible fallback for browsers with limited
+      // createImageBitmap support.
+      objectUrl = URL.createObjectURL(file);
+      const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const element = new Image();
+        element.onload = () => resolve(element);
+        element.onerror = () =>
+          reject(new Error("This image could not be decoded."));
+        element.src = objectUrl as string;
+      });
+      imageElement = image;
 
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
+      if (!image.naturalWidth || !image.naturalHeight) {
+        throw new Error("This image has invalid dimensions.");
+      }
+    }
 
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas 2D context unavailable");
+    const sourceWidth = bitmap?.width ?? imageElement?.naturalWidth ?? 0;
+    const sourceHeight = bitmap?.height ?? imageElement?.naturalHeight ?? 0;
+    if (!sourceWidth || !sourceHeight) {
+      throw new Error("This image has invalid dimensions.");
+    }
 
-  ctx.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close?.();
+    const scale = Math.min(1, maxDim / Math.max(sourceWidth, sourceHeight));
+    const width = Math.max(1, Math.round(sourceWidth * scale));
+    const height = Math.max(1, Math.round(sourceHeight * scale));
 
-  // toBlob is async and returns image/webp when supported
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, "image/webp", quality),
-  );
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
 
-  if (!blob) {
-    throw new Error("WebP encoding failed in this browser");
-  }
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas 2D context unavailable");
 
-  // Some browsers fall back to PNG silently — verify the mime
-  if (blob.type !== "image/webp") {
-    throw new Error(
-      `Browser couldn't encode WebP (got ${blob.type}). Try a different browser.`,
+    ctx.clearRect(0, 0, width, height);
+    if (bitmap) {
+      ctx.drawImage(bitmap, 0, 0, width, height);
+    } else if (imageElement) {
+      ctx.drawImage(imageElement, 0, 0, width, height);
+    } else {
+      throw new Error("This image could not be decoded.");
+    }
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/webp", quality),
     );
-  }
 
-  return { blob, width, height };
+    if (!blob) {
+      throw new Error("WebP encoding failed in this browser.");
+    }
+    if (blob.type !== "image/webp") {
+      throw new Error(
+        `Browser couldn't encode WebP (got ${blob.type}). Try a different browser.`,
+      );
+    }
+
+    return { blob, width, height };
+  } catch (error) {
+    if (error instanceof Error) throw error;
+    throw new Error("The image could not be converted to WebP.", {
+      cause: error,
+    });
+  } finally {
+    bitmap?.close?.();
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+  }
 }
 
 /** Sanity check: reject huge inputs before decoding */
-export const MAX_INPUT_BYTES = 10 * 1024 * 1024; // 15 MB
+export const MAX_INPUT_BYTES = 10 * 1024 * 1024;
 export const ALLOWED_MIMES = [
   "image/jpeg",
   "image/jpg",
   "image/png",
   "image/webp",
-  "image/heic",
-  "image/heif",
 ];
