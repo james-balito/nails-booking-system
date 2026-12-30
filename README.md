@@ -2,10 +2,13 @@
 
 ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
 ![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
 
 A modern, responsive, and dynamic booking system designed for nail salons and technicians. Built with a dark, high-end Y2K aesthetic, GlossX Claw allows clients to browse custom nail art, check availability, and book appointments seamlessly.
+
+> **⚠️ Proprietary Notice:** This project is a private, closed-source system developed exclusively for small business use. It is **not** intended for public sharing, open-source distribution, or commercial resale. Unauthorized copying, redistribution, or public hosting of this codebase is strictly prohibited.
 
 ## 📖 Table of Contents
 - [Features](#-features)
@@ -15,6 +18,7 @@ A modern, responsive, and dynamic booking system designed for nail salons and te
 - [Environment Variables](#-environment-variables)
 - [Project Structure](#-project-structure)
 - [Future Enhancements](#-future-enhancements)
+- [Usage & Restrictions](#-usage--restrictions)
 
 ---
 
@@ -36,7 +40,7 @@ A modern, responsive, and dynamic booking system designed for nail salons and te
 
 ## 🛠 Tech Stack
 
-- **Frontend:** React.js (Create React App)
+- **Frontend:** React.js (Vite)
 - **Language:** TypeScript (`.tsx`)
 - **Styling:** Tailwind CSS (v3) with custom design tokens
 - **Routing:** React Router DOM
@@ -49,7 +53,7 @@ A modern, responsive, and dynamic booking system designed for nail salons and te
 
 ## 🔒 Database Schema & Security
 
-The application uses Supabase's **Row Level Security (RLS)** to ensure data privacy. 
+The application uses Supabase's **Row Level Security (RLS)** to ensure data privacy.
 
 ### Tables
 1.  **Users (`auth.users`):** Managed by Supabase. Roles (`admin` / `client`) are stored in the `raw_user_meta_data` JSON column.
