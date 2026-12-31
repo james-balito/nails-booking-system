@@ -87,7 +87,7 @@ export default function WelcomePage() {
         <Contact />
       </section>
 
-      <div className="welcome-scroll-section welcome-footer-section">
+      <div className="welcome-footer-section bg-[#0A0A0A]">
         <Footer />
       </div>
       <LogoutModal
