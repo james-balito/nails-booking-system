@@ -13,7 +13,8 @@ import Testimonials from "./sections/testimonials";
 import { useScrollAnimation } from "../hooks/useScrollAnimation";
 
 export default function WelcomePage() {
-  useScrollAnimation();
+  const pageRef = useRef<HTMLDivElement>(null);
+  useScrollAnimation(pageRef);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   // Single source of truth for "what should Gallery open, and when"
   const [bookingIntent, setBookingIntent] = useState<BookingIntent | null>(
@@ -47,7 +48,7 @@ export default function WelcomePage() {
   );
 
   return (
-    <div className="bg-[#0A0A0A] pb-20 md:pb-0 xl:pb-0">
+    <div ref={pageRef} className="bg-[#0A0A0A] pb-20 md:pb-0 xl:pb-0">
       <section id="nav" className="sticky top-0 z-50">
         <Navbar
           onLogoutClick={() => setIsLogoutModalOpen(true)}
@@ -55,14 +56,14 @@ export default function WelcomePage() {
         />
       </section>
 
-      <section id="home">
+      <section id="home" className="welcome-scroll-section">
         <Home onBookClick={() => openBooking("Selection")} />
       </section>
 
       <section
         id="gallery"
         ref={galleryRef}
-        className="min-h-screen flex justify-center items-start"
+        className="welcome-scroll-section min-h-screen flex justify-center items-start"
       >
         <Gallery
           bookingIntent={bookingIntent}
@@ -71,21 +72,24 @@ export default function WelcomePage() {
         />
       </section>
 
-       <section id="services">
+       <section id="services" className="welcome-scroll-section">
         <Services onBookClick={handleServiceBookClick} />
       </section>
 
       <section
         id="testimonials"
+        className="welcome-scroll-section"
       >
         <Testimonials onBookClick={() => openBooking("Selection")} />
       </section>
 
-      <section id="contact">
+      <section id="contact" className="welcome-scroll-section">
         <Contact />
       </section>
 
-      <Footer />
+      <div className="welcome-scroll-section">
+        <Footer />
+      </div>
       <LogoutModal
         isOpen={isLogoutModalOpen}
         onClose={() => setIsLogoutModalOpen(false)}
