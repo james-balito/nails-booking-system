@@ -6,6 +6,7 @@ import { fileURLToPath, URL } from 'node:url'
 
 // https://vite.dev/config/
 export default defineConfig({
+  envPrefix: ['SUPABASE_URL', 'SUPABASE_ANON_KEY'],
   plugins: [
     react(),
     tailwindcss(),
