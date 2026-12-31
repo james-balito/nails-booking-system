@@ -29,14 +29,37 @@ export function useScrollAnimation(
                 clearProps: "transform",
                 scrollTrigger: {
                   trigger: section,
-                  start: section.classList.contains("welcome-footer-section")
-                    ? "top bottom"
-                    : "top 88%",
+                  start: "top 88%",
                   once: true,
                 },
               },
             );
           });
+
+        const footer = root.querySelector<HTMLElement>(
+          ".welcome-footer-section",
+        );
+        const footerContent = footer?.querySelector<HTMLElement>(
+          ".welcome-footer-content",
+        );
+
+        if (footer && footerContent) {
+          gsap.fromTo(
+            footerContent,
+            { autoAlpha: 0 },
+            {
+              autoAlpha: 1,
+              duration: 0.9,
+              ease: "power3.out",
+              clearProps: "opacity,visibility",
+              scrollTrigger: {
+                trigger: footer,
+                start: "top bottom",
+                once: true,
+              },
+            },
+          );
+        }
 
         const socialGrid = root.querySelector<HTMLElement>(".socmed-grid");
         const socialCards =
