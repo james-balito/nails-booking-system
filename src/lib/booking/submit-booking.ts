@@ -62,6 +62,15 @@ export async function submitBooking(
     .single();
 
   if (dbError) {
+    if (
+      dbError.code === "23505" &&
+      dbError.message.includes("bookings_unique_active_date_time")
+    ) {
+      throw new Error(
+        "That appointment time was just booked. Please choose another time.",
+      );
+    }
+
     console.error("bookings insert failed:", dbError);
     throw dbError;
   }
