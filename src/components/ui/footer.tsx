@@ -6,27 +6,29 @@ export default function Footer() {
 
   return (
     <>
-      <footer className="xl:mx-85 font-thin flex flex-col md:flex-row items-center justify-between px-8 text-[#F9FAFB]/50 text-sm py-6 bg-[#0A0A0A]/90 backdrop-blur-md border-t border-white/10 gap-4 md:gap-0">
-        <span>
-          &copy; {new Date().getFullYear()} GlossX Claw. All rights reserved.
-        </span>
+      <footer className="xl:mx-85 font-thin px-8 text-[#F9FAFB]/50 text-sm py-6 bg-[#0A0A0A] border-t border-white/10">
+        <div className="welcome-footer-content flex flex-col md:flex-row items-center justify-between gap-4 md:gap-0">
+          <span>
+            &copy; {new Date().getFullYear()} GlossX Claw. All rights reserved.
+          </span>
 
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => setModalType("privacy")}
-            className="cursor-pointer hover:text-[#FF007F] transition-colors duration-200"
-          >
-            Privacy Policy
-          </button>
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => setModalType("privacy")}
+              className="cursor-pointer hover:text-[#FF007F] transition-colors duration-200"
+            >
+              Privacy Policy
+            </button>
 
-          <span className="text-gray-700">•</span>
+            <span className="text-gray-700">•</span>
 
-          <button
-            onClick={() => setModalType("terms")}
-            className="cursor-pointer hover:text-[#FF007F] transition-colors duration-200"
-          >
-            Terms of Service
-          </button>
+            <button
+              onClick={() => setModalType("terms")}
+              className="cursor-pointer hover:text-[#FF007F] transition-colors duration-200"
+            >
+              Terms of Service
+            </button>
+          </div>
         </div>
       </footer>
 
