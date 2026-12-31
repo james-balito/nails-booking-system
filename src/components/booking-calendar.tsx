@@ -182,6 +182,8 @@ export default function BookingCalendar({
   const [rules, setRules] = useState<ScheduleRule[]>([]);
   const [activeTimes, setActiveTimes] = useState<string[]>([]);
   const [bookedSlots, setBookedSlots] = useState<BookedSlot[]>([]);
+  const [availabilityUnavailable, setAvailabilityUnavailable] = useState(false);
+  const availabilityRequestRef = useRef(0);
 
   // Booked times for every bookable date in the months the user has browsed
   const [monthBooked, setMonthBooked] = useState<Record<string, BookedSlot[]>>(
@@ -387,6 +389,7 @@ export default function BookingCalendar({
     if (rule?.is_blocked) return;
     if (fullyBooked.has(iso)) return;
 
+    const requestId = ++availabilityRequestRef.current;
     setActiveTimes(slotsForRule(rule, defaultTimes));
     setSelectedDate(clicked);
     setSelectedTime("");
@@ -394,9 +397,12 @@ export default function BookingCalendar({
     if (onDateSelect) onDateSelect(iso);
 
     // Always re-check this date, so the latest bookings are used
+    setAvailabilityUnavailable(false);
     setIsFetchingBookings(true);
     const slots = await fetchBookedSlots(iso);
+    if (requestId !== availabilityRequestRef.current) return;
     setBookedSlots(slots ?? []);
+    setAvailabilityUnavailable(slots === null);
     if (slots) {
       fetchedRef.current.add(iso);
       setMonthBooked((prev) => ({ ...prev, [iso]: slots }));
@@ -610,6 +616,13 @@ export default function BookingCalendar({
                 ></path>
               </svg>
               Checking availability...
+            </div>
+          ) : availabilityUnavailable ? (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-500/10 bg-red-500/5 px-4 py-4 text-xs text-red-400"
+            >
+              Unable to check availability. Select this date again to retry.
             </div>
           ) : activeTimes.length === 0 ? (
             <div className="text-xs text-gray-400 py-4">
