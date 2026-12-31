@@ -1,53 +1,82 @@
-import { useEffect } from "react";
+import { useLayoutEffect, type RefObject } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(ScrollTrigger);
 
-export function useScrollAnimation() {
-  useEffect(() => {
-    // requestAnimationFrame ensures the browser has painted the DOM before GSAP runs
-    const rafId = requestAnimationFrame(() => {
-      // Target the parent grid containers
-      const grids = gsap.utils.toArray<HTMLElement>(
-        ".services-grid, .socmed-grid"
-      );
+export function useScrollAnimation(
+  rootRef: RefObject<HTMLElement | null>,
+) {
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
 
-      grids.forEach((grid) => {
-        // Find the cards inside this specific grid
-        const cards = grid.querySelectorAll(".service-card, .socmed-card");
+    const context = gsap.context(() => {
+      const matchMedia = gsap.matchMedia();
 
-        if (cards.length === 0) return;
+      matchMedia.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.utils
+          .toArray<HTMLElement>(".welcome-scroll-section", root)
+          .forEach((section) => {
+            gsap.fromTo(
+              section,
+              { autoAlpha: 0, y: 48 },
+              {
+                autoAlpha: 1,
+                y: 0,
+                duration: 0.9,
+                ease: "power3.out",
+                clearProps: "transform",
+                scrollTrigger: {
+                  trigger: section,
+                  start: "top 88%",
+                  once: true,
+                },
+              },
+            );
+          });
 
-        // Animate the cards
-        gsap.fromTo(
-          cards,
-          { 
-            y: 50, 
-            opacity: 0, 
-            scale: 0.95 
-          },
-          {
-            y: 0,
-            opacity: 1,
-            scale: 1,
-            duration: 0.8,
-            ease: "power3.out",
-            stagger: 0.15, // Stagger effect
-            scrollTrigger: {
-              trigger: grid, // Trigger when the GRID enters view
-              start: "top 85%", 
-              toggleActions: "play none none none", // Play once, never reverse
+        const socialGrid = root.querySelector<HTMLElement>(".socmed-grid");
+        const socialCards =
+          socialGrid?.querySelectorAll<HTMLElement>(".socmed-card");
+
+        if (socialGrid && socialCards?.length) {
+          gsap.fromTo(
+            socialCards,
+            { y: 50, autoAlpha: 0, scale: 0.95 },
+            {
+              y: 0,
+              autoAlpha: 1,
+              scale: 1,
+              duration: 0.8,
+              ease: "power3.out",
+              stagger: 0.15,
+              scrollTrigger: {
+                trigger: socialGrid,
+                start: "top 85%",
+                once: true,
+              },
             },
-          }
-        );
+          );
+        }
       });
-    });
 
-    // Cleanup: Cancel animation frame and kill scroll triggers when unmounting
+      matchMedia.add("(prefers-reduced-motion: reduce)", () => {
+        root
+          .querySelectorAll<HTMLElement>(".welcome-scroll-section")
+          .forEach((section) => gsap.set(section, { clearProps: "all" }));
+        root
+          .querySelectorAll<HTMLElement>(".socmed-card")
+          .forEach((card) => card.classList.remove("opacity-0"));
+      });
+    }, root);
+
+    const resizeObserver = new ResizeObserver(() => ScrollTrigger.refresh());
+    resizeObserver.observe(root);
+
     return () => {
-      cancelAnimationFrame(rafId);
-      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+      resizeObserver.disconnect();
+      context.revert();
     };
-  }, []);
+  }, [rootRef]);
 }
