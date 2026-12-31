@@ -21,7 +21,7 @@ export default function TermsAndConditions({
     >
       <div
         className="absolute inset-0 bg-black/80 backdrop-blur-sm"
-        onClick={onAgree}
+        onClick={onClose}
       />
       <div className="relative w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-[#1A1A1A] border border-white/10 rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl animate-in slide-in-from-bottom-8 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200">
         <div className="flex items-center justify-between mb-4">
