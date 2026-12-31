@@ -29,7 +29,9 @@ export function useScrollAnimation(
                 clearProps: "transform",
                 scrollTrigger: {
                   trigger: section,
-                  start: "top 88%",
+                  start: section.classList.contains("welcome-footer-section")
+                    ? "top bottom"
+                    : "top 88%",
                   once: true,
                 },
               },
