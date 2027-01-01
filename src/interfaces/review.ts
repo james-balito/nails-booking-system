@@ -9,15 +9,14 @@ export interface Review {
   created_at: string;
 }
 
-// We now join BOTH user_profiles AND services
-export interface ReviewWithProfile extends Review {
+export type ReviewWithProfile = Omit<Review, "user_id" | "booking_id"> & {
   user_profiles: {
     full_name: string;
   } | null;
   services: {
     name: string;
   } | null; // 👈 Added joined service data
-}
+};
 
 export interface ReviewInput {
   bookingId: string; // 👈 Added
