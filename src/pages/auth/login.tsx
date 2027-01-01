@@ -220,10 +220,10 @@ export default function Login() {
       <img
         src={logo}
         alt="Glossx.claw"
-        className="mb-6 h-12 w-auto sm:h-14 lg:hidden"
+        className="mx-auto mb-6 h-12 w-auto sm:h-14 lg:hidden"
       />
 
-      <header className="mb-8">
+      <header className="mb-8 text-center lg:text-left">
         <h1 className="playfair-display-header text-3xl font-bold sm:text-4xl">
           Welcome back
         </h1>
