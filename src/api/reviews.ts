@@ -29,8 +29,6 @@ export async function listReviews(): Promise<ReviewWithProfile[]> {
         .from("reviews")
         .select(`
       id,
-      user_id,
-      booking_id,
       service_id,
       rating,
       comment,
