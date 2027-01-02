@@ -180,6 +180,15 @@ export async function updateBookingStatus(id: string, status: string) {
   return data;
 }
 
+export async function cancelPendingBooking(bookingId: string) {
+  const { data, error } = await supabase.rpc("cancel_pending_booking", {
+    p_booking_id: bookingId,
+  });
+
+  if (error) throw error;
+  return data;
+}
+
 export async function requestBookingCancellation(
   bookingId: string,
   reason: BookingCancellationReason,

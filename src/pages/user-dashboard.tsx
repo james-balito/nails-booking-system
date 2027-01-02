@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { CalendarPlus, RefreshCw } from "lucide-react";
 import { useAuth } from "../context/authContext";
 import {
+  cancelPendingBooking,
   listUserBookings,
   requestBookingCancellation,
 } from "../api/bookings";
@@ -63,14 +64,34 @@ export default function UserDashboard() {
     load();
   }, [load]);
 
-  const requestCancellation = async (
+  const cancelOrRequestBooking = async (
     id: string,
-    reason: BookingCancellationReason,
-    reasonDetails: string,
+    immediate: boolean,
+    reason?: BookingCancellationReason,
+    reasonDetails = "",
   ) => {
     if (!userId) return;
     setCancellationError("");
     try {
+      if (immediate) {
+        await cancelPendingBooking(id);
+        setBookings((prev) =>
+          prev.map((booking) =>
+            booking.id === id
+              ? {
+                  ...booking,
+                  status: "cancelled",
+                  cancellation_requested_at: null,
+                  cancellation_reason: null,
+                  cancellation_reason_details: null,
+                }
+              : booking,
+          ),
+        );
+        return;
+      }
+      if (!reason) return;
+
       const requestedAt = await requestBookingCancellation(
         id,
         reason,
@@ -193,7 +214,7 @@ export default function UserDashboard() {
               emptyText="Pick a design and save your spot."
               userId={userId ?? ""}
               reviews={reviews}
-              onRequestCancellation={requestCancellation}
+              onCancelBooking={cancelOrRequestBooking}
               onReviewed={loadReviews}
             />
           </Panel>
@@ -205,7 +226,7 @@ export default function UserDashboard() {
               emptyText="Your visits will show up here."
               userId={userId ?? ""}
               reviews={reviews}
-              onRequestCancellation={requestCancellation}
+              onCancelBooking={cancelOrRequestBooking}
               onReviewed={loadReviews}
             />
           </Panel>

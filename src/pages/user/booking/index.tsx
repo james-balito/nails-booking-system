@@ -6,6 +6,7 @@ import TableList from "@/components/data-table";
 import EmptyState from "@/components/empty-state";
 import { useAuth } from "@/context/authContext";
 import {
+  cancelPendingBooking,
   listUserBookings,
   requestBookingCancellation,
 } from "@/api/bookings";
@@ -58,18 +59,41 @@ export default function UserBookingsPage() {
   }, [userId]);
 
   const submitCancellationRequest = async () => {
-    if (
-      !cancellationTarget ||
-      !isCancellationReasonValid(
-        cancellationReason,
-        cancellationReasonDetails,
-      )
-    ) {
-      return;
-    }
+    if (!cancellationTarget) return;
+    const immediateCancellation = cancellationTarget.status === "pending";
+
     setRequestingId(cancellationTarget.id);
     setRequestError("");
     try {
+      if (immediateCancellation) {
+        await cancelPendingBooking(cancellationTarget.id);
+        setBookings((current) =>
+          current.map((booking) =>
+            booking.id === cancellationTarget.id
+              ? {
+                  ...booking,
+                  status: "cancelled",
+                  cancellation_requested_at: null,
+                  cancellation_reason: null,
+                  cancellation_reason_details: null,
+                }
+              : booking,
+          ),
+        );
+        setCancellationTarget(null);
+        setCancellationReason("");
+        setCancellationReasonDetails("");
+        return;
+      }
+
+      if (
+        !isCancellationReasonValid(
+          cancellationReason,
+          cancellationReasonDetails,
+        )
+      ) {
+        return;
+      }
       const requestedAt = await requestBookingCancellation(
         cancellationTarget.id,
         cancellationReason,
@@ -208,18 +232,27 @@ export default function UserBookingsPage() {
         <ConfirmDialog
           tone="danger"
           icon="calendar"
-          title="Request cancellation?"
+          title={
+            cancellationTarget.status === "pending"
+              ? "Cancel booking?"
+              : "Request cancellation?"
+          }
           confirmLabel={
             requestingId === cancellationTarget.id
-              ? "Sending request…"
-              : "Send request"
+              ? cancellationTarget.status === "pending"
+                ? "Cancelling…"
+                : "Sending request…"
+              : cancellationTarget.status === "pending"
+                ? "Cancel booking"
+                : "Send request"
           }
           confirmDisabled={
             requestingId === cancellationTarget.id ||
-            !isCancellationReasonValid(
-              cancellationReason,
-              cancellationReasonDetails,
-            )
+            (cancellationTarget.status !== "pending" &&
+              !isCancellationReasonValid(
+                cancellationReason,
+                cancellationReasonDetails,
+              ))
           }
           cancelLabel="Keep booking"
           onConfirm={() => void submitCancellationRequest()}
@@ -230,53 +263,57 @@ export default function UserBookingsPage() {
           }}
         >
           <p>
-            This sends a cancellation request for your appointment. It remains
-            booked until the studio reviews and approves the request.
+            {cancellationTarget.status === "pending"
+              ? "This pending booking will be cancelled immediately."
+              : "Your confirmed booking stays active until the studio reviews your request."}
           </p>
-          <label className="mt-4 block text-left">
-            <span className="mb-2 block text-xs font-semibold text-gray-300">
-              Reason for cancellation
-            </span>
-            <select
-              required
-              value={cancellationReason}
-              onChange={(event) => {
-                const selectedReason = BOOKING_CANCELLATION_REASONS.find(
-                  (reason) => reason === event.target.value,
-                );
-                setCancellationReason(selectedReason ?? "");
-                if (selectedReason !== "Other") {
-                  setCancellationReasonDetails("");
-                }
-              }}
-              className="w-full rounded-xl border border-white/10 bg-[#0A0A0A] px-3 py-3 text-sm text-white focus:border-[#FF007F] focus:outline-none"
-            >
-              <option value="">Choose a reason</option>
-              {BOOKING_CANCELLATION_REASONS.map((reason) => (
-                <option key={reason} value={reason}>
-                  {reason}
-                </option>
-              ))}
-            </select>
-          </label>
-          {cancellationReason === "Other" && (
+          {cancellationTarget.status !== "pending" && (
             <label className="mt-4 block text-left">
               <span className="mb-2 block text-xs font-semibold text-gray-300">
-                Please specify your reason
+                Reason for cancellation
               </span>
-              <textarea
+              <select
                 required
-                maxLength={500}
-                rows={3}
-                value={cancellationReasonDetails}
-                onChange={(event) =>
-                  setCancellationReasonDetails(event.target.value)
-                }
-                placeholder="Tell us why you need to cancel"
-                className="w-full resize-y rounded-xl border border-white/10 bg-[#0A0A0A] px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:border-[#FF007F] focus:outline-none"
-              />
+                value={cancellationReason}
+                onChange={(event) => {
+                  const selectedReason = BOOKING_CANCELLATION_REASONS.find(
+                    (reason) => reason === event.target.value,
+                  );
+                  setCancellationReason(selectedReason ?? "");
+                  if (selectedReason !== "Other") {
+                    setCancellationReasonDetails("");
+                  }
+                }}
+                className="w-full rounded-xl border border-white/10 bg-[#0A0A0A] px-3 py-3 text-sm text-white focus:border-[#FF007F] focus:outline-none"
+              >
+                <option value="">Choose a reason</option>
+                {BOOKING_CANCELLATION_REASONS.map((reason) => (
+                  <option key={reason} value={reason}>
+                    {reason}
+                  </option>
+                ))}
+              </select>
             </label>
           )}
+          {cancellationTarget.status !== "pending" &&
+            cancellationReason === "Other" && (
+              <label className="mt-4 block text-left">
+                <span className="mb-2 block text-xs font-semibold text-gray-300">
+                  Please specify your reason
+                </span>
+                <textarea
+                  required
+                  maxLength={500}
+                  rows={3}
+                  value={cancellationReasonDetails}
+                  onChange={(event) =>
+                    setCancellationReasonDetails(event.target.value)
+                  }
+                  placeholder="Tell us why you need to cancel"
+                  className="w-full resize-y rounded-xl border border-white/10 bg-[#0A0A0A] px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:border-[#FF007F] focus:outline-none"
+                />
+              </label>
+            )}
         </ConfirmDialog>
       )}
     </div>

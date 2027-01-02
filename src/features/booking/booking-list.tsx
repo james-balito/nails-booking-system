@@ -11,15 +11,16 @@ type BookingListProps = {
   emptyText: string;
   userId: string;
   reviews: Record<string, Review>;
-  onRequestCancellation: (
+  onCancelBooking: (
     id: string,
-    reason: BookingCancellationReason,
-    reasonDetails: string,
+    immediate: boolean,
+    reason?: BookingCancellationReason,
+    reasonDetails?: string,
   ) => Promise<void>;
   onReviewed: () => Promise<void>;
 };
 
-export default function BookingList({ items, loading, emptyTitle, emptyText, userId, reviews, onRequestCancellation, onReviewed }: BookingListProps) {
+export default function BookingList({ items, loading, emptyTitle, emptyText, userId, reviews, onCancelBooking, onReviewed }: BookingListProps) {
   if (loading) return <div aria-busy="true" className="h-20 animate-pulse rounded-xl bg-white/5" />;
   if (items.length === 0) return <EmptyState title={emptyTitle} text={emptyText} />;
   return (
@@ -30,7 +31,7 @@ export default function BookingList({ items, loading, emptyTitle, emptyText, use
           booking={b}
           userId={userId}
           review={reviews[b.id]}
-          onRequestCancellation={onRequestCancellation}
+          onCancelBooking={onCancelBooking}
           onReviewed={onReviewed}
         />
       ))}

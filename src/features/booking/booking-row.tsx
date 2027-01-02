@@ -15,14 +15,15 @@ import {
 } from "@/utils/booking-cancellation";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 
-export default function BookingRow({ booking, userId, review, onRequestCancellation, onReviewed }: {
+export default function BookingRow({ booking, userId, review, onCancelBooking, onReviewed }: {
   booking: Booking;
   userId: string;
   review?: Review;
-  onRequestCancellation: (
+  onCancelBooking: (
     id: string,
-    reason: BookingCancellationReason,
-    reasonDetails: string,
+    immediate: boolean,
+    reason?: BookingCancellationReason,
+    reasonDetails?: string,
   ) => Promise<void>;
   onReviewed: () => Promise<void>;
 }) {
@@ -35,28 +36,34 @@ export default function BookingRow({ booking, userId, review, onRequestCancellat
     useState("");
   const { status, date, time } = booking;
   const { badge, Icon } = STATUSWOUTLABEL[status] ?? { badge: "bg-white/5 text-gray-300 border-white/10", Icon: Hourglass };
-  const canRequestCancellation =
+  const canCancelOrRequest =
     date >= businessTodayISO() &&
     (status === "pending" || status === "confirmed") &&
-    !booking.cancellation_requested_at;
+    (status === "pending" || !booking.cancellation_requested_at);
   const images = booking.booking_services
     .map((s) => ({ id: s.id, src: s.design?.image_url || s.custom_image_url, title: s.design?.title ?? "Your design" }))
     .filter((i) => i.src);
 
-  const submitCancellationRequest = async () => {
-    if (
-      !isCancellationReasonValid(
-        cancellationReason,
-        cancellationReasonDetails,
-      )
-    ) {
-      return;
+  const submitCancellation = async () => {
+    const immediateCancellation = status === "pending";
+    let reason: BookingCancellationReason | undefined;
+    if (!immediateCancellation) {
+      if (
+        !isCancellationReasonValid(
+          cancellationReason,
+          cancellationReasonDetails,
+        )
+      ) {
+        return;
+      }
+      reason = cancellationReason;
     }
     setBusy(true);
     try {
-      await onRequestCancellation(
+      await onCancelBooking(
         booking.id,
-        cancellationReason,
+        immediateCancellation,
+        reason,
         cancellationReasonDetails.trim(),
       );
     } finally {
@@ -92,7 +99,7 @@ export default function BookingRow({ booking, userId, review, onRequestCancellat
             Cancellation requested
           </span>
         )}
-        {canRequestCancellation && !confirming && (
+        {canCancelOrRequest && !confirming && (
           <button
             onClick={() => {
               setCancellationReason("");
@@ -100,7 +107,7 @@ export default function BookingRow({ booking, userId, review, onRequestCancellat
             }}
             className={`rounded-lg bg-red-500/10 px-4 py-2 text-sm font-semibold text-red-400 hover:bg-red-500/20 ${ring}`}
           >
-            Request cancellation
+            {status === "pending" ? "Cancel booking" : "Request cancellation"}
           </button>
         )}
         {status === "completed" && !review && (
@@ -116,21 +123,30 @@ export default function BookingRow({ booking, userId, review, onRequestCancellat
 
       {booking.notes && <p className="break-words text-xs text-gray-400">Note: {booking.notes}</p>}
 
-      {confirming && canRequestCancellation && (
+      {confirming && canCancelOrRequest && (
         <ConfirmDialog
           tone="danger"
           icon="calendar"
-          title="Request cancellation?"
-          confirmLabel={busy ? "Sending request…" : "Send request"}
+          title={status === "pending" ? "Cancel booking?" : "Request cancellation?"}
+          confirmLabel={
+            busy
+              ? status === "pending"
+                ? "Cancelling…"
+                : "Sending request…"
+              : status === "pending"
+                ? "Cancel booking"
+                : "Send request"
+          }
           confirmDisabled={
             busy ||
-            !isCancellationReasonValid(
-              cancellationReason,
-              cancellationReasonDetails,
-            )
+            (status !== "pending" &&
+              !isCancellationReasonValid(
+                cancellationReason,
+                cancellationReasonDetails,
+              ))
           }
           cancelLabel="Keep booking"
-          onConfirm={() => void submitCancellationRequest()}
+          onConfirm={() => void submitCancellation()}
           onCancel={() => {
             setConfirming(false);
             setCancellationReason("");
@@ -138,9 +154,12 @@ export default function BookingRow({ booking, userId, review, onRequestCancellat
           }}
         >
           <p>
-            Your booking stays active until the studio reviews your request.
+            {status === "pending"
+              ? "This pending booking will be cancelled immediately."
+              : "Your confirmed booking stays active until the studio reviews your request."}
           </p>
-          <label className="mt-4 block text-left">
+          {status !== "pending" && (
+            <label className="mt-4 block text-left">
             <span className="mb-2 block text-xs font-semibold text-gray-300">
               Reason for cancellation
             </span>
@@ -166,7 +185,8 @@ export default function BookingRow({ booking, userId, review, onRequestCancellat
               ))}
             </select>
           </label>
-          {cancellationReason === "Other" && (
+          )}
+          {status !== "pending" && cancellationReason === "Other" && (
             <label className="mt-4 block text-left">
               <span className="mb-2 block text-xs font-semibold text-gray-300">
                 Please specify your reason

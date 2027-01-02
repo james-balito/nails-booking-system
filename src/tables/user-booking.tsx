@@ -118,7 +118,10 @@ export function userBookingColumns({
       key: "id",
       label: "Cancellation",
       render: (_, booking) => {
-        if (booking.cancellation_requested_at) {
+        if (
+          booking.cancellation_requested_at &&
+          booking.status !== "pending"
+        ) {
           return <span className="text-xs text-amber-300">Request sent</span>;
         }
         if (
@@ -135,7 +138,13 @@ export function userBookingColumns({
             className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-50"
           >
             <CalendarX aria-hidden="true" className="h-3.5 w-3.5" />
-            {requestingId === booking.id ? "Sending…" : "Request cancellation"}
+            {requestingId === booking.id
+              ? booking.status === "pending"
+                ? "Cancelling…"
+                : "Sending…"
+              : booking.status === "pending"
+                ? "Cancel booking"
+                : "Request cancellation"}
           </button>
         );
       },
