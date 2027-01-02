@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { XCircle } from "lucide-react";
 import Modal from "../../../components/ui/modal"
+import ImagePreviewModal from "@/components/image-preview-modal";
 import type { Booking } from "@/interfaces/booking";
 import type { BookingWithIg, BookingStatus } from "@/types/booking";
 import { formatFullDate } from "@/utils/date";
@@ -23,7 +25,13 @@ export default function BookingViewModal({
   onQuickStatus,
   onResolveCancellation,
 }: BookingViewModalProps) {
+  const [previewImage, setPreviewImage] = useState<{
+    src: string;
+    title: string;
+  } | null>(null);
+
   return (
+    <>
     <Modal label="Booking details" size="max-w-2xl" onClose={onClose}>
       <div className="mb-5 flex items-center justify-between gap-3">
         <h2 className="text-xl font-bold text-white">Booking details</h2>
@@ -73,11 +81,19 @@ export default function BookingViewModal({
                   className="flex items-center gap-4 rounded-xl border border-white/5 bg-white/5 p-3"
                 >
                   {src ? (
-                    <a
-                      href={src}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label="Open image in a new tab"
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPreviewImage({
+                          src,
+                          title:
+                            item.design?.title ??
+                            (item.custom_image_url
+                              ? "Custom inspiration"
+                              : "Booking design"),
+                        })
+                      }
+                      aria-label="View booking image"
                       className={`shrink-0 overflow-hidden rounded-lg ${ring}`}
                     >
                       <img
@@ -85,7 +101,7 @@ export default function BookingViewModal({
                         alt=""
                         className="h-20 w-16 object-cover"
                       />
-                    </a>
+                    </button>
                   ) : (
                     <div className="grid h-20 w-16 shrink-0 place-items-center rounded-lg border border-white/10 bg-black/50 text-gray-500">
                       <svg
@@ -195,6 +211,14 @@ export default function BookingViewModal({
         </div>
       )}
     </Modal>
+    {previewImage && (
+      <ImagePreviewModal
+        src={previewImage.src}
+        alt={previewImage.title}
+        onClose={() => setPreviewImage(null)}
+      />
+    )}
+    </>
   );
 }
 
