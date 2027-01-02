@@ -5,13 +5,14 @@ import { STATUSWOUTLABEL, serviceNames } from "@/utils/booking";
 import { formatDate, shortDate } from "@/utils/date";
 import { CalendarX } from "lucide-react";
 import { businessTodayISO } from "@/utils/booking-date";
-import MagnifyingImage from "@/components/magnifying-image";
 
 export function userBookingColumns({
   onRequestCancellation,
+  onImageClick,
   requestingId,
 }: {
   onRequestCancellation: (booking: UserBooking) => void;
+  onImageClick: (src: string, title: string) => void;
   requestingId: string | null;
 }): ColumnDef<UserBooking>[] {
   return [
@@ -54,13 +55,20 @@ export function userBookingColumns({
         return (
           <div className="flex gap-2">
             {images.map((image) => (
-              <MagnifyingImage
+              <button
                 key={image.id}
-                src={image.src!}
-                alt={image.title}
-                className="h-10 w-10 rounded-lg object-cover"
-                loading="lazy"
-              />
+                type="button"
+                onClick={() => onImageClick(image.src!, image.title)}
+                aria-label={`View ${image.title}`}
+                className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF007F]"
+              >
+                <img
+                  src={image.src!}
+                  alt={image.title}
+                  className="h-10 w-10 rounded-lg object-cover"
+                  loading="lazy"
+                />
+              </button>
             ))}
           </div>
         );
