@@ -8,9 +8,11 @@ import { businessTodayISO } from "@/utils/booking-date";
 
 export function userBookingColumns({
   onRequestCancellation,
+  onImageClick,
   requestingId,
 }: {
   onRequestCancellation: (booking: UserBooking) => void;
+  onImageClick: (src: string, title: string) => void;
   requestingId: string | null;
 }): ColumnDef<UserBooking>[] {
   return [
@@ -53,11 +55,10 @@ export function userBookingColumns({
         return (
           <div className="flex gap-2">
             {images.map((image) => (
-              <a
+              <button
                 key={image.id}
-                href={image.src ?? undefined}
-                target="_blank"
-                rel="noreferrer"
+                type="button"
+                onClick={() => onImageClick(image.src!, image.title)}
                 aria-label={`Open ${image.title}`}
                 className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF007F]"
               >
@@ -67,7 +68,7 @@ export function userBookingColumns({
                   className="h-10 w-10 rounded-lg object-cover"
                   loading="lazy"
                 />
-              </a>
+              </button>
             ))}
           </div>
         );
@@ -85,7 +86,7 @@ export function userBookingColumns({
         const Icon = meta.Icon;
 
         return (
-          <div className="flex flex-col items-end gap-1.5">
+          <div className="flex flex-row items-center gap-1.5">
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${meta.badge}`}
             >
