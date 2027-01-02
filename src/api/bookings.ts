@@ -185,45 +185,34 @@ export async function requestBookingCancellation(
   reason: BookingCancellationReason,
   reasonDetails: string,
 ) {
-  if (
-    !cancellationTimestampColumnAvailable ||
-    !cancellationReasonColumnAvailable
-  ) {
-    throw new Error(
-      "Cancellation requests are unavailable until the Supabase cancellation migrations are applied.",
-    );
-  }
-
   if (!cancellationReasonDetailsColumnAvailable && reason === "Other") {
     throw new Error(
       "The latest Supabase migration is required to send details for the Other cancellation reason.",
     );
   }
 
-  if (cancellationReasonDetailsColumnAvailable) {
-    const result = await supabase.rpc("request_booking_cancellation", {
-      p_booking_id: bookingId,
-      p_reason: reason,
-      p_reason_details: reasonDetails,
-    });
-
-    if (!result.error) return result.data as string;
-    if (result.error.code !== "PGRST202" || reason === "Other") {
-      if (result.error.code === "PGRST202" && reason === "Other") {
-        throw new Error(
-          "The latest Supabase cancellation migration is required to submit an Other reason.",
-        );
-      }
-      throw result.error;
-    }
-  }
-
   const result = await supabase.rpc("request_booking_cancellation", {
     p_booking_id: bookingId,
     p_reason: reason,
+    p_reason_details: reasonDetails,
   });
-  if (result.error) throw result.error;
-  return result.data as string;
+
+  if (!result.error) return result.data as string;
+  if (result.error.code !== "PGRST202" || reason === "Other") {
+    if (result.error.code === "PGRST202" && reason === "Other") {
+      throw new Error(
+        "The latest Supabase cancellation migration is required to submit an Other reason.",
+      );
+    }
+    throw result.error;
+  }
+
+  const fallbackResult = await supabase.rpc("request_booking_cancellation", {
+    p_booking_id: bookingId,
+    p_reason: reason,
+  });
+  if (fallbackResult.error) throw fallbackResult.error;
+  return fallbackResult.data as string;
 }
 
 export async function updateBookingDetails(

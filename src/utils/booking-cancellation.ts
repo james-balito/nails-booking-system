@@ -46,6 +46,9 @@ export function cancellationRequestErrorMessage(error: unknown) {
     if (code === "PGRST202") {
       return "Cancellation setup is incomplete in Supabase. Apply the cancellation migrations in order, then reload the page.";
     }
+    if (code === "PGRST204" || code === "42703") {
+      return "Supabase is missing cancellation fields. Apply the cancellation migrations before requesting a cancellation.";
+    }
     if (code === "22023" && message) return message;
   }
 
