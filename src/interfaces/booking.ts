@@ -8,6 +8,7 @@ export interface Booking {
   status: string;
   cancellation_requested_at?: string | null;
   cancellation_reason?: string | null;
+  cancellation_reason_details?: string | null;
   notes: string;
   created_at: string;
   ig_username: string;
@@ -28,6 +29,7 @@ export interface UserBooking {
   status: string;
   cancellation_requested_at?: string | null;
   cancellation_reason?: string | null;
+  cancellation_reason_details?: string | null;
   notes: string;
   created_at: string;
   booking_services: {

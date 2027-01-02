@@ -3,6 +3,7 @@ import type { ColumnDef } from "@/interfaces/data-table";
 import { getStatusBadge } from "@/utils/tokens";
 import { cleanIg } from "@/utils/instagram";
 import { Eraser } from "lucide-react";
+import { formatCancellationReason } from "@/utils/booking-cancellation";
 
 export const BookingTable: {
   columns: ColumnDef<Booking>[];
@@ -299,7 +300,11 @@ export const BookingTable: {
                 Cancellation requested
               </span>
               <span className="max-w-48 text-[10px] text-gray-400">
-                Reason: {booking.cancellation_reason || "Not provided"}
+                Reason:{" "}
+                {formatCancellationReason(
+                  booking.cancellation_reason,
+                  booking.cancellation_reason_details,
+                )}
               </span>
             </>
           )}

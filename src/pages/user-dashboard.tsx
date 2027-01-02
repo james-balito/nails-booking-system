@@ -63,11 +63,16 @@ export default function UserDashboard() {
   const requestCancellation = async (
     id: string,
     reason: BookingCancellationReason,
+    reasonDetails: string,
   ) => {
     if (!userId) return;
     setCancellationError("");
     try {
-      const requestedAt = await requestBookingCancellation(id, reason);
+      const requestedAt = await requestBookingCancellation(
+        id,
+        reason,
+        reasonDetails,
+      );
       setBookings((prev) =>
         prev.map((booking) =>
           booking.id === id
@@ -75,6 +80,8 @@ export default function UserDashboard() {
                 ...booking,
                 cancellation_requested_at: requestedAt,
                 cancellation_reason: reason,
+                cancellation_reason_details:
+                  reason === "Other" ? reasonDetails : null,
               }
             : booking,
         ),

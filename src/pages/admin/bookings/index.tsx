@@ -157,7 +157,11 @@ export default function BookingsAdmin() {
     const updates = {
       ...editForm,
       ...(editForm.status !== editBooking.status
-        ? { cancellation_requested_at: null, cancellation_reason: null }
+        ? {
+            cancellation_requested_at: null,
+            cancellation_reason: null,
+            cancellation_reason_details: null,
+          }
         : {}),
     };
     try {
@@ -182,6 +186,7 @@ export default function BookingsAdmin() {
     const updates = {
       cancellation_requested_at: null,
       cancellation_reason: null,
+      cancellation_reason_details: null,
       ...(approve ? { status: "cancelled" } : {}),
     };
     try {
@@ -237,6 +242,7 @@ export default function BookingsAdmin() {
                 status,
                 cancellation_requested_at: null,
                 cancellation_reason: null,
+                cancellation_reason_details: null,
               }
             : x,
         ),
@@ -248,6 +254,7 @@ export default function BookingsAdmin() {
               status,
               cancellation_requested_at: null,
               cancellation_reason: null,
+              cancellation_reason_details: null,
             }
           : prev,
       );

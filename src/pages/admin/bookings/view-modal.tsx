@@ -5,6 +5,7 @@ import type { BookingWithIg, BookingStatus } from "@/types/booking";
 import { formatFullDate } from "@/utils/date";
 import { ring, statusTone } from "@/utils/tokens";
 import { Spinner } from "@/components/ui";
+import { formatCancellationReason } from "@/utils/booking-cancellation";
 
 interface BookingViewModalProps {
   booking: Booking;
@@ -142,7 +143,11 @@ export default function BookingViewModal({
               {new Date(booking.cancellation_requested_at).toLocaleString()}
             </p>
             <p className="mt-2 text-sm text-amber-100/80">
-              Reason: {booking.cancellation_reason || "Not provided"}
+              Reason:{" "}
+              {formatCancellationReason(
+                booking.cancellation_reason,
+                booking.cancellation_reason_details,
+              )}
             </p>
             <div className="mt-3 flex flex-wrap justify-end gap-2">
               <button

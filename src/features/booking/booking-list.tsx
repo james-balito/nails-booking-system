@@ -14,6 +14,7 @@ type BookingListProps = {
   onRequestCancellation: (
     id: string,
     reason: BookingCancellationReason,
+    reasonDetails: string,
   ) => Promise<void>;
   onReviewed: () => Promise<void>;
 };

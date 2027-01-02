@@ -4,15 +4,18 @@ import type { BookingCancellationReason } from "@/utils/booking-cancellation";
 
 let cancellationTimestampColumnAvailable = true;
 let cancellationReasonColumnAvailable = true;
+let cancellationReasonDetailsColumnAvailable = true;
 
 function bookingSelection(
   includeCancellationTimestamp: boolean,
   includeCancellationReason: boolean,
+  includeCancellationReasonDetails: boolean,
   userView: boolean,
 ) {
   const cancellationFields = [
     includeCancellationTimestamp ? "cancellation_requested_at" : null,
     includeCancellationReason ? "cancellation_reason" : null,
+    includeCancellationReasonDetails ? "cancellation_reason_details" : null,
   ]
     .filter(Boolean)
     .join(",\n      ");
@@ -79,12 +82,14 @@ async function queryBookings(columns: string, userId?: string) {
 async function loadBookings(userId?: string) {
   let includeCancellationTimestamp = true;
   let includeCancellationReason = true;
+  let includeCancellationReasonDetails = true;
 
   while (true) {
     const { data, error } = await queryBookings(
       bookingSelection(
         includeCancellationTimestamp,
         includeCancellationReason,
+        includeCancellationReasonDetails,
         Boolean(userId),
       ),
       userId,
@@ -93,6 +98,18 @@ async function loadBookings(userId?: string) {
     if (!error) {
       if (!data) throw new Error("Booking query returned no data.");
       return data;
+    }
+
+    if (
+      includeCancellationReasonDetails &&
+      isMissingColumn(error, "cancellation_reason_details")
+    ) {
+      includeCancellationReasonDetails = false;
+      cancellationReasonDetailsColumnAvailable = false;
+      console.warn(
+        "Supabase is missing the cancellation_reason_details column. Bookings are shown without Other-reason details; apply the latest cancellation migration.",
+      );
+      continue;
     }
 
     if (
@@ -140,12 +157,16 @@ export async function updateBookingStatus(id: string, status: string) {
     status: string;
     cancellation_requested_at?: null;
     cancellation_reason?: null;
+    cancellation_reason_details?: null;
   } = { status };
   if (cancellationTimestampColumnAvailable) {
     updates.cancellation_requested_at = null;
   }
   if (cancellationReasonColumnAvailable) {
     updates.cancellation_reason = null;
+  }
+  if (cancellationReasonDetailsColumnAvailable) {
+    updates.cancellation_reason_details = null;
   }
 
   const { data, error } = await supabase
@@ -162,10 +183,12 @@ export async function updateBookingStatus(id: string, status: string) {
 export async function requestBookingCancellation(
   bookingId: string,
   reason: BookingCancellationReason,
+  reasonDetails: string,
 ) {
   if (
     !cancellationTimestampColumnAvailable ||
-    !cancellationReasonColumnAvailable
+    !cancellationReasonColumnAvailable ||
+    !cancellationReasonDetailsColumnAvailable
   ) {
     throw new Error(
       "Cancellation requests are unavailable until the Supabase cancellation migrations are applied.",
@@ -175,6 +198,7 @@ export async function requestBookingCancellation(
   const { data, error } = await supabase.rpc("request_booking_cancellation", {
     p_booking_id: bookingId,
     p_reason: reason,
+    p_reason_details: reasonDetails,
   });
 
   if (error) throw error;
@@ -191,6 +215,7 @@ export async function updateBookingDetails(
     ig_username?: string;
     cancellation_requested_at?: string | null;
     cancellation_reason?: string | null;
+    cancellation_reason_details?: string | null;
   },
 ) {
   const safeUpdates = { ...updates };
@@ -199,6 +224,9 @@ export async function updateBookingDetails(
   }
   if (!cancellationReasonColumnAvailable) {
     delete safeUpdates.cancellation_reason;
+  }
+  if (!cancellationReasonDetailsColumnAvailable) {
+    delete safeUpdates.cancellation_reason_details;
   }
 
   const { data, error } = await supabase

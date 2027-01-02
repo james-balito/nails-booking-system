@@ -16,6 +16,7 @@ import Header from "@/components/header";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
   BOOKING_CANCELLATION_REASONS,
+  isCancellationReasonValid,
   type BookingCancellationReason,
 } from "@/utils/booking-cancellation";
 
@@ -31,9 +32,12 @@ export default function UserBookingsPage() {
     useState<UserBooking | null>(null);
   const [cancellationReason, setCancellationReason] =
     useState<BookingCancellationReason | "">("");
+  const [cancellationReasonDetails, setCancellationReasonDetails] =
+    useState("");
 
   const openCancellationRequest = (booking: UserBooking) => {
     setCancellationReason("");
+    setCancellationReasonDetails("");
     setCancellationTarget(booking);
   };
 
@@ -53,13 +57,22 @@ export default function UserBookingsPage() {
   }, [userId]);
 
   const submitCancellationRequest = async () => {
-    if (!cancellationTarget || !cancellationReason) return;
+    if (
+      !cancellationTarget ||
+      !isCancellationReasonValid(
+        cancellationReason,
+        cancellationReasonDetails,
+      )
+    ) {
+      return;
+    }
     setRequestingId(cancellationTarget.id);
     setRequestError("");
     try {
       const requestedAt = await requestBookingCancellation(
         cancellationTarget.id,
         cancellationReason,
+        cancellationReasonDetails.trim(),
       );
       setBookings((current) =>
         current.map((booking) =>
@@ -68,12 +81,17 @@ export default function UserBookingsPage() {
                 ...booking,
                 cancellation_requested_at: requestedAt,
                 cancellation_reason: cancellationReason,
+                cancellation_reason_details:
+                  cancellationReason === "Other"
+                    ? cancellationReasonDetails.trim()
+                    : null,
               }
             : booking,
         ),
       );
       setCancellationTarget(null);
       setCancellationReason("");
+      setCancellationReasonDetails("");
     } catch (requestError) {
       console.error("Failed to request booking cancellation:", requestError);
       setRequestError(
@@ -197,13 +215,18 @@ export default function UserBookingsPage() {
               : "Send request"
           }
           confirmDisabled={
-            requestingId === cancellationTarget.id || !cancellationReason
+            requestingId === cancellationTarget.id ||
+            !isCancellationReasonValid(
+              cancellationReason,
+              cancellationReasonDetails,
+            )
           }
           cancelLabel="Keep booking"
           onConfirm={() => void submitCancellationRequest()}
           onCancel={() => {
             setCancellationTarget(null);
             setCancellationReason("");
+            setCancellationReasonDetails("");
           }}
         >
           <p>
@@ -222,6 +245,9 @@ export default function UserBookingsPage() {
                   (reason) => reason === event.target.value,
                 );
                 setCancellationReason(selectedReason ?? "");
+                if (selectedReason !== "Other") {
+                  setCancellationReasonDetails("");
+                }
               }}
               className="w-full rounded-xl border border-white/10 bg-[#0A0A0A] px-3 py-3 text-sm text-white focus:border-[#FF007F] focus:outline-none"
             >
@@ -233,6 +259,24 @@ export default function UserBookingsPage() {
               ))}
             </select>
           </label>
+          {cancellationReason === "Other" && (
+            <label className="mt-4 block text-left">
+              <span className="mb-2 block text-xs font-semibold text-gray-300">
+                Please specify your reason
+              </span>
+              <textarea
+                required
+                maxLength={500}
+                rows={3}
+                value={cancellationReasonDetails}
+                onChange={(event) =>
+                  setCancellationReasonDetails(event.target.value)
+                }
+                placeholder="Tell us why you need to cancel"
+                className="w-full resize-y rounded-xl border border-white/10 bg-[#0A0A0A] px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:border-[#FF007F] focus:outline-none"
+              />
+            </label>
+          )}
         </ConfirmDialog>
       )}
     </div>

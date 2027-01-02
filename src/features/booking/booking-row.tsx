@@ -10,6 +10,7 @@ import { Star, Hourglass } from "lucide-react";
 import { serviceNames } from "@/utils/booking";
 import {
   BOOKING_CANCELLATION_REASONS,
+  isCancellationReasonValid,
   type BookingCancellationReason,
 } from "@/utils/booking-cancellation";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -21,6 +22,7 @@ export default function BookingRow({ booking, userId, review, onRequestCancellat
   onRequestCancellation: (
     id: string,
     reason: BookingCancellationReason,
+    reasonDetails: string,
   ) => Promise<void>;
   onReviewed: () => Promise<void>;
 }) {
@@ -29,6 +31,8 @@ export default function BookingRow({ booking, userId, review, onRequestCancellat
   const [busy, setBusy] = useState(false);
   const [cancellationReason, setCancellationReason] =
     useState<BookingCancellationReason | "">("");
+  const [cancellationReasonDetails, setCancellationReasonDetails] =
+    useState("");
   const { status, date, time } = booking;
   const { badge, Icon } = STATUSWOUTLABEL[status] ?? { badge: "bg-white/5 text-gray-300 border-white/10", Icon: Hourglass };
   const canRequestCancellation =
@@ -40,14 +44,26 @@ export default function BookingRow({ booking, userId, review, onRequestCancellat
     .filter((i) => i.src);
 
   const submitCancellationRequest = async () => {
-    if (!cancellationReason) return;
+    if (
+      !isCancellationReasonValid(
+        cancellationReason,
+        cancellationReasonDetails,
+      )
+    ) {
+      return;
+    }
     setBusy(true);
     try {
-      await onRequestCancellation(booking.id, cancellationReason);
+      await onRequestCancellation(
+        booking.id,
+        cancellationReason,
+        cancellationReasonDetails.trim(),
+      );
     } finally {
       setBusy(false);
       setConfirming(false);
       setCancellationReason("");
+      setCancellationReasonDetails("");
     }
   };
 
@@ -106,12 +122,19 @@ export default function BookingRow({ booking, userId, review, onRequestCancellat
           icon="calendar"
           title="Request cancellation?"
           confirmLabel={busy ? "Sending request…" : "Send request"}
-          confirmDisabled={busy || !cancellationReason}
+          confirmDisabled={
+            busy ||
+            !isCancellationReasonValid(
+              cancellationReason,
+              cancellationReasonDetails,
+            )
+          }
           cancelLabel="Keep booking"
           onConfirm={() => void submitCancellationRequest()}
           onCancel={() => {
             setConfirming(false);
             setCancellationReason("");
+            setCancellationReasonDetails("");
           }}
         >
           <p>
@@ -129,6 +152,9 @@ export default function BookingRow({ booking, userId, review, onRequestCancellat
                   (reason) => reason === event.target.value,
                 );
                 setCancellationReason(selectedReason ?? "");
+                if (selectedReason !== "Other") {
+                  setCancellationReasonDetails("");
+                }
               }}
               className="w-full rounded-xl border border-white/10 bg-[#0A0A0A] px-3 py-3 text-sm text-white focus:border-[#FF007F] focus:outline-none"
             >
@@ -140,6 +166,24 @@ export default function BookingRow({ booking, userId, review, onRequestCancellat
               ))}
             </select>
           </label>
+          {cancellationReason === "Other" && (
+            <label className="mt-4 block text-left">
+              <span className="mb-2 block text-xs font-semibold text-gray-300">
+                Please specify your reason
+              </span>
+              <textarea
+                required
+                maxLength={500}
+                rows={3}
+                value={cancellationReasonDetails}
+                onChange={(event) =>
+                  setCancellationReasonDetails(event.target.value)
+                }
+                placeholder="Tell us why you need to cancel"
+                className="w-full resize-y rounded-xl border border-white/10 bg-[#0A0A0A] px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:border-[#FF007F] focus:outline-none"
+              />
+            </label>
+          )}
         </ConfirmDialog>
       )}
 
