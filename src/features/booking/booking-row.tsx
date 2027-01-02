@@ -2,28 +2,54 @@ import type { Booking } from "@/interfaces/booking";
 import type { Review } from "@/types/review";
 import { useState } from "react";
 import ReviewForm from "../../components/layout/form/review/review-form";
-import { formatDate, todayISO, shortDate } from "@/utils/date";
+import { formatDate, shortDate } from "@/utils/date";
+import { businessTodayISO } from "@/utils/booking-date";
 import { STATUSWOUTLABEL } from "@/utils/booking";
-import { ring, soft } from "@/utils/tokens";
+import { ring } from "@/utils/tokens";
 import { Star, Hourglass } from "lucide-react";
 import { serviceNames } from "@/utils/booking";
+import {
+  BOOKING_CANCELLATION_REASONS,
+  type BookingCancellationReason,
+} from "@/utils/booking-cancellation";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 
-export default function BookingRow({ booking, userId, review, onCancel, onReviewed }: {
+export default function BookingRow({ booking, userId, review, onRequestCancellation, onReviewed }: {
   booking: Booking;
   userId: string;
   review?: Review;
-  onCancel: (id: string) => Promise<void>;
+  onRequestCancellation: (
+    id: string,
+    reason: BookingCancellationReason,
+  ) => Promise<void>;
   onReviewed: () => Promise<void>;
 }) {
   const [showForm, setShowForm] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [cancellationReason, setCancellationReason] =
+    useState<BookingCancellationReason | "">("");
   const { status, date, time } = booking;
   const { badge, Icon } = STATUSWOUTLABEL[status] ?? { badge: "bg-white/5 text-gray-300 border-white/10", Icon: Hourglass };
-  const canCancel = date >= todayISO() && (status === "pending" || status === "confirmed");
+  const canRequestCancellation =
+    date >= businessTodayISO() &&
+    (status === "pending" || status === "confirmed") &&
+    !booking.cancellation_requested_at;
   const images = booking.booking_services
     .map((s) => ({ id: s.id, src: s.design?.image_url || s.custom_image_url, title: s.design?.title ?? "Your design" }))
     .filter((i) => i.src);
+
+  const submitCancellationRequest = async () => {
+    if (!cancellationReason) return;
+    setBusy(true);
+    try {
+      await onRequestCancellation(booking.id, cancellationReason);
+    } finally {
+      setBusy(false);
+      setConfirming(false);
+      setCancellationReason("");
+    }
+  };
 
   return (
     <li className="space-y-3 rounded-xl border border-white/5 bg-white/[0.02] p-3 sm:p-4">
@@ -45,12 +71,20 @@ export default function BookingRow({ booking, userId, review, onCancel, onReview
           <Icon aria-hidden="true" className="h-3.5 w-3.5" />
           {status}
         </span>
-        {canCancel && !confirming && (
+        {booking.cancellation_requested_at && (
+          <span className="rounded-full border border-amber-500/20 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300">
+            Cancellation requested
+          </span>
+        )}
+        {canRequestCancellation && !confirming && (
           <button
-            onClick={() => setConfirming(true)}
+            onClick={() => {
+              setCancellationReason("");
+              setConfirming(true);
+            }}
             className={`rounded-lg bg-red-500/10 px-4 py-2 text-sm font-semibold text-red-400 hover:bg-red-500/20 ${ring}`}
           >
-            Cancel
+            Request cancellation
           </button>
         )}
         {status === "completed" && !review && (
@@ -66,23 +100,47 @@ export default function BookingRow({ booking, userId, review, onCancel, onReview
 
       {booking.notes && <p className="break-words text-xs text-gray-400">Note: {booking.notes}</p>}
 
-      {confirming && canCancel && (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <span className="text-sm text-gray-300">Cancel this appointment?</span>
-          <button disabled={busy} onClick={() => setConfirming(false)} className={soft}>Keep</button>
-          <button
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              await onCancel(booking.id);
-              setBusy(false);
-              setConfirming(false);
-            }}
-            className={`rounded-lg bg-red-500 px-3 py-2 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-50 ${ring}`}
-          >
-            {busy ? "Cancelling…" : "Yes, cancel"}
-          </button>
-        </div>
+      {confirming && canRequestCancellation && (
+        <ConfirmDialog
+          tone="danger"
+          icon="calendar"
+          title="Request cancellation?"
+          confirmLabel={busy ? "Sending request…" : "Send request"}
+          confirmDisabled={busy || !cancellationReason}
+          cancelLabel="Keep booking"
+          onConfirm={() => void submitCancellationRequest()}
+          onCancel={() => {
+            setConfirming(false);
+            setCancellationReason("");
+          }}
+        >
+          <p>
+            Your booking stays active until the studio reviews your request.
+          </p>
+          <label className="mt-4 block text-left">
+            <span className="mb-2 block text-xs font-semibold text-gray-300">
+              Reason for cancellation
+            </span>
+            <select
+              required
+              value={cancellationReason}
+              onChange={(event) => {
+                const selectedReason = BOOKING_CANCELLATION_REASONS.find(
+                  (reason) => reason === event.target.value,
+                );
+                setCancellationReason(selectedReason ?? "");
+              }}
+              className="w-full rounded-xl border border-white/10 bg-[#0A0A0A] px-3 py-3 text-sm text-white focus:border-[#FF007F] focus:outline-none"
+            >
+              <option value="">Choose a reason</option>
+              {BOOKING_CANCELLATION_REASONS.map((reason) => (
+                <option key={reason} value={reason}>
+                  {reason}
+                </option>
+              ))}
+            </select>
+          </label>
+        </ConfirmDialog>
       )}
 
       {review && (

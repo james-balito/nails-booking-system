@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import {
   listAllBookings,
   updateBookingDetails,
+  updateBookingStatus,
   deleteBooking,
 } from "../../../api/bookings";
 import TableList from "../../../components/data-table";
@@ -51,6 +52,7 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: "confirmed", label: "Confirmed" },
   { key: "completed", label: "Completed" },
   { key: "cancelled", label: "Cancelled" },
+  { key: "cancellation_requested", label: "Cancellation requests" },
 ];
 
 export default function BookingsAdmin() {
@@ -152,15 +154,55 @@ export default function BookingsAdmin() {
   const handleSaveEdit = async () => {
     if (!editBooking) return;
     setIsSaving(true);
+    const updates = {
+      ...editForm,
+      ...(editForm.status !== editBooking.status
+        ? { cancellation_requested_at: null, cancellation_reason: null }
+        : {}),
+    };
     try {
-      await updateBookingDetails(editBooking.id, editForm);
+      await updateBookingDetails(editBooking.id, updates);
       setBookings((prev) =>
-        prev.map((b) => (b.id === editBooking.id ? { ...b, ...editForm } : b)),
+        prev.map((b) => (b.id === editBooking.id ? { ...b, ...updates } : b)),
       );
       setEditBooking(null);
       showToast("success", "Saved", "Booking details updated.");
     } catch (err: any) {
       showToast("error", "Save failed", err.message);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleCancellationRequest = async (
+    booking: Booking,
+    approve: boolean,
+  ) => {
+    setIsSaving(true);
+    const updates = {
+      cancellation_requested_at: null,
+      cancellation_reason: null,
+      ...(approve ? { status: "cancelled" } : {}),
+    };
+    try {
+      await updateBookingDetails(booking.id, updates);
+      setBookings((prev) =>
+        prev.map((item) =>
+          item.id === booking.id ? { ...item, ...updates } : item,
+        ),
+      );
+      setViewBooking((prev) =>
+        prev && prev.id === booking.id ? { ...prev, ...updates } : prev,
+      );
+      showToast(
+        "success",
+        approve ? "Cancellation approved" : "Request declined",
+        approve
+          ? "The booking has been cancelled."
+          : "The booking remains active.",
+      );
+    } catch (err: any) {
+      showToast("error", "Update failed", err.message);
     } finally {
       setIsSaving(false);
     }
@@ -186,17 +228,28 @@ export default function BookingsAdmin() {
   const handleQuickStatus = async (b: Booking, status: BookingStatus) => {
     setIsSaving(true);
     try {
-      await updateBookingDetails(b.id, {
-        date: b.date,
-        time: b.time,
-        notes: b.notes,
-        status,
-      });
+      await updateBookingStatus(b.id, status);
       setBookings((prev) =>
-        prev.map((x) => (x.id === b.id ? { ...x, status } : x)),
+        prev.map((x) =>
+          x.id === b.id
+            ? {
+                ...x,
+                status,
+                cancellation_requested_at: null,
+                cancellation_reason: null,
+              }
+            : x,
+        ),
       );
       setViewBooking((prev) =>
-        prev && prev.id === b.id ? { ...prev, status } : prev,
+        prev && prev.id === b.id
+          ? {
+              ...prev,
+              status,
+              cancellation_requested_at: null,
+              cancellation_reason: null,
+            }
+          : prev,
       );
       showToast("success", "Updated", `Booking marked ${status}.`);
     } catch (err: any) {
@@ -226,9 +279,11 @@ export default function BookingsAdmin() {
       confirmed: 0,
       completed: 0,
       cancelled: 0,
+      cancellation_requested: 0,
     };
     dayScoped.forEach((b) => {
       if (b.status in c) c[b.status as BookingStatus] += 1;
+      if (b.cancellation_requested_at) c.cancellation_requested += 1;
     });
     return c;
   }, [dayScoped]);
@@ -236,7 +291,11 @@ export default function BookingsAdmin() {
   const filteredBookings = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = dayScoped.filter((b) => {
-      if (statusFilter !== "all" && b.status !== statusFilter) return false;
+      if (statusFilter === "cancellation_requested") {
+        if (!b.cancellation_requested_at) return false;
+      } else if (statusFilter !== "all" && b.status !== statusFilter) {
+        return false;
+      }
       if (!q) return true;
       const hay = [
         b.user?.full_name,
@@ -584,6 +643,7 @@ export default function BookingsAdmin() {
           isSaving={isSaving}
           onClose={() => setViewBooking(null)}
           onQuickStatus={handleQuickStatus}
+          onResolveCancellation={handleCancellationRequest}
         />
       )}
 

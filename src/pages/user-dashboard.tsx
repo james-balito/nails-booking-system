@@ -2,11 +2,16 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarPlus, RefreshCw } from "lucide-react";
 import { useAuth } from "../context/authContext";
-import { listUserBookings } from "../api/bookings";
+import {
+  listUserBookings,
+  requestBookingCancellation,
+} from "../api/bookings";
 import supabase from "../config/supabaseClient";
 import type { Booking } from "@/interfaces";
 import type { Review } from "@/types";
-import { ring, todayISO, toMinutes } from "@/utils";
+import { ring, toMinutes } from "@/utils";
+import { businessTodayISO } from "@/utils/booking-date";
+import type { BookingCancellationReason } from "@/utils/booking-cancellation";
 import StatCard from "@/components/stat-card";
 import Panel from "@/components/panel";
 import DashboardHeader from "@/components/dashboard-header";
@@ -21,7 +26,7 @@ export default function UserDashboard() {
   const [reviews, setReviews] = useState<Record<string, Review>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [cancelError, setCancelError] = useState("");
+  const [cancellationError, setCancellationError] = useState("");
 
   const loadReviews = useCallback(async () => {
     if (!userId) return;
@@ -55,21 +60,32 @@ export default function UserDashboard() {
     load();
   }, [load]);
 
-  const cancelBooking = async (id: string) => {
+  const requestCancellation = async (
+    id: string,
+    reason: BookingCancellationReason,
+  ) => {
     if (!userId) return;
-    setCancelError("");
-    const { error } = await supabase
-      .from("bookings")
-      .update({ status: "cancelled" })
-      .eq("id", id)
-      .eq("user_id", userId);
-    if (error) return setCancelError(`Couldn't cancel: ${error.message}`);
-    setBookings((prev) =>
-      prev.map((b) => (b.id === id ? { ...b, status: "cancelled" } : b)),
-    );
+    setCancellationError("");
+    try {
+      const requestedAt = await requestBookingCancellation(id, reason);
+      setBookings((prev) =>
+        prev.map((booking) =>
+          booking.id === id
+            ? {
+                ...booking,
+                cancellation_requested_at: requestedAt,
+                cancellation_reason: reason,
+              }
+            : booking,
+        ),
+      );
+    } catch (requestError) {
+      console.error("Failed to request booking cancellation:", requestError);
+      setCancellationError("Couldn't send your cancellation request.");
+    }
   };
 
-  const today = todayISO();
+  const today = businessTodayISO();
   const isUpcoming = (b: Booking) =>
     b.date >= today && b.status !== "cancelled" && b.status !== "completed";
   const order = (a: Booking, b: Booking) =>
@@ -115,11 +131,14 @@ export default function UserDashboard() {
         </div>
       </header>
 
-      {(error || cancelError) && (
+      {(error || cancellationError) && (
         <ErrorBanner
-          errorMessage={error || cancelError}
-          onLoad={load}
-          buttonMessage="Retry"
+          errorMessage={error || cancellationError}
+          onLoad={() => {
+            setCancellationError("");
+            void load();
+          }}
+          buttonMessage={cancellationError ? "Dismiss" : "Retry"}
         />
       )}
 
@@ -162,7 +181,7 @@ export default function UserDashboard() {
               emptyText="Pick a design and save your spot."
               userId={userId ?? ""}
               reviews={reviews}
-              onCancel={cancelBooking}
+              onRequestCancellation={requestCancellation}
               onReviewed={loadReviews}
             />
           </Panel>
@@ -174,7 +193,7 @@ export default function UserDashboard() {
               emptyText="Your visits will show up here."
               userId={userId ?? ""}
               reviews={reviews}
-              onCancel={cancelBooking}
+              onRequestCancellation={requestCancellation}
               onReviewed={loadReviews}
             />
           </Panel>

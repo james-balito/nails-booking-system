@@ -5,11 +5,19 @@ import ErrorBanner from "@/components/error-banner";
 import TableList from "@/components/data-table";
 import EmptyState from "@/components/empty-state";
 import { useAuth } from "@/context/authContext";
-import { listUserBookings } from "@/api/bookings";
+import {
+  listUserBookings,
+  requestBookingCancellation,
+} from "@/api/bookings";
 import type { UserBooking } from "@/interfaces/booking";
-import { UserBookingTable } from "@/tables/user-booking";
+import { userBookingColumns } from "@/tables/user-booking";
 import { ring } from "@/utils/tokens";
 import Header from "@/components/header";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import {
+  BOOKING_CANCELLATION_REASONS,
+  type BookingCancellationReason,
+} from "@/utils/booking-cancellation";
 
 export default function UserBookingsPage() {
   const { user } = useAuth();
@@ -17,6 +25,17 @@ export default function UserBookingsPage() {
   const [bookings, setBookings] = useState<UserBooking[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [requestError, setRequestError] = useState("");
+  const [requestingId, setRequestingId] = useState<string | null>(null);
+  const [cancellationTarget, setCancellationTarget] =
+    useState<UserBooking | null>(null);
+  const [cancellationReason, setCancellationReason] =
+    useState<BookingCancellationReason | "">("");
+
+  const openCancellationRequest = (booking: UserBooking) => {
+    setCancellationReason("");
+    setCancellationTarget(booking);
+  };
 
   const loadBookings = useCallback(async () => {
     if (!userId) return;
@@ -32,6 +51,38 @@ export default function UserBookingsPage() {
       setLoading(false);
     }
   }, [userId]);
+
+  const submitCancellationRequest = async () => {
+    if (!cancellationTarget || !cancellationReason) return;
+    setRequestingId(cancellationTarget.id);
+    setRequestError("");
+    try {
+      const requestedAt = await requestBookingCancellation(
+        cancellationTarget.id,
+        cancellationReason,
+      );
+      setBookings((current) =>
+        current.map((booking) =>
+          booking.id === cancellationTarget.id
+            ? {
+                ...booking,
+                cancellation_requested_at: requestedAt,
+                cancellation_reason: cancellationReason,
+              }
+            : booking,
+        ),
+      );
+      setCancellationTarget(null);
+      setCancellationReason("");
+    } catch (requestError) {
+      console.error("Failed to request booking cancellation:", requestError);
+      setRequestError(
+        "Couldn't send your cancellation request. Please try again.",
+      );
+    } finally {
+      setRequestingId(null);
+    }
+  };
 
   useEffect(() => {
     if (!userId) return;
@@ -92,6 +143,13 @@ export default function UserBookingsPage() {
           buttonMessage="Retry"
         />
       )}
+      {requestError && (
+        <ErrorBanner
+          errorMessage={requestError}
+          onLoad={() => setRequestError("")}
+          buttonMessage="Dismiss"
+        />
+      )}
 
       {loading ? (
         <div
@@ -117,13 +175,65 @@ export default function UserBookingsPage() {
             </div>
           ) : (
             <TableList
-              columns={UserBookingTable.columns}
+              columns={userBookingColumns({
+                onRequestCancellation: openCancellationRequest,
+                requestingId,
+              })}
               data={bookings}
               showIndex
               indexLabel="No."
             />
           )}
         </section>
+      )}
+      {cancellationTarget && (
+        <ConfirmDialog
+          tone="danger"
+          icon="calendar"
+          title="Request cancellation?"
+          confirmLabel={
+            requestingId === cancellationTarget.id
+              ? "Sending request…"
+              : "Send request"
+          }
+          confirmDisabled={
+            requestingId === cancellationTarget.id || !cancellationReason
+          }
+          cancelLabel="Keep booking"
+          onConfirm={() => void submitCancellationRequest()}
+          onCancel={() => {
+            setCancellationTarget(null);
+            setCancellationReason("");
+          }}
+        >
+          <p>
+            This sends a cancellation request for your appointment. It remains
+            booked until the studio reviews and approves the request.
+          </p>
+          <label className="mt-4 block text-left">
+            <span className="mb-2 block text-xs font-semibold text-gray-300">
+              Reason for cancellation
+            </span>
+            <select
+              required
+              value={cancellationReason}
+              onChange={(event) => {
+                const selectedReason = BOOKING_CANCELLATION_REASONS.find(
+                  (reason) => reason === event.target.value,
+                );
+                setCancellationReason(selectedReason ?? "");
+              }}
+              className="w-full rounded-xl border border-white/10 bg-[#0A0A0A] px-3 py-3 text-sm text-white focus:border-[#FF007F] focus:outline-none"
+            >
+              <option value="">Choose a reason</option>
+              {BOOKING_CANCELLATION_REASONS.map((reason) => (
+                <option key={reason} value={reason}>
+                  {reason}
+                </option>
+              ))}
+            </select>
+          </label>
+        </ConfirmDialog>
       )}
     </div>
   );

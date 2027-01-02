@@ -11,6 +11,7 @@ interface BookingViewModalProps {
   isSaving: boolean;
   onClose: () => void;
   onQuickStatus: (b: Booking, status: BookingStatus) => void;
+  onResolveCancellation: (b: Booking, approve: boolean) => void;
 }
 
 
@@ -19,6 +20,7 @@ export default function BookingViewModal({
   isSaving,
   onClose,
   onQuickStatus,
+  onResolveCancellation,
 }: BookingViewModalProps) {
   return (
     <Modal label="Booking details" size="max-w-2xl" onClose={onClose}>
@@ -130,9 +132,40 @@ export default function BookingViewModal({
             </p>
           </div>
         )}
+        {booking.cancellation_requested_at && (
+          <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-3">
+            <p className="mb-1 text-xs font-semibold text-amber-300">
+              Cancellation requested
+            </p>
+            <p className="text-sm text-amber-100/80">
+              Requested{" "}
+              {new Date(booking.cancellation_requested_at).toLocaleString()}
+            </p>
+            <p className="mt-2 text-sm text-amber-100/80">
+              Reason: {booking.cancellation_reason || "Not provided"}
+            </p>
+            <div className="mt-3 flex flex-wrap justify-end gap-2">
+              <button
+                onClick={() => onResolveCancellation(booking, false)}
+                disabled={isSaving}
+                className={`rounded-xl border border-white/10 px-4 py-2 text-sm font-semibold text-gray-300 hover:bg-white/5 disabled:opacity-50 ${ring}`}
+              >
+                Decline request
+              </button>
+              <button
+                onClick={() => onResolveCancellation(booking, true)}
+                disabled={isSaving}
+                className={`rounded-xl bg-red-500 px-4 py-2 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-50 ${ring}`}
+              >
+                {isSaving ? <Spinner /> : "Approve cancellation"}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
-      {(booking.status === "pending" || booking.status === "confirmed") && (
+      {!booking.cancellation_requested_at &&
+        (booking.status === "pending" || booking.status === "confirmed") && (
         <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-white/10 pt-4">
           <button
             onClick={() => onQuickStatus(booking, "cancelled")}

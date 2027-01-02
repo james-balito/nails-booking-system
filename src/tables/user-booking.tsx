@@ -3,9 +3,17 @@ import type { UserBooking } from "@/interfaces/booking";
 import type { ColumnDef } from "@/interfaces/data-table";
 import { STATUSWOUTLABEL, serviceNames } from "@/utils/booking";
 import { formatDate, shortDate } from "@/utils/date";
+import { CalendarX } from "lucide-react";
+import { businessTodayISO } from "@/utils/booking-date";
 
-export const UserBookingTable: { columns: ColumnDef<UserBooking>[] } = {
-  columns: [
+export function userBookingColumns({
+  onRequestCancellation,
+  requestingId,
+}: {
+  onRequestCancellation: (booking: UserBooking) => void;
+  requestingId: string | null;
+}): ColumnDef<UserBooking>[] {
+  return [
     {
       key: "date",
       label: "Appointment",
@@ -68,7 +76,7 @@ export const UserBookingTable: { columns: ColumnDef<UserBooking>[] } = {
     {
       key: "status",
       label: "Status",
-      render: (status) => {
+      render: (status, booking) => {
         const meta =
           STATUSWOUTLABEL[status as string] ?? {
             badge: "border-white/10 bg-white/5 text-gray-300",
@@ -77,12 +85,19 @@ export const UserBookingTable: { columns: ColumnDef<UserBooking>[] } = {
         const Icon = meta.Icon;
 
         return (
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${meta.badge}`}
-          >
-            <Icon aria-hidden="true" className="h-3.5 w-3.5" />
-            {status as string}
-          </span>
+          <div className="flex flex-col items-end gap-1.5">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${meta.badge}`}
+            >
+              <Icon aria-hidden="true" className="h-3.5 w-3.5" />
+              {status as string}
+            </span>
+            {booking.cancellation_requested_at && (
+              <span className="text-xs font-medium text-amber-300">
+                Cancellation requested
+              </span>
+            )}
+          </div>
         );
       },
     },
@@ -99,5 +114,31 @@ export const UserBookingTable: { columns: ColumnDef<UserBooking>[] } = {
         </span>
       ),
     },
-  ],
-};
+    {
+      key: "id",
+      label: "Cancellation",
+      render: (_, booking) => {
+        if (booking.cancellation_requested_at) {
+          return <span className="text-xs text-amber-300">Request sent</span>;
+        }
+        if (
+          booking.date < businessTodayISO() ||
+          !["pending", "confirmed"].includes(booking.status)
+        ) {
+          return <span className="text-xs text-gray-500">Unavailable</span>;
+        }
+        return (
+          <button
+            type="button"
+            disabled={requestingId === booking.id}
+            onClick={() => onRequestCancellation(booking)}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-50"
+          >
+            <CalendarX aria-hidden="true" className="h-3.5 w-3.5" />
+            {requestingId === booking.id ? "Sending…" : "Request cancellation"}
+          </button>
+        );
+      },
+    },
+  ];
+}

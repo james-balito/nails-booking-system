@@ -12,6 +12,7 @@ export function ConfirmDialogInner({
   children,
   preview,
   confirmLabel,
+  confirmDisabled = false,
   cancelLabel,
   onConfirm,
   onCancel,
@@ -23,6 +24,7 @@ export function ConfirmDialogInner({
   children: React.ReactNode;
   preview?: { img: string; label: string; name: string; faded?: boolean };
   confirmLabel: string;
+  confirmDisabled?: boolean;
   cancelLabel: string;
   onConfirm: () => void;
   onCancel: () => void;
@@ -52,7 +54,7 @@ export function ConfirmDialogInner({
       className="fixed inset-0 z-[10001] flex items-end sm:items-center justify-center sm:p-4"
     >
       <div
-        className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+        className="absolute inset-0 animate-in fade-in duration-200 bg-black/80 backdrop-blur-sm"
         onClick={onCancel}
       />
       <div
@@ -72,7 +74,9 @@ export function ConfirmDialogInner({
         <h3 className="text-lg sm:text-xl font-bold text-white mb-2">
           {title}
         </h3>
-        <p className="text-sm text-gray-400 mb-5 leading-relaxed">{children}</p>
+        <div className="text-sm text-gray-400 mb-5 leading-relaxed">
+          {children}
+        </div>
 
         {preview && (
           <div className="flex items-center gap-4 bg-white/5 p-3 rounded-xl border border-white/10 mb-5 text-left">
@@ -107,10 +111,11 @@ export function ConfirmDialogInner({
           </button>
           <button
             onClick={onConfirm}
+            disabled={confirmDisabled}
             className={`flex-1 py-3 text-sm ${
               danger
-                ? `rounded-xl bg-red-500 text-white font-bold hover:bg-red-600 active:scale-[0.98] transition-all ${ring}`
-                : btnPrimary
+                ? `rounded-xl bg-red-500 text-white font-bold hover:bg-red-600 active:scale-[0.98] transition-all disabled:cursor-not-allowed disabled:opacity-50 ${ring}`
+                : `${btnPrimary} disabled:cursor-not-allowed disabled:opacity-50`
             }`}
           >
             {confirmLabel}

@@ -36,7 +36,7 @@ export type BookingWithIg = Booking & { ig_username?: string | null };
 
 // ── UI Booking Types ──────────────────────────────────────────────────────────────
 export type ToastVariant = "success" | "error" | "info" | "warning";
-export type Filter = "all" | BookingStatus;
+export type Filter = "all" | "cancellation_requested" | BookingStatus;
 export type Sort = "date" | "created";
 
 

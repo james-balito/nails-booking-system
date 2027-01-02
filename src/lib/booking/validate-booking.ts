@@ -1,5 +1,5 @@
 import type { BookingDraft } from "@/interfaces";
-import { cleanIg, IG_RE } from "@/utils";
+import { canBookDate, cleanIg, IG_RE } from "@/utils";
 
 export function validateBooking(draft: BookingDraft): Record<string, string> {
   const {
@@ -20,6 +20,9 @@ export function validateBooking(draft: BookingDraft): Record<string, string> {
   if (selectedServices.length === 0)
     errors.services = "Please select at least one service.";
   if (!selectedDate) errors.date = "Please select a date.";
+  else if (!canBookDate(selectedDate))
+    errors.date =
+      "Tomorrow's appointments can only be booked before 5:00 PM Philippines time. Please choose another date.";
   if (!selectedTime) errors.time = "Please select a time.";
   if (wantsCustom && (!customImage || customImage.length === 0))
     errors.customImage = "Please upload an inspiration photo.";

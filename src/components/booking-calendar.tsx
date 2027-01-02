@@ -1,5 +1,10 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import supabase from "../config/supabaseClient";
+import {
+  businessNowMinutes,
+  businessTodayISO,
+  earliestBookableISO,
+} from "@/utils/booking-date";
 
 interface BookingCalendarProps {
   onDateSelect?: (date: string) => void;
@@ -42,8 +47,6 @@ const toLocalIso = (date: Date): string => {
 
 const BUFFER_BEFORE = 30;
 const BUFFER_AFTER = 30;
-const MIN_ADVANCE_DAYS = 1;
-
 // Used when the caller doesn't say how long the new appointment is
 const DEFAULT_APPOINTMENT_MINUTES = 60;
 
@@ -198,22 +201,24 @@ export default function BookingCalendar({
   const [isFetchingBookings, setIsFetchingBookings] = useState(false);
 
   const [selectedTime, setSelectedTime] = useState("");
+  const [clock, setClock] = useState(() => new Date());
 
-  // Stable "today" (midnight) so memoised values don't recompute every render
-  const today = useMemo(() => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    return d;
+  useEffect(() => {
+    const interval = window.setInterval(() => setClock(new Date()), 30_000);
+    return () => window.clearInterval(interval);
   }, []);
 
-  const earliestBookableDate = useMemo(() => {
-    const d = new Date(today);
-    d.setDate(d.getDate() + MIN_ADVANCE_DAYS);
-    return d;
-  }, [today]);
+  // Keep date and cutoff changes current while the calendar remains open.
+  const today = useMemo(() => {
+    return new Date(`${businessTodayISO(clock)}T00:00:00`);
+  }, [clock]);
 
-  const now = new Date();
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const earliestBookableDate = useMemo(() => {
+    return new Date(`${earliestBookableISO(clock)}T00:00:00`);
+  }, [clock]);
+
+  const now = clock;
+  const nowMinutes = businessNowMinutes(now);
 
   // ── 1. FETCH DEFAULT TIMES + SCHEDULE RULES ──────────────────────────────
   useEffect(() => {
@@ -436,6 +441,8 @@ export default function BookingCalendar({
   ).getDay();
   const emptyDays = Array(firstDay).fill(null);
   const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
 
   return (
     <div className="w-full bg-[#1A1A1A] border border-white/10 rounded-2xl p-4 sm:p-6 shadow-xl">
@@ -446,8 +453,8 @@ export default function BookingCalendar({
             {MONTH_NAMES[currentDate.getMonth()]} {currentDate.getFullYear()}
           </h3>
           <p className="text-[11px] text-gray-500 mt-0.5">
-            Bookings must be at least {MIN_ADVANCE_DAYS} day
-            {MIN_ADVANCE_DAYS > 1 ? "s" : ""} in advance
+            Book at least 1 day ahead. Tomorrow bookings close at 5:00 PM
+            Philippines time.
           </p>
         </div>
         <div className="flex gap-2">
@@ -518,6 +525,7 @@ export default function BookingCalendar({
           const isFull = !isPast && !isClosed && fullyBooked.has(iso);
           const isSelected = selectedDate?.getTime() === date.getTime();
           const isToday = date.getTime() === today.getTime();
+          const isTomorrow = date.getTime() === tomorrow.getTime();
 
           const status = isClosed ? "Closed" : isFull ? "Fully booked" : null;
 
@@ -532,7 +540,9 @@ export default function BookingCalendar({
                 (isToday
                   ? "Bookings must be at least 1 day in advance"
                   : isPast
-                    ? "Too soon to book"
+                    ? isTomorrow
+                      ? "Tomorrow bookings close at 5:00 PM"
+                      : "Too soon to book"
                     : undefined)
               }
               className={`h-12 rounded-xl flex flex-col items-center justify-center text-sm font-semibold transition-all relative ${

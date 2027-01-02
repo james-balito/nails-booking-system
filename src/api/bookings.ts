@@ -1,40 +1,24 @@
 import supabase from "../config/supabaseClient";
 import type { UserBooking } from "@/interfaces/booking";
+import type { BookingCancellationReason } from "@/utils/booking-cancellation";
 
-export async function listAllBookings() {
-  const { data, error } = await supabase
-    .from("bookings")
-    .select(`
-      id,
-      date,
-      time,
-      status,
-      notes,
-      created_at,
-      ig_username,
-      user:user_profiles!bookings_user_profile_fkey ( id, full_name ),
-      booking_services (
-        *,
-        service:services(*),
-        design:designs(*)
-      )
-    `)
-    .order("created_at", { ascending: false });
+let cancellationTimestampColumnAvailable = true;
+let cancellationReasonColumnAvailable = true;
 
-  if (error) throw error;
-  return data;
-}
+function bookingSelection(
+  includeCancellationTimestamp: boolean,
+  includeCancellationReason: boolean,
+  userView: boolean,
+) {
+  const cancellationFields = [
+    includeCancellationTimestamp ? "cancellation_requested_at" : null,
+    includeCancellationReason ? "cancellation_reason" : null,
+  ]
+    .filter(Boolean)
+    .join(",\n      ");
 
-export async function listUserBookings(userId: string): Promise<UserBooking[]> {
-  const { data, error } = await supabase
-    .from("bookings")
-    .select(`
-      id,
-      date,
-      time,
-      status,
-      notes,
-      created_at,
+  const bookingDetails = userView
+    ? `
       booking_services (
         id,
         service_id,
@@ -44,18 +28,129 @@ export async function listUserBookings(userId: string): Promise<UserBooking[]> {
         service:services ( name ),
         design:designs ( title, image_url )
       )
-    `)
-    .eq("user_id", userId)
-    .order("date", { ascending: false });
+    `
+    : `
+      ig_username,
+      user:user_profiles!bookings_user_profile_fkey ( id, full_name ),
+      booking_services (
+        *,
+        service:services(*),
+        design:designs(*)
+      )
+    `;
 
-  if (error) throw error;
-  return (data ?? []) as unknown as UserBooking[];
+  return `
+      id,
+      date,
+      time,
+      status,
+      ${cancellationFields ? `${cancellationFields},` : ""}
+      notes,
+      created_at,
+      ${bookingDetails}
+    `;
+}
+
+function isMissingColumn(
+  error: { code: string; message: string },
+  column: string,
+) {
+  return (
+    (error.code === "PGRST204" || error.code === "42703") &&
+    error.message.includes(column)
+  );
+}
+
+async function queryBookings(columns: string, userId?: string) {
+  if (userId) {
+    return supabase
+      .from("bookings")
+      .select(columns)
+      .eq("user_id", userId)
+      .order("date", { ascending: false });
+  }
+
+  return supabase
+    .from("bookings")
+    .select(columns)
+    .order("created_at", { ascending: false });
+}
+
+async function loadBookings(userId?: string) {
+  let includeCancellationTimestamp = true;
+  let includeCancellationReason = true;
+
+  while (true) {
+    const { data, error } = await queryBookings(
+      bookingSelection(
+        includeCancellationTimestamp,
+        includeCancellationReason,
+        Boolean(userId),
+      ),
+      userId,
+    );
+
+    if (!error) {
+      if (!data) throw new Error("Booking query returned no data.");
+      return data;
+    }
+
+    if (
+      includeCancellationReason &&
+      isMissingColumn(error, "cancellation_reason")
+    ) {
+      includeCancellationReason = false;
+      cancellationReasonColumnAvailable = false;
+      console.warn(
+        "Supabase is missing the cancellation_reason column. Bookings are shown without cancellation reasons; apply the cancellation-reasons migration.",
+      );
+      continue;
+    }
+
+    if (
+      includeCancellationTimestamp &&
+      isMissingColumn(error, "cancellation_requested_at")
+    ) {
+      includeCancellationTimestamp = false;
+      includeCancellationReason = false;
+      cancellationTimestampColumnAvailable = false;
+      cancellationReasonColumnAvailable = false;
+      console.warn(
+        "Supabase is missing the cancellation request columns. Bookings are shown without cancellation request details; apply the cancellation migrations.",
+      );
+      continue;
+    }
+
+    throw error;
+  }
+}
+
+export async function listAllBookings() {
+  return loadBookings();
+}
+
+
+export async function listUserBookings(userId: string): Promise<UserBooking[]> {
+  const data = await loadBookings(userId);
+  return data as unknown as UserBooking[];
 }
 
 export async function updateBookingStatus(id: string, status: string) {
+  const updates: {
+    status: string;
+    cancellation_requested_at?: null;
+    cancellation_reason?: null;
+  } = { status };
+  if (cancellationTimestampColumnAvailable) {
+    updates.cancellation_requested_at = null;
+  }
+  if (cancellationReasonColumnAvailable) {
+    updates.cancellation_reason = null;
+  }
+
   const { data, error } = await supabase
     .from("bookings")
-    .update({ status })
+    .update(updates)
     .eq("id", id)
     .select()
     .single();
@@ -64,10 +159,51 @@ export async function updateBookingStatus(id: string, status: string) {
   return data;
 }
 
-export async function updateBookingDetails(id: string, updates: { date?: string; time?: string; notes?: string, status?: string, ig_username?: string }) {
+export async function requestBookingCancellation(
+  bookingId: string,
+  reason: BookingCancellationReason,
+) {
+  if (
+    !cancellationTimestampColumnAvailable ||
+    !cancellationReasonColumnAvailable
+  ) {
+    throw new Error(
+      "Cancellation requests are unavailable until the Supabase cancellation migrations are applied.",
+    );
+  }
+
+  const { data, error } = await supabase.rpc("request_booking_cancellation", {
+    p_booking_id: bookingId,
+    p_reason: reason,
+  });
+
+  if (error) throw error;
+  return data as string;
+}
+
+export async function updateBookingDetails(
+  id: string,
+  updates: {
+    date?: string;
+    time?: string;
+    notes?: string;
+    status?: string;
+    ig_username?: string;
+    cancellation_requested_at?: string | null;
+    cancellation_reason?: string | null;
+  },
+) {
+  const safeUpdates = { ...updates };
+  if (!cancellationTimestampColumnAvailable) {
+    delete safeUpdates.cancellation_requested_at;
+  }
+  if (!cancellationReasonColumnAvailable) {
+    delete safeUpdates.cancellation_reason;
+  }
+
   const { data, error } = await supabase
     .from("bookings")
-    .update(updates)
+    .update(safeUpdates)
     .eq("id", id)
     .select()
     .single();

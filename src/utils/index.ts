@@ -1,6 +1,7 @@
 export * from "./booking";
 export * from "./design";
 export * from "./date";
+export * from "./booking-date";
 export * from "./admin-selectors";
 export * from "./instagram";
 export * from "./icons";

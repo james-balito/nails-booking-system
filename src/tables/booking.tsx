@@ -210,86 +210,98 @@ export const BookingTable: {
     {
       key: "status",
       label: "Status",
-      render: (status) => (
-        <div
-          className={`inline-block rounded-lg text-[10px] font-bold uppercase tracking-wider border ${getStatusBadge(status)}`}
-        >
-          {status.toLocaleLowerCase() === "pending" && (
-            <span className="flex items-center">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                height="30"
-                width="30"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="lucide lucide-dot preview-icon animate-pulse"
-              >
-                <circle cx="12" cy="12" r="1" />
-              </svg>{" "}
-              {status}
-            </span>
-          )}
-          {status.toLocaleLowerCase() === "confirmed" && (
-            <span className="flex items-center">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="lucide lucide-check preview-icon mr-1"
-              >
-                <path d="M20 6 9 17l-5-5" />
-              </svg>
-              {status}
-            </span>
-          )}
-          {status.toLocaleLowerCase() === "completed" && (
-            <span className="flex items-center">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="lucide lucide-check preview-icon mr-1"
-              >
-                <path d="M20 6 9 17l-5-5" />
-              </svg>
-              {status}
-            </span>
-          )}
-          {status.toLocaleLowerCase() === "cancelled" && (
-            <span className="flex items-center">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="lucide lucide-x preview-icon mr-1"
-              >
-                <path d="M18 6 6 18" />
-                <path d="m6 6 12 12" />
-              </svg>
-              {status}
-            </span>
+      render: (status, booking) => (
+        <div className="flex flex-col items-start gap-1.5">
+          <div
+            className={`inline-block rounded-lg text-[10px] font-bold uppercase tracking-wider border ${getStatusBadge(status)}`}
+          >
+            {status.toLocaleLowerCase() === "pending" && (
+              <span className="flex items-center">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  height="30"
+                  width="30"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="lucide lucide-dot preview-icon animate-pulse"
+                >
+                  <circle cx="12" cy="12" r="1" />
+                </svg>{" "}
+                {status}
+              </span>
+            )}
+            {status.toLocaleLowerCase() === "confirmed" && (
+              <span className="flex items-center">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="lucide lucide-check preview-icon mr-1"
+                >
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+                {status}
+              </span>
+            )}
+            {status.toLocaleLowerCase() === "completed" && (
+              <span className="flex items-center">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="lucide lucide-check preview-icon mr-1"
+                >
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+                {status}
+              </span>
+            )}
+            {status.toLocaleLowerCase() === "cancelled" && (
+              <span className="flex items-center">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="lucide lucide-x preview-icon mr-1"
+                >
+                  <path d="M18 6 6 18" />
+                  <path d="m6 6 12 12" />
+                </svg>
+                {status}
+              </span>
+            )}
+          </div>
+          {booking.cancellation_requested_at && (
+            <>
+              <span className="text-[10px] font-semibold text-amber-300">
+                Cancellation requested
+              </span>
+              <span className="max-w-48 text-[10px] text-gray-400">
+                Reason: {booking.cancellation_reason || "Not provided"}
+              </span>
+            </>
           )}
         </div>
       ),
