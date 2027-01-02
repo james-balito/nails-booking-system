@@ -16,6 +16,7 @@ import Header from "@/components/header";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
   BOOKING_CANCELLATION_REASONS,
+  cancellationRequestErrorMessage,
   isCancellationReasonValid,
   type BookingCancellationReason,
 } from "@/utils/booking-cancellation";
@@ -94,9 +95,7 @@ export default function UserBookingsPage() {
       setCancellationReasonDetails("");
     } catch (requestError) {
       console.error("Failed to request booking cancellation:", requestError);
-      setRequestError(
-        "Couldn't send your cancellation request. Please try again.",
-      );
+      setRequestError(cancellationRequestErrorMessage(requestError));
     } finally {
       setRequestingId(null);
     }
@@ -200,6 +199,7 @@ export default function UserBookingsPage() {
               data={bookings}
               showIndex
               indexLabel="No."
+
             />
           )}
         </section>

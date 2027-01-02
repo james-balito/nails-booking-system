@@ -35,6 +35,7 @@ export default function TableList<T extends { id?: string | number }>({
   indexLabel = "No.",
   indexStartFrom = 1,
   emptyTableMessage = "No data available",
+  showActionColumn = true,
   useDropdown = false,
 }: TableListProps<T>) {
   const root = useRef<HTMLDivElement>(null);
@@ -228,7 +229,7 @@ export default function TableList<T extends { id?: string | number }>({
                 </th>
               ))}
               {/* 👇 3. Check if ANY row has actions to render the header */}
-              {data.some((item) => {
+              {showActionColumn && data.some((item) => {
                 const rowActions =
                   typeof actions === "function" ? actions(item) : actions;
                 return rowActions.some((a) => handlers[a] && ACTION_CONFIG[a]);
@@ -256,7 +257,7 @@ export default function TableList<T extends { id?: string | number }>({
                   </td>
                 ))}
                 {/* 👇 4. Render actions for the row */}
-                <td className={`${td} text-right`}>{renderActions(item)}</td>
+                {showActionColumn && <td className={`${td} text-right`}>{renderActions(item)}</td>}
               </tr>
             ))}
           </tbody>

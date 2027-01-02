@@ -30,4 +30,5 @@ export interface TableListProps<T> {
     onActionClick?: () => void;
   };
   useDropdown?: boolean;
+  showActionColumn?: boolean;
 }

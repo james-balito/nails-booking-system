@@ -11,7 +11,10 @@ import type { Booking } from "@/interfaces";
 import type { Review } from "@/types";
 import { ring, toMinutes } from "@/utils";
 import { businessTodayISO } from "@/utils/booking-date";
-import type { BookingCancellationReason } from "@/utils/booking-cancellation";
+import {
+  cancellationRequestErrorMessage,
+  type BookingCancellationReason,
+} from "@/utils/booking-cancellation";
 import StatCard from "@/components/stat-card";
 import Panel from "@/components/panel";
 import DashboardHeader from "@/components/dashboard-header";
@@ -88,7 +91,9 @@ export default function UserDashboard() {
       );
     } catch (requestError) {
       console.error("Failed to request booking cancellation:", requestError);
-      setCancellationError("Couldn't send your cancellation request.");
+      setCancellationError(
+        cancellationRequestErrorMessage(requestError),
+      );
     }
   };
 
