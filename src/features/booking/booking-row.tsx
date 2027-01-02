@@ -14,7 +14,6 @@ import {
   type BookingCancellationReason,
 } from "@/utils/booking-cancellation";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import MagnifyingImage from "@/components/magnifying-image";
 
 export default function BookingRow({ booking, userId, review, onCancelBooking, onReviewed }: {
   booking: Booking;
@@ -80,7 +79,7 @@ export default function BookingRow({ booking, userId, review, onCancelBooking, o
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="flex gap-1">
           {images.map((i) => (
-            <MagnifyingImage
+            <img
               key={i.id}
               src={i.src!}
               alt={i.title}
