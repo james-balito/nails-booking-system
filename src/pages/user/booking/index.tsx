@@ -15,7 +15,6 @@ import { userBookingColumns } from "@/tables/user-booking";
 import { ring } from "@/utils/tokens";
 import Header from "@/components/header";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import ImageZoomModal from "@/components/image-zoom-modal";
 import {
   BOOKING_CANCELLATION_REASONS,
   cancellationRequestErrorMessage,
@@ -31,10 +30,6 @@ export default function UserBookingsPage() {
   const [error, setError] = useState("");
   const [requestError, setRequestError] = useState("");
   const [requestingId, setRequestingId] = useState<string | null>(null);
-  const [previewImage, setPreviewImage] = useState<{
-    src: string;
-    title: string;
-  } | null>(null);
   const [cancellationTarget, setCancellationTarget] =
     useState<UserBooking | null>(null);
   const [cancellationReason, setCancellationReason] =
@@ -223,7 +218,6 @@ export default function UserBookingsPage() {
             <TableList
               columns={userBookingColumns({
                 onRequestCancellation: openCancellationRequest,
-                onImageClick: (src, title) => setPreviewImage({ src, title }),
                 requestingId,
               })}
               data={bookings}
@@ -321,13 +315,6 @@ export default function UserBookingsPage() {
               </label>
             )}
         </ConfirmDialog>
-      )}
-      {previewImage && (
-        <ImageZoomModal
-          src={previewImage.src}
-          alt={previewImage.title}
-          onClose={() => setPreviewImage(null)}
-        />
       )}
     </div>
   );

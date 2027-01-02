@@ -14,7 +14,7 @@ import {
   type BookingCancellationReason,
 } from "@/utils/booking-cancellation";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import ImageZoomModal from "@/components/image-zoom-modal";
+import MagnifyingImage from "@/components/magnifying-image";
 
 export default function BookingRow({ booking, userId, review, onCancelBooking, onReviewed }: {
   booking: Booking;
@@ -29,10 +29,6 @@ export default function BookingRow({ booking, userId, review, onCancelBooking, o
   onReviewed: () => Promise<void>;
 }) {
   const [showForm, setShowForm] = useState(false);
-  const [previewImage, setPreviewImage] = useState<{
-    src: string;
-    title: string;
-  } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [cancellationReason, setCancellationReason] =
@@ -84,19 +80,12 @@ export default function BookingRow({ booking, userId, review, onCancelBooking, o
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="flex gap-1">
           {images.map((i) => (
-            <button
+            <MagnifyingImage
               key={i.id}
-              type="button"
-              onClick={() => setPreviewImage({ src: i.src!, title: i.title })}
-              aria-label={`View ${i.title} image`}
-              className={`rounded-lg ${ring}`}
-            >
-              <img
-                src={i.src!}
-                alt={i.title}
-                className="h-12 w-12 rounded-lg object-cover"
-              />
-            </button>
+              src={i.src!}
+              alt={i.title}
+              className="h-12 w-12 rounded-lg object-cover"
+            />
           ))}
         </div>
         <div className="min-w-0 grow basis-44">
@@ -243,13 +232,6 @@ export default function BookingRow({ booking, userId, review, onCancelBooking, o
         />
       )}
 
-      {previewImage && (
-        <ImageZoomModal
-          src={previewImage.src}
-          alt={previewImage.title}
-          onClose={() => setPreviewImage(null)}
-        />
-      )}
     </li>
   );
 }

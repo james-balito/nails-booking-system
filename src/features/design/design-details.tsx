@@ -1,9 +1,8 @@
 import { ChipGroup } from "../../components/ui/chip-group";
 import { Search, X } from "lucide-react";
-import { useState } from "react";
 import { btnPrimary, ring, scrollGuard } from "@/utils";
 import type { NailData } from "@/interfaces";
-import ImageZoomModal from "@/components/image-zoom-modal";
+import MagnifyingImage from "@/components/magnifying-image";
 
 interface DesignDetailProps {
   nail: NailData | null;
@@ -22,8 +21,6 @@ export default function DesignDetails({
   onBook,
   reveal,
 }: DesignDetailProps) {
-  const [showImagePreview, setShowImagePreview] = useState(false);
-
   if (!nail) return null;
   return (
     <div
@@ -60,24 +57,21 @@ export default function DesignDetails({
         </button>
 
         <div className="w-full md:w-1/2 h-56 sm:h-72 md:h-auto shrink-0 bg-[#1A1A1A] overflow-hidden">
-          <button
-            type="button"
-            onClick={() => setShowImagePreview(true)}
-            aria-label={`Zoom ${nail.title} image`}
-            className="group relative h-full w-full cursor-zoom-in"
+          <div
+            className="group relative h-full w-full"
           >
-            <img
+            <MagnifyingImage
               src={nail.img}
               alt={nail.title}
               className={`h-full w-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
                 isDetailShown ? "scale-100" : "scale-110"
               }`}
             />
-            <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/70 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition-colors group-hover:bg-black/90">
+            <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/70 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition-colors group-hover:bg-black/90">
               <Search aria-hidden="true" className="h-3.5 w-3.5" />
-              Zoom image
+              Hover to magnify
             </span>
-          </button>
+          </div>
         </div>
 
         <div className="w-full md:w-1/2 flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 lg:p-8 flex flex-col">
@@ -112,13 +106,6 @@ export default function DesignDetails({
           </div>
         </div>
       </div>
-      {showImagePreview && (
-        <ImageZoomModal
-          src={nail.img}
-          alt={nail.title}
-          onClose={() => setShowImagePreview(false)}
-        />
-      )}
     </div>
   );
 }
